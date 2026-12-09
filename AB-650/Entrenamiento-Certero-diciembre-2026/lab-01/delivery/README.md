@@ -18,28 +18,127 @@ Usá el tenant de laboratorio y sus credenciales desde Lab Info. Los nueve usuar
 
 ## 1. Configuración base · 10 min
 
-**Problema.** El dominio ya recibe correo, pero los mensajes enviados fallan SPF. Mostrá los tres registros relevantes del caso y pedí que el grupo elija el registro que revisaría.
+> ¿Cómo comprobás que el tenant quedó configurado y detectás la causa del fallo SPF?
 
-**Solución → demo**
+### 1.1 · Perfil de la organización · 4 min
 
-1. **4 min · Perfil.** Microsoft 365 admin center → Show all → Settings → Org settings → Organization profile → Organization information. Guardá el correo del administrador del lab como Technical contact. Reabrí el panel para comprobarlo. Mostrá Edit address → Billing accounts → Contoso → Sold to address. Si tu entorno es propio, conservá la dirección real. Si Contoso devuelve un error de guardado, registrá «dirección sin cambios» y continuá.
-2. **3 min · Tema e informes.** Custom themes → Default theme → Colors → Navigation bar color: `#0F6CBD`. Verificá el contraste 4.5:1 y guardá. En Org settings → Services → Reports, comprobá Conceal user, group, and site names in all reports.
-3. **3 min · DNS.** Caso ficticio de Contoso. `MS=ms12345678` verifica propiedad, el MX dirige correo entrante y el SPF `v=spf1 -all` excluye a todos los emisores. Si Exchange Online es el único emisor, la respuesta es `v=spf1 include:spf.protection.outlook.com -all`. Analizalo sin tocar DNS.
+**Dónde:** Microsoft 365 admin center → Show all → Settings → Org settings → Organization profile → Organization information
 
-**Comprobación.** Volvé a abrir las pantallas del perfil, tema e informes para leer los cambios guardados. Pedí que alguien explique en una frase qué prueban, respectivamente, el TXT de verificación, el MX y el SPF.
+1. En **Technical contact**, ingresá el correo de administración de la práctica.
+2. Pulsá **Save**.
+3. Volvé a abrir **Organization information** y comprobá el correo.
+4. Pulsá **Edit address** para abrir **Billing accounts**.
+5. Seleccioná la cuenta de facturación y ubicá **Sold to address**.
+
+**Dirección del laboratorio.** En la cuenta **Contoso**, abrí **Sold to address → Edit** y usá los datos de la tabla. Pulsá **Save** y reabrí la dirección para verificarla. Si el guardado falla, registrá «dirección sin cambios» y continuá.
+
+| Campo | Valor |
+|---|---|
+| First name | Allan |
+| Last name | Deyoung |
+| Address line 1 | One Microsoft Way |
+| City | Redmond |
+| State | Washington |
+| Zip | 98052 |
+| Email | Cuenta administradora del lab |
+
+> Si usás tu propio tenant, consultá la dirección y conservá los datos de facturación reales.
+
+**Verificación:** El correo del contacto técnico coincide con el valor que guardaste.
+
+### 1.2 · Tema e informes · 3 min
+
+**Dónde:** Org settings → Organization profile → Custom themes → Default theme → Colors
+
+1. En **Navigation bar color**, ingresá `#0F6CBD`.
+2. Comprobá el contraste de **4.5:1**.
+3. Pulsá **Save**.
+4. Abrí **Org settings → Services → Reports**.
+5. Comprobá que esté marcada **Conceal user, group, and site names in all reports**.
+6. Si estaba desmarcada, marcala y pulsá **Save**.
+
+**Verificación:** Reabrí ambos paneles y comprobá el color y la opción de privacidad.
+
+### 1.3 · Caso DNS · 3 min
+
+**Dónde:** Caso escrito de `contoso.com`
+
+1. Identificá el TXT de verificación `MS=ms12345678`.
+2. Identificá el MX que dirige el correo entrante.
+3. Explicá el efecto de `v=spf1 -all`.
+4. Proponé un SPF si Exchange Online es el único emisor autorizado.
+
+**Respuesta del caso.** El SPF `v=spf1 -all` no autoriza emisores. Si Exchange Online es el único, proponé `v=spf1 include:spf.protection.outlook.com -all`. Analizá los registros sin cambiar DNS.
+
+**Verificación:** Explicá qué registro acredita propiedad, cuál enruta correo entrante y cuál identifica emisores autorizados.
 
 ## 2. Licencias por grupo · 15 min
 
-**Problema.** Recursos Humanos espera que Hana y Marco reciban E5 con una sola asignación, porque ambos están vinculados al grupo padre.
+> Antes de asignar E5, predecí quién lo recibirá cuando solo licenciás al grupo padre.
 
-**Analogía.** Pensá en dos listas de ingreso. Hana aparece por nombre en la lista principal y Marco figura en la lista de otro equipo. En esta práctica, E5 se entrega a las personas que aparecen directamente en la lista del grupo licenciado.
+### 2.1 · Puestos y usuarios · 4 min
 
-**Solución → demo**
+**Dónde:** Microsoft 365 admin center → Billing → Licenses
 
-1. **4 min:** en Billing → Licenses verificá dos puestos libres de E5. En Users → Active users → Add a user creá a **Hana Kimura** (`HanaK`) y **Marco Rossi** (`MarcoR`) con el dominio del lab y la opción Create user without product license. Comprobá que ambos figuren Unlicensed.
-2. **4 min:** en Entra → Groups → All groups creá dos grupos Security con membresía Assigned. Agregá a Hana a `LAB1-Licensing-Direct` y a Marco a `LAB1-Licensing-Nested`. Desde Members en el grupo Direct agregá el grupo Nested. Pedí que predigan quién recibirá E5.
-3. **4 min:** Microsoft 365 admin center → Billing → Licenses → Microsoft 365 E5 (no Teams) → Assign licenses. Asigná solo al grupo Direct. Comprobá Assignment type = Group y, tras el procesamiento, el estado de ambos usuarios. Si tarda, revisá Errors & issues y retomá la verificación.
-4. **3 min:** asigná el mismo SKU al grupo Nested. Confirmá que Marco recibe E5. En Marco → Licenses and apps → Apps, buscá Microsoft Entra ID P2 y anotá el nombre exacto del plan de Defender for Office 365 que aparece. Cerrá sin guardar. Los puestos de Teams Enterprise liberados quedan disponibles. En este entorno E5 se trabaja con Copilot Chat. Los derechos completos de Microsoft 365 Copilot y Agent 365 quedan fuera de esta validación.
+1. Comprobá que haya dos puestos E5 disponibles.
+2. Abrí **Users → Active users → Add a user**.
+3. Creá la primera cuenta con el dominio del laboratorio.
+4. Seleccioná **Create user without product license**.
+5. Completá el asistente y repetí para la segunda cuenta.
+
+| Usuario | Username |
+|---|---|
+| Hana Kimura | `HanaK` |
+| Marco Rossi | `MarcoR` |
+
+**Verificación:** Ambas cuentas figuran como **Unlicensed**.
+
+### 2.2 · Grupos de seguridad · 4 min
+
+**Dónde:** Microsoft Entra admin center → Groups → All groups → New group
+
+1. Creá el grupo padre con **Security** y membresía **Assigned**.
+2. Agregá al primer usuario al grupo padre.
+3. Creá el grupo hijo con **Security** y membresía **Assigned**.
+4. Agregá al segundo usuario al grupo hijo.
+5. Abrí **Members** en el padre e incorporá el grupo hijo con **Add members**.
+
+| Grupo | Miembro directo |
+|---|---|
+| `LAB1-Licensing-Direct` | Hana Kimura y `LAB1-Licensing-Nested` |
+| `LAB1-Licensing-Nested` | Marco Rossi |
+
+**Verificación:** El grupo padre muestra directamente al primer usuario y al grupo hijo.
+
+### 2.3 y 2.4 · Asignación inicial y diagnóstico · 4 min
+
+**Dónde:** Microsoft 365 admin center → Billing → Licenses → Microsoft 365 E5 (no Teams)
+
+1. Anotá el contador antes de asignar.
+2. Pulsá **Assign licenses**.
+3. Seleccioná únicamente el grupo padre.
+4. Confirmá con **Assign licenses**.
+5. Esperá a que se procese la asignación.
+6. Abrí **Users → Active users** y compará ambos usuarios.
+
+**Resultado esperado.** Hana recibe E5, Marco figura sin licencia y el contador pasa de 18/20 a 19/20. Si Hana sigue sin licencia, comprobá si la asignación está pendiente o hay errores en **Errors & issues**.
+
+**Verificación:** La fila del padre muestra **Assignment type = Group**. Registrá el contador y el estado de cada cuenta.
+
+### 2.5 · Corrección y planes · 3 min
+
+**Dónde:** Billing → Licenses → Microsoft 365 E5 (no Teams)
+
+1. Asigná E5 al grupo hijo con **Assign licenses**.
+2. Confirmá que ambos grupos aparecen en la lista.
+3. Abrí **Users → Active users** una vez procesada la asignación.
+4. Seleccioná al segundo usuario.
+5. Abrí **Licenses and apps → Apps**.
+6. Anotá los planes visibles incluidos en E5 y cerrá sin guardar.
+
+**Resultado esperado.** Marco recibe E5 y el contador pasa de 19/20 a 20/20. Buscá **Microsoft Entra ID P2** y registrá el nombre exacto del plan de **Defender for Office 365**. Teams Enterprise queda disponible por separado. En este entorno, la experiencia de IA disponible es Copilot Chat.
+
+**Verificación:** El segundo usuario figura con E5. Registrá los planes observados.
 
 | Estado | Hana | Marco | E5 asignadas en el tenant del curso |
 |---|---|---|---|
@@ -47,18 +146,65 @@ Usá el tenant de laboratorio y sus credenciales desde Lab Info. Los nueve usuar
 | E5 solo para Direct | E5 | Sin licencia | 19/20 |
 | E5 para Direct y Nested | E5 | E5 | 20/20 |
 
-**Pausa de participación.** Hacé la votación antes de confirmar la primera asignación. Usá la tabla para comparar la predicción con lo que mostraron las fichas de Hana y Marco.
-
 ## 3. Salud, conectividad y recuperación · 15 min
 
-**Problema.** Soporte recibe un «Teams está caído» y Finanzas reporta un Excel sobrescrito. Pedí dos decisiones: qué verificar antes de escalar y cómo recuperar el archivo sin revertir los cambios de otros usuarios.
+> ¿Qué evidencia justifica escalar el reporte de Teams y cómo recuperarías el Excel de Finanzas?
 
-**Solución → demo**
+### 3.1 · Service Health · 4 min
 
-1. **4 min · Service Health.** Desde SEA-DEV1, abrí Health → Service health. Revisá Overview e Issue history y registrá el ID de un caso reciente. En Customize → Email, activá notificaciones para la dirección principal, los tres tipos de aviso y todos los servicios.
-2. **5 min · Comparación.** Mostrá Health → Network connectivity → Network connectivity test y traé los detalles de ambas pruebas. Compará salida a Internet, front door de Exchange, HTTPS/WSS de Copilot y pérdida UDP de Teams. Si ambos clientes comparten salida y presentan pérdida similar sin incidente coincidente, investigá la ruta compartida como hipótesis. Una segunda red ayuda a comprobarla.
-3. **2 min · Microsoft 365 Backup.** Settings → Microsoft 365 Backup → Go to Pay-as-you-go. Identificá el bloqueo de Add a billing policy y los roles Owner o Contributor sobre una suscripción Azure. En Services, ubicá Connect a policy. Terminá la inspección en ese punto.
-4. **4 min · Recuperación.** Excel de Finanzas sobrescrito, con otros archivos editados después. Primero revisá historial de versiones. Para el caso con Backup y punto válido, elegí Selected content only y una carpeta nueva. El propietario del sitio y el responsable de Finanzas aprueban el punto previo a la sobrescritura. El propietario valida el contenido recuperado. La decisión se discute en clase sin ejecutar la restauración.
+**Dónde:** Microsoft 365 admin center → Health → Service health
+
+1. Revisá el estado de los servicios en **Overview**.
+2. En **Issue history**, anotá el ID, servicio y hora de un aviso o incidente reciente si aparece.
+3. Abrí **Customize → Email**.
+4. Activá **Send me email notifications about service health**.
+5. Seleccioná la dirección principal, los tres tipos de aviso y todos los servicios.
+6. Pulsá **Save**.
+
+**Verificación:** Reabrí **Customize → Email** y comprobá las preferencias guardadas.
+
+### 3.2 · Conectividad · 5 min en clase
+
+**Dónde:** Health → Network connectivity → Network connectivity test
+
+1. Prepará dos reportes antes de clase y abrí **Details** en ambos.
+2. Compará las salidas a Internet y el punto de entrada de Exchange.
+3. Registrá HTTPS y WSS para Copilot por separado.
+4. Compará el porcentaje de pérdida UDP para Teams.
+5. Anotá las URL señaladas, si aparecen.
+6. Contrastá el resultado con **Service Health**.
+
+**Antes de clase.** Ejecutá la prueba en **SEA-DEV1** y **SEA-DEV2**. El guion estima 5–10 minutos por prueba. Si falta un cliente, rotulá sus resultados como simulados.
+
+**Interpretación.** Pérdida UDP similar y una salida compartida, sin incidente coincidente, justifican investigar esa ruta. Compará con otra red para poner a prueba la hipótesis.
+
+**Verificación:** Escribí una hipótesis y qué prueba harías para comprobarla.
+
+### 3.3 · Requisitos de Backup · 2 min
+
+**Dónde:** Settings → Microsoft 365 Backup → Go to Pay-as-you-go
+
+1. Localizá **Add a billing policy**.
+2. Registrá qué permisos sobre Azure indica el portal.
+3. En **Services**, ubicá **Microsoft 365 Backup → Connect a policy**.
+
+En el tenant del lab, **Add a billing policy** aparece deshabilitado. La demostración termina en **Connect a policy**, sin abrir la configuración de cobro.
+
+**Verificación:** La tarea termina tras identificar la política y los roles **Owner** o **Contributor** sobre la suscripción de Azure.
+
+### 3.4 · Restauración en SharePoint · 4 min
+
+**Dónde:** Caso escrito de un Excel de Finanzas sobrescrito
+
+1. Comprobá si hay una versión válida en el historial.
+2. Si el caso requiere Backup, elegí un punto anterior a la sobrescritura.
+3. Definí qué contenido recuperar y el destino.
+4. Indicá quién aprueba el punto de restauración.
+5. Definí cómo comprobarías que el Excel recuperado es correcto.
+
+**Respuesta del caso.** Si hace falta Backup, elegí **Selected content only** y **Create a new folder and restore to it**. El propietario del sitio y el responsable de Finanzas aprueban el punto. El propietario del sitio valida el contenido antes del reemplazo.
+
+**Verificación:** Dejá documentada la decisión. El ejercicio es de planificación.
 
 **Preguntas de salida**
 
