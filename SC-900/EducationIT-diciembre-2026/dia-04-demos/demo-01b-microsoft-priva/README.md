@@ -60,7 +60,7 @@ Usarías <strong>Service Trust Portal</strong> para buscar el informe. En <stron
 
 </details>
 
-Para continuar con la clasificación de datos, volvé a la pestaña de [Microsoft Purview](https://purview.microsoft.com).
+[Continuar con la Demo 02 — Microsoft Purview y Compliance Manager](../demo-02-purview-compliance-manager/README.md)
 
 ## Documentación de Microsoft
 
