@@ -114,3 +114,5 @@ No. Las marcas identifican el contenido. Los permisos de uso dependen del contro
 </details>
 
 [Marcas de contenido en Office](https://learn.microsoft.com/es-es/purview/sensitivity-labels-office-apps) · [Integración con SharePoint y OneDrive](https://learn.microsoft.com/es-es/purview/sensitivity-labels-sharepoint-onedrive-files)
+
+[Continuar con la Demo 04 — DLP en Microsoft Teams](../demo-04-dlp-teams/README.md)
