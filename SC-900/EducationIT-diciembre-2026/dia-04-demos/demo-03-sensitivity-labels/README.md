@@ -111,3 +111,5 @@ La primera opción indica que la política quedaría desactivada si completaras 
 
 - [Etiquetado automático en aplicaciones y servicios](https://learn.microsoft.com/es-es/purview/apply-sensitivity-label-automatically)
 - [Etiquetas de confidencialidad para archivos de SharePoint y OneDrive](https://learn.microsoft.com/es-es/purview/sensitivity-labels-sharepoint-onedrive-files)
+
+[Continuar con la Demo 03B — Aplicar una etiqueta en Outlook y comprobar el resultado](../demo-03b-etiquetas-outlook/README.md)
