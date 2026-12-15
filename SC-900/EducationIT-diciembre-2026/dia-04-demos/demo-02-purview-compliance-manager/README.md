@@ -99,3 +99,5 @@ En <strong>Service Trust Portal</strong> buscarías el informe de Microsoft. En 
 
 - [Introducción a Compliance Manager](https://learn.microsoft.com/es-es/purview/compliance-manager)
 - [Cómo se calcula la puntuación de cumplimiento](https://learn.microsoft.com/es-es/purview/compliance-manager-scoring)
+
+[Continuar con la Demo 03 — Etiquetas de confidencialidad](../demo-03-sensitivity-labels/README.md)
