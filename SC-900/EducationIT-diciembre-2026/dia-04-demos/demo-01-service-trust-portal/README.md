@@ -1,76 +1,90 @@
 # SC-900 · Día 4 · Demo 01 — Service Trust Portal y Microsoft Trust Center
 
-**EducaciónIT Argentina · Diciembre 2026 · Lab 11 de XtremeLabs · Diapositiva 6**
+**EducaciónIT Argentina · Lab 11 de XtremeLabs · 10 a 15 minutos**
 
-Duración propuesta de 12 minutos como demo guiada (19:11–19:23 Bolivia, 20:11–20:23 Argentina). Reservá 15 minutos si cada participante realiza el ejercicio.
+Un banco argentino evalúa migrar a Microsoft 365. El equipo legal quiere conocer los compromisos de privacidad de Microsoft. El auditor necesita un informe independiente y quiere enterarse cuando se actualice.
 
-## Preparación
+Tu objetivo es encontrar un recurso para cada equipo y explicar por qué elegiste ese portal.
 
-Abrí Edge en la VM de XtremeLabs. Usá la cuenta de Microsoft 365 indicada en **Info** del panel del laboratorio. Evitá proyectar credenciales y el contenido restringido de los informes. Si el portal solicita un acuerdo de confidencialidad, revisalo y aceptalo únicamente si tenés autorización.
+## ¿Qué diferencia hay entre los dos portales?
 
-## 1. Plantear el caso · 1 min
+| | [Service Trust Portal](https://aka.ms/STP) | [Microsoft Trust Center](https://www.microsoft.com/trust-center) |
+|---|---|---|
+| Pregunta que responde | ¿Qué evidencias respaldan los controles de Microsoft? | ¿Qué compromisos asume Microsoft? |
+| Qué podés consultar | Informes de auditoría, certificados y documentos por región o industria | Principios de privacidad, seguridad, cumplimiento e IA responsable |
+| Acceso | Algunos documentos requieren iniciar sesión y aceptar un acuerdo de confidencialidad | La información general es pública |
+| En este ejercicio | Guardás un documento y configurás avisos de actualización | Buscás una explicación pública para el equipo legal |
 
-> Un banco argentino evalúa migrar a Microsoft 365. El equipo legal quiere conocer los compromisos de privacidad de Microsoft y el auditor pide un informe independiente. ¿Dónde buscarían cada cosa? ¿Cómo se enterarían de que el informe cambió?
+Pensá en una constructora. En su página institucional explica cómo cuida la seguridad en las obras. En un informe de inspección podés comprobar qué se revisó, en qué obra y en qué fecha. **Trust Center** cumple la primera función y **Service Trust Portal** la segunda.
 
-## 2. Entrar al portal · 1 min
+## Antes de empezar
 
-1. Abrí [Service Trust Portal](https://aka.ms/STP).
-2. Seleccioná **Sign in** e iniciá sesión con la cuenta del laboratorio.
-3. Mostrá las categorías disponibles. Explicá que algunos documentos requieren autenticación y aceptación de condiciones de acceso.
+Toda la práctica se realiza en el navegador. Si clonaste el repositorio, podés seguir este README sin instalar ni ejecutar programas.
 
-## 3. Localizar evidencias · 2 min
+En XtremeLabs, abrí Microsoft Edge en la máquina virtual. Encontrarás los datos de tu cuenta de Microsoft 365 en la pestaña **Info**. Mantené las credenciales y los documentos restringidos fuera del repositorio.
 
-1. En **Certifications, Regulations, and Standards**, seleccioná **ISO/IEC**.
-2. Revisá la descripción y la lista **Applicable documents**.
-3. Buscá un documento de ISO 27001 si está disponible. Identificá el servicio cubierto y la fecha del documento.
-4. Abrí **More Options (…)** y mostrá las acciones disponibles.
+Si practicás sin una cuenta habilitada, podés explorar las secciones públicas y completar la comparación. Dejá pendientes los pasos que requieran permisos.
 
-**Pregunta al grupo** — Si Microsoft tiene una certificación ISO 27001, ¿el banco queda certificado automáticamente?
+## 1. Buscá una evidencia para el auditor
 
-**Respuesta** — No. Hay que revisar el alcance de la certificación y evaluar los controles que le corresponden al banco. Relacioná este ejemplo con la responsabilidad compartida.
+1. Abrí [Service Trust Portal](https://aka.ms/STP) y seleccioná **Sign in**.
+2. Ingresá con tu cuenta del laboratorio. Si aparece el acuerdo de confidencialidad, leelo y aceptalo solo si tenés autorización.
+3. En **Certifications, Regulations, and Standards**, seleccioná **ISO/IEC**.
+4. En **Applicable documents**, buscá un documento sobre ISO 27001 o elegí otro disponible.
+5. Revisá el título, la fecha y los servicios cubiertos. Abrí **More Options (…)**.
 
-## 4. Guardar y verificar el informe · 2 min
+**Comprobación** — ¿El documento incluye el servicio que quiere contratar el banco? Una certificación de Microsoft no certifica automáticamente al banco. Cada organización debe evaluar los controles que le corresponden.
 
-1. Elegí **Save to Library**.
-2. Cuando el portal ofrezca la suscripción, seleccioná **Yes**.
+## 2. Guardá el documento y configurá avisos
+
+1. Seleccioná **Save to Library**.
+2. Si aparece la opción de suscribirte, elegí **Yes**.
 3. Revisá las opciones de notificación y seleccioná **Save**.
-4. Abrí **My Library** y verificá que aparezca el mismo título.
-5. Abrí **(…)** para revisar las opciones del documento guardado.
+4. Abrí **My Library** y comprobá que figure el título que elegiste.
+5. Abrí **(…)** junto al documento y revisá las acciones disponibles.
 
-**Comprobación** — Pedí al grupo que distinga entre guardar un documento para consultarlo y suscribirse para recibir avisos de actualización.
+Guardar el documento te permite encontrarlo después. La suscripción te permite recibir avisos cuando se actualiza.
 
-## 5. Explorar recursos financieros · 2 min
+## 3. Explorá los recursos del sector financiero
 
 1. Volvé al inicio mediante **Service Trust Portal**.
-2. Abrí **Industry and Regional Resources** → **Financial Services**.
-3. Revisá las regiones. Elegí Argentina si figura o usá otro país como ejemplo de navegación.
-4. Revisá **Applicable documents** y preguntá qué jurisdicción cubren. Los documentos de otro país no demuestran cumplimiento en Argentina.
+2. Seleccioná **Industry and Regional Resources** → **Financial Services**.
+3. Buscá Argentina. Si no aparece, elegí otro país para practicar la navegación.
+4. Revisá **Applicable documents** e identificá la jurisdicción cubierta. Un documento de otro país no acredita cumplimiento en Argentina.
+5. Volvé al inicio y seleccioná **Resources for your Organization**. El contenido depende de la suscripción y de los permisos de tu cuenta. Si la lista está vacía, continuá con el siguiente paso.
 
-## 6. Revisar recursos de la organización · 1 min
+## 4. Buscá una respuesta para el equipo legal
 
-Volvé al inicio y abrí **Resources for your Organization**. La documentación visible depende de la suscripción y de los permisos de la cuenta. Si la lista está vacía, explicá esa dependencia y continuá.
+Abrí [Microsoft Trust Center](https://www.microsoft.com/trust-center) en otra pestaña. Dejá abierto el primer portal para poder compararlos.
 
-## 7. Comparar con Microsoft Trust Center · 2 min
+1. Entrá en **Privacy**. Elegí un compromiso sobre el tratamiento de datos y resumilo en una frase con tus propias palabras.
+2. Explorá **Security** y **Compliance**. Identificá qué información ofrece cada sección.
+3. Revisá **Responsible AI** y **Products and services**. Buscá un principio de IA responsable y explorá la información de un producto que conozcas.
+4. Compará la página de privacidad con el documento del primer portal. ¿Cuál compartirías con el equipo legal? ¿Cuál usarías para verificar el alcance de una auditoría?
 
-Abrí [Microsoft Trust Center](https://www.microsoft.com/trust-center) en otra pestaña. Conservá ambos portales abiertos para compararlos.
+## 5. Resolvé el caso
 
-- **Privacy** — Cómo aborda Microsoft la privacidad de los datos.
-- **Security** — Cómo incorpora la seguridad al diseño de sus servicios.
-- **Compliance** — Qué recursos ofrece para evaluar requisitos regulatorios.
-- **Responsible AI** — Qué principios orientan el uso responsable de la IA.
-- **Products and services** y **Tools & Documentation** — Dónde ampliar la información por producto.
+Respondé antes de desplegar las soluciones.
 
-| Necesidad del banco | Dónde buscar |
-|---|---|
-| Conocer los compromisos de privacidad e IA responsable | Microsoft Trust Center |
-| Localizar informes de auditoría y certificaciones | Service Trust Portal |
-| Volver a un informe guardado | My Library |
-| Recibir avisos de cambios de un documento | Suscripción al documento |
+<details>
+<summary>¿Dónde encontrarías un enlace público para explicar los compromisos de privacidad de Microsoft?</summary>
 
-## Cierre y transición a la diapositiva 7 · 1 min
+En <strong>Microsoft Trust Center</strong>, sección <strong>Privacy</strong>. Compartí el enlace público y tu resumen del compromiso elegido.
 
-Pedí a un alumno que indique qué enviaría al equipo legal y dónde buscaría la evidencia para el auditor. Verificá que pueda identificar el documento en **My Library** y explicar cómo recibir actualizaciones.
+</details>
 
-Cerrá las pestañas del laboratorio y retomá la presentación.
+<details>
+<summary>¿Dónde buscarías un informe de auditoría y cómo seguirías sus actualizaciones?</summary>
 
-> Ya vimos dónde consultar los compromisos de Microsoft. ¿Qué principios de privacidad deberían orientar el tratamiento de los datos de los clientes del banco?
+En <strong>Service Trust Portal</strong>. Revisá el alcance y la fecha del informe, guardalo en <strong>My Library</strong> y activá la suscripción si está disponible. Respetá las condiciones de acceso del documento.
+
+</details>
+
+<details>
+<summary>¿Qué herramienta usaría el banco para evaluar y gestionar su propio cumplimiento?</summary>
+
+<strong>Microsoft Purview Compliance Manager</strong> permite evaluar el progreso de la organización y gestionar acciones de mejora. Los otros dos portales te ayudan a conocer los compromisos y las evidencias de Microsoft.
+
+</details>
+
+Al terminar, cerrá las pestañas del laboratorio.
