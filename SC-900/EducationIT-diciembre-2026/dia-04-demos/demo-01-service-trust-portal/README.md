@@ -88,3 +88,5 @@ En <strong>Service Trust Portal</strong>. Revisá el alcance y la fecha del info
 </details>
 
 Al terminar, cerrá las pestañas del laboratorio.
+
+[Continuar con la Demo 01B — Recorrido por Microsoft Priva](../demo-01b-microsoft-priva/README.md)
