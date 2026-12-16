@@ -1,0 +1,15 @@
+AI-3026 | Inventario MCP
+Windows con Python 3.12 o 3.13 y Tkinter. Extrae el ZIP y abre Iniciar.bat.
+La primera vez requiere Internet para instalar dependencias.
+El tablero inicia server.py automáticamente. Usa Aplicar reglas sin Azure.
+Reabastecer si stock < 10 y ventas > 15. Liquidar si stock > 20 y ventas < 5.
+Los datos de ejemplo se definen en server.py. Reinicia tras editarlos.
+
+Chat opcional con Foundry
+Después de iniciar una vez, abre PowerShell en esta carpeta y ejecuta
+.\.venv\Scripts\python.exe -m pip install azure-ai-projects azure-identity openai python-dotenv
+Copy-Item .env.example .env
+Completa .env con el endpoint del proyecto y el nombre de tu despliegue.
+Ejecuta az login con Azure CLI y vuelve a abrir Iniciar.bat.
+El chat crea un agente temporal y envía consultas y resultados a Azure.
+Puede generar costos. Cierra la ventana normalmente para permitir su limpieza.
