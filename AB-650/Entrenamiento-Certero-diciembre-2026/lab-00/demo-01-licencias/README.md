@@ -1,5 +1,5 @@
 # AB-650 · Demo 00.1 — Diagnóstico y administración de licencias
-Guía docente en español. Duración sugerida: 15–20 minutos. **No es el Lab 0 oficial completo**: prepara el tenant antes de configurar usuarios, grupos, SharePoint y auditoría.
+Edición de entrega — Entrenamiento Certero, Perú. Guía docente en español. [Plantilla maestra reutilizable](https://github.com/frevar1975/training-templates/tree/main/AB-650/lab-00/template/demo-01-licencias). Duración sugerida: 15–20 minutos. **No es el Lab 0 oficial completo**: prepara el tenant antes de configurar usuarios, grupos, SharePoint y auditoría.
 
 ## Ejecutar
 Descomprime el ZIP y abre `index.html` directamente en el navegador. No requiere servidor ni conexión para visualizar el contenido. Los comandos sí requieren acceso a Microsoft Graph e Internet. El checklist se guarda localmente en el navegador cuando lo permite.
