@@ -2,6 +2,29 @@
 
 Entrenamiento Certero · Perú.
 
+## Validación obligatoria de requisitos
+
+Antes de ejecutar una demo, abre una sesión limpia con `powershell.exe -NoProfile` y valida solo el perfil que utilizarás. La validación comprueba versiones instaladas y, con `-Import`, que el módulo realmente cargue y publique su comando principal.
+
+```powershell
+Set-Location "RUTA\AB-650\Entrenamiento-Certero-diciembre-2026"
+
+# Elige el perfil de la demo:
+.\scripts\Test-Requisitos.ps1 -Profile Graph -Import
+.\scripts\Test-Requisitos.ps1 -Profile Exchange -Import
+.\scripts\Test-Requisitos.ps1 -Profile Teams -Import
+.\scripts\Test-Requisitos.ps1 -Profile SharePoint -Import
+```
+
+Si falta un módulo, instala únicamente el perfil necesario; no instales todos por rutina y no mezcles Graph, Exchange, Teams y SharePoint en la misma sesión:
+
+```powershell
+.\scripts\Install-Requisitos.ps1 -Profile Exchange -WhatIf
+.\scripts\Install-Requisitos.ps1 -Profile Exchange -Confirm
+```
+
+Las versiones mínimas y las versiones probadas están centralizadas en `requirements.psd1`. También se comprueban PowerShell 5.1, proceso x64, .NET Framework 4.7.2 o posterior y la política de ejecución. El instalador no cambia la política automáticamente. Por defecto usa la versión probada; `-UseMinimumVersion` permite una versión posterior compatible. Después de instalar, cierra la consola, abre otra con `powershell.exe -NoProfile` y repite la validación con `-Import`.
+
 
 ## Preparación para cada alumno
 

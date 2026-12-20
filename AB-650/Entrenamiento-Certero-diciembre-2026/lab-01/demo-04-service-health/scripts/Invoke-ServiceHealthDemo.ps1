@@ -61,7 +61,7 @@ if ($Stage -eq 'Connectivity') {
     return
 }
 
-Import-Module Microsoft.Graph.Authentication -ErrorAction Stop
+Import-Module Microsoft.Graph.Authentication -MinimumVersion 2.41.2 -ErrorAction Stop
 Connect-MgGraph -TenantId $TenantDomain -Scopes 'ServiceHealth.Read.All' -ContextScope Process -NoWelcome -ErrorAction Stop
 $context = Get-MgContext
 if (!$context -or $context.AuthType -ne 'Delegated' -or !$context.TenantId) {

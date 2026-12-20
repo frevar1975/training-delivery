@@ -3,7 +3,7 @@ param([Parameter(Mandatory)][string]$Tenant,[ValidateSet('Group','Members','Veri
 $ErrorActionPreference = 'Stop'
 if ($Tenant -notmatch '^[A-Za-z0-9][A-Za-z0-9-]{0,62}\.onmicrosoft\.com$' -or $Tenant -in @('tu-tenant.onmicrosoft.com','yourtenant.onmicrosoft.com')) { throw 'Indique el dominio real de un tenant autorizado.' }
 function Connect-LabGraph([string[]]$Scopes) {
-    Import-Module Microsoft.Graph.Authentication -ErrorAction Stop
+    Import-Module Microsoft.Graph.Authentication -MinimumVersion 2.41.2 -ErrorAction Stop
     if (Get-MgContext) { Disconnect-MgGraph | Out-Null }
     Connect-MgGraph -TenantId $Tenant -Scopes $Scopes -ContextScope Process -NoWelcome -ErrorAction Stop
     $ctx = Get-MgContext

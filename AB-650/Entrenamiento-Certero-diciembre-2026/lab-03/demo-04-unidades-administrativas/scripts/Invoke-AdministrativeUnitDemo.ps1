@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 if ($Tenant -in @('tu-tenant.onmicrosoft.com','yourtenant.onmicrosoft.com')) { throw 'Use a real authorized lab domain.' }
 $write = $Mode -in @('Setup','Delegate','Enable','Reset')
 if ($write -and !$Apply) { throw 'Write modes require -Apply.' }
-Import-Module Microsoft.Graph.Authentication -ErrorAction Stop
+Import-Module Microsoft.Graph.Authentication -MinimumVersion 2.41.2 -ErrorAction Stop
 $scopes = @('User.Read.All','AdministrativeUnit.Read.All','RoleManagement.Read.Directory')
 if ($Mode -eq 'Setup') { $scopes += 'AdministrativeUnit.ReadWrite.All' }
 if ($Mode -in @('Delegate','Reset')) { $scopes += 'RoleManagement.ReadWrite.Directory' }

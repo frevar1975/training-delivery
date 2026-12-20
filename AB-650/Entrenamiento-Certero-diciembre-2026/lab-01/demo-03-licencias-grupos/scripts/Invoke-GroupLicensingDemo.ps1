@@ -17,10 +17,10 @@ $childName = 'AB650-Lic-Demo-Child'
 $directAlias = 'ab650-lic-direct'
 $nestedAlias = 'ab650-lic-nested'
 
-Import-Module Microsoft.Graph.Authentication -ErrorAction Stop
-Import-Module Microsoft.Graph.Users -ErrorAction Stop
-Import-Module Microsoft.Graph.Groups -ErrorAction Stop
-Import-Module Microsoft.Graph.Identity.DirectoryManagement -ErrorAction Stop
+Import-Module Microsoft.Graph.Authentication -MinimumVersion 2.41.2 -ErrorAction Stop
+Import-Module Microsoft.Graph.Users -MinimumVersion 2.41.2 -ErrorAction Stop
+Import-Module Microsoft.Graph.Groups -MinimumVersion 2.41.2 -ErrorAction Stop
+Import-Module Microsoft.Graph.Identity.DirectoryManagement -MinimumVersion 2.41.2 -ErrorAction Stop
 
 $scopes = @('Organization.Read.All','User.Read.All','Group.Read.All')
 if ($Stage -eq 'Setup') {

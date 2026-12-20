@@ -3,7 +3,7 @@ param([Parameter(Mandatory)][string]$Tenant,[ValidateSet('Contact','Guest','Poli
 $ErrorActionPreference = 'Stop'
 if ($Tenant -notmatch '^[A-Za-z0-9][A-Za-z0-9-]{0,62}\.onmicrosoft\.com$' -or $Tenant -in @('tu-tenant.onmicrosoft.com','yourtenant.onmicrosoft.com')) { throw 'Indique el dominio real de un tenant autorizado.' }
 function Connect-LabGraph([string[]]$Scopes) {
-    Import-Module Microsoft.Graph.Authentication -ErrorAction Stop
+    Import-Module Microsoft.Graph.Authentication -MinimumVersion 2.41.2 -ErrorAction Stop
     if (Get-MgContext) { Disconnect-MgGraph | Out-Null }
     Connect-MgGraph -TenantId $Tenant -Scopes $Scopes -ContextScope Process -NoWelcome -ErrorAction Stop
     $ctx = Get-MgContext
@@ -13,7 +13,7 @@ function Connect-LabGraph([string[]]$Scopes) {
 
 if ($Mode -eq 'Contact') {
     if (!$Admin -or $Admin -notlike "*@$Tenant") { throw 'Indique -Admin con el UPN autorizado de este tenant.' }
-    Import-Module ExchangeOnlineManagement -ErrorAction Stop
+    Import-Module ExchangeOnlineManagement -MinimumVersion 3.11.1 -ErrorAction Stop
     $params=@{UserPrincipalName=$Admin;ShowBanner=$false;ErrorAction='Stop'}
     if ((Get-Command Connect-ExchangeOnline).Parameters.ContainsKey('DisableWAM')) { $params.DisableWAM=$true }
     Connect-ExchangeOnline @params

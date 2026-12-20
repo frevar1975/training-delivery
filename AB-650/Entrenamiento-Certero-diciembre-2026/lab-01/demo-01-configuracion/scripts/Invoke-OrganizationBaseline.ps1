@@ -33,8 +33,8 @@ if ($Stage -eq 'Simulate') {
     return
 }
 
-Import-Module Microsoft.Graph.Authentication -ErrorAction Stop
-Import-Module Microsoft.Graph.Identity.DirectoryManagement -ErrorAction Stop
+Import-Module Microsoft.Graph.Authentication -MinimumVersion 2.41.2 -ErrorAction Stop
+Import-Module Microsoft.Graph.Identity.DirectoryManagement -MinimumVersion 2.41.2 -ErrorAction Stop
 Connect-MgGraph -TenantId $TenantDomain -Scopes 'Organization.Read.All','ReportSettings.Read.All' -ContextScope Process -NoWelcome -ErrorAction Stop
 $context = Get-MgContext
 if (!$context -or $context.AuthType -ne 'Delegated' -or !$context.TenantId) {

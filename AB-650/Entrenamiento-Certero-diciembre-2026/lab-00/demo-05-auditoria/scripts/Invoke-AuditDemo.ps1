@@ -22,7 +22,7 @@ function Connect-AuditExchange {
     if ($AdminUpn -notmatch '^[^@\s]+@[^@\s]+$' -or ($AdminUpn.Split('@')[-1] -ne $TenantDomain)) {
         throw 'El UPN debe pertenecer al dominio indicado. Usa el dominio del usuario autorizado.'
     }
-    Import-Module ExchangeOnlineManagement -ErrorAction Stop
+    Import-Module ExchangeOnlineManagement -MinimumVersion 3.11.1 -ErrorAction Stop
     Connect-ExchangeOnline -UserPrincipalName $AdminUpn -ShowBanner:$false -ErrorAction Stop
     $connection = @(Get-ConnectionInformation | Where-Object {
         $_.UserPrincipalName -eq $AdminUpn -and $_.State -eq 'Connected'
@@ -47,7 +47,7 @@ if ($Stage -eq 'Check' -or $Stage -eq 'Enable') {
 }
 
 if ($Stage -eq 'Prepare') {
-    Import-Module Microsoft.Graph.Authentication -ErrorAction Stop
+    Import-Module Microsoft.Graph.Authentication -MinimumVersion 2.41.2 -ErrorAction Stop
     Connect-MgGraph -TenantId $TenantDomain -Scopes 'Sites.Read.All','Files.ReadWrite.All' -ContextScope Process -NoWelcome -ErrorAction Stop
     $context = Get-MgContext
     if (!$context -or !$context.TenantId -or $context.AuthType -ne 'Delegated') {
