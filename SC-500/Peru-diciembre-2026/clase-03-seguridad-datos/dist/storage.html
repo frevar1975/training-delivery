@@ -1,0 +1,111 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SC-500 · Proteger Azure Storage</title><link rel="stylesheet" href="styles.css"></head><body data-lab="storage">
+<header class="topbar"><div class="shell nav"><a class="brand" href="index.html"><span class="badge">SC-500</span> Perú · Clase 3</a><nav class="navlinks"><a href="index.html">Inicio</a><a aria-current="page" href="storage.html">Storage</a><a href="sql.html">Azure SQL</a></nav></div></header>
+<main class="shell"><section class="labhead"><div class="eyebrow">Demo 05 · Laboratorio oficial 2A adaptado</div><h1>Proteger Azure Storage</h1><p class="lead">Crea un SAS revocable, comprueba acceso público, limita el plano de datos a una red autorizada y vuelve a ejecutar la misma solicitud para demostrar la defensa en profundidad.</p><div class="labmeta"><span class="pill">55–65 min</span><span class="pill">Azure CLI + Portal</span><span class="pill">Costo estimado: bajo</span><span class="pill">Resultado: HTTP 200 → 403</span></div></section>
+<div class="callout warn"><h3>Antes de empezar</h3><p>Usa una suscripción de laboratorio. Defender for Storage y Log Analytics pueden generar cargos. La región predeterminada será <code>eastus2</code>. No pegues el SAS en capturas, repositorios ni chats.</p></div>
+<section class="grid2"><div class="card"><h3>Problema</h3><p>Los datos de entrenamiento están expuestos a Internet. Un SAS filtrado puede usarse desde cualquier red y no existe monitoreo.</p></div><div class="card"><h3>Solución</h3><p>SAS asociado a política, acceso de red restringido, Defender for Storage y diagnósticos centralizados.</p></div></section>
+<div class="toolbar"><div class="viewbuttons" aria-label="Vista"><button class="active" data-view="parallel">Lado a lado</button><button data-view="commands">Solo comandos</button><button data-view="portal">Solo Portal</button><button onclick="window.print()">Imprimir</button><button data-reset>Reiniciar</button></div><div class="progress"><div class="track"><div class="bar"></div></div><small class="progressText"></small></div></div>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">1</span><h3>Definir variables y comprobar sesión</h3><input class="donebox" type="checkbox" aria-label="Completar paso 1"></header><div class="parallel"><div class="pane commands"><h4>Comandos · Azure CLI</h4><pre><button class="copy">Copiar</button><code>az login
+az account show --query "{Suscripcion:name,Id:id,Usuario:user.name}" -o table
+
+RG="rg-sc500-storage-clase03"
+LOCATION="eastus2"
+SUFFIX=$(openssl rand -hex 3)
+STORAGE="stsc500${SUFFIX}"
+VNET="vnet-sc500-storage"
+SUBNET="snet-storage"
+CONTAINER="training-data"
+LAW="law-sc500-storage"</code></pre><div class="expected">Esperado: se muestra la suscripción correcta y el nombre de Storage cumple 3–24 caracteres.</div></div><div class="pane portal"><h4>Ruta gráfica · Portal</h4><div class="route">Portal de Azure → Directorios y suscripciones</div><ol><li>Confirma el directorio y la suscripción.</li><li>Abre Cloud Shell y selecciona Bash.</li><li>Si pide almacenamiento, usa “No storage account required”.</li></ol><div class="expected">Validación: la barra superior muestra la cuenta administrativa prevista.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">2</span><h3>Crear recursos base</h3><input class="donebox" type="checkbox" aria-label="Completar paso 2"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>az group create -n "$RG" -l "$LOCATION" -o table
+
+az monitor log-analytics workspace create \
+  -g "$RG" -n "$LAW" -l "$LOCATION" -o table
+
+az network vnet create -g "$RG" -n "$VNET" \
+  --address-prefix 10.30.0.0/16 \
+  --subnet-name "$SUBNET" --subnet-prefix 10.30.1.0/24 \
+  -o table
+
+az network vnet subnet update -g "$RG" \
+  --vnet-name "$VNET" -n "$SUBNET" \
+  --service-endpoints Microsoft.Storage -o table
+
+az storage account create -g "$RG" -n "$STORAGE" \
+  -l "$LOCATION" --sku Standard_LRS --kind StorageV2 \
+  --https-only true --min-tls-version TLS1_2 \
+  --allow-blob-public-access false -o table</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">Grupos de recursos → Crear</div><p>Crea <code>rg-sc500-storage-clase03</code> en East US 2.</p><div class="route">Storage accounts → Crear</div><ul><li>Performance: Standard</li><li>Redundancy: LRS</li><li>Secure transfer: Enabled</li><li>Minimum TLS: 1.2</li><li>Allow blob anonymous access: Disabled</li></ul><div class="route">Virtual networks → Crear</div><p>VNet <code>vnet-sc500-storage</code>, subred <code>snet-storage</code>, y habilita el service endpoint Microsoft.Storage.</p></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">3</span><h3>Crear contenedor, archivo y política de acceso</h3><input class="donebox" type="checkbox" aria-label="Completar paso 3"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>ACCOUNT_KEY=$(az storage account keys list -g "$RG" \
+  -n "$STORAGE" --query '[0].value' -o tsv)
+
+az storage container create --name "$CONTAINER" \
+  --account-name "$STORAGE" --account-key "$ACCOUNT_KEY" \
+  --public-access off -o table
+
+printf '{"modelo":"fraude-v3","clasificacion":"confidencial"}\n' \
+  &gt; sample-1.json
+
+az storage blob upload --account-name "$STORAGE" \
+  --account-key "$ACCOUNT_KEY" --container-name "$CONTAINER" \
+  --name sample-1.json --file sample-1.json --overwrite -o table
+
+START=$(date -u -d '-5 minutes' '+%Y-%m-%dT%H:%MZ')
+EXPIRY=$(date -u -d '+1 day' '+%Y-%m-%dT%H:%MZ')
+
+az storage container policy create \
+  --account-name "$STORAGE" --account-key "$ACCOUNT_KEY" \
+  --container-name "$CONTAINER" --name sc500-training-read \
+  --permissions r --start "$START" --expiry "$EXPIRY" -o table</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">Storage account → Data storage → Containers</div><ol><li>Crea <code>training-data</code> con acceso Private.</li><li>Entra al contenedor y sube <code>sample-1.json</code>.</li><li>Settings → Access policy → Add policy.</li><li>Identifier: <code>sc500-training-read</code>.</li><li>Permiso Read, vigencia 24 horas.</li><li>Guarda primero la política y después la página.</li></ol><div class="expected">Validación: el archivo existe y la política aparece en Stored access policies.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">4</span><h3>Generar SAS y probar el estado “antes”</h3><input class="donebox" type="checkbox" aria-label="Completar paso 4"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>SAS_TOKEN=$(az storage container generate-sas \
+  --account-name "$STORAGE" --account-key "$ACCOUNT_KEY" \
+  --name "$CONTAINER" --policy-name sc500-training-read \
+  --https-only -o tsv)
+
+echo "SAS creado: ${SAS_TOKEN:0:18}..."
+
+curl -s -w "\n--- HTTP Status: %{http_code} ---\n" \
+  "https://${STORAGE}.blob.core.windows.net/${CONTAINER}/sample-1.json?${SAS_TOKEN}"</code></pre><div class="expected">Esperado: contenido JSON y <strong>HTTP Status: 200</strong>.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">Contenedor → Shared access tokens</div><ol><li>Signing method: Account key.</li><li>Stored access policy: <code>sc500-training-read</code>.</li><li>Allowed protocols: HTTPS only.</li><li>Genera y copia solamente el SAS token.</li><li>Abre la SAS URL en una pestaña privada.</li></ol><div class="expected">Evidencia: el navegador descarga o muestra el JSON.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">5</span><h3>Restringir la red y repetir la prueba</h3><input class="donebox" type="checkbox" aria-label="Completar paso 5"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>SUBNET_ID=$(az network vnet subnet show -g "$RG" \
+  --vnet-name "$VNET" -n "$SUBNET" --query id -o tsv)
+
+az storage account network-rule add -g "$RG" \
+  --account-name "$STORAGE" --subnet "$SUBNET_ID"
+
+az storage account update -g "$RG" -n "$STORAGE" \
+  --default-action Deny --bypass Logging Metrics -o table
+
+curl -s -w "\n--- HTTP Status: %{http_code} ---\n" \
+  "https://${STORAGE}.blob.core.windows.net/${CONTAINER}/sample-1.json?${SAS_TOKEN}"</code></pre><div class="expected danger">Esperado: <code>AuthorizationFailure</code> y <strong>HTTP Status: 403</strong>. El SAS sigue siendo válido; la red bloquea el origen.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">Storage account → Security + networking → Networking</div><ol><li>Public network access: Enabled from selected virtual networks.</li><li>Agrega <code>vnet-sc500-storage / snet-storage</code>.</li><li>Desmarca “Allow trusted Microsoft services”.</li><li>Mantén Logging y Metrics.</li><li>Guarda y vuelve a abrir la misma SAS URL.</li></ol><div class="expected danger">Evidencia: Storage browser y la URL devuelven acceso no autorizado.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">6</span><h3>Activar Defender for Storage</h3><input class="donebox" type="checkbox" aria-label="Completar paso 6"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>az provider register --namespace Microsoft.Security --wait
+az provider register --namespace Microsoft.EventGrid --wait
+
+STORAGE_ID=$(az storage account show -g "$RG" -n "$STORAGE" \
+  --query id -o tsv)
+
+az security atp storage update \
+  --resource-group "$RG" --storage-account "$STORAGE" \
+  --is-enabled true</code></pre><div class="expected warn">La disponibilidad exacta del comando puede variar por versión de Azure CLI. Si falla, completa este paso desde Portal.</div></div><div class="pane portal"><h4>Portal · recomendado</h4><div class="route">Storage account → Microsoft Defender for Cloud</div><ol><li>Selecciona “Enable on storage account”.</li><li>Confirma que el estado muestre On.</li><li>Explica que la activación a nivel de suscripción protege recursos futuros; aquí se usa nivel de recurso para controlar el laboratorio.</li></ol></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">7</span><h3>Enviar registros a Log Analytics</h3><input class="donebox" type="checkbox" aria-label="Completar paso 7"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>LAW_ID=$(az monitor log-analytics workspace show -g "$RG" \
+  -n "$LAW" --query id -o tsv)
+BLOB_ID="${STORAGE_ID}/blobServices/default"
+
+az monitor diagnostic-settings create \
+  --name sc500-storage-diag --resource "$BLOB_ID" \
+  --workspace "$LAW_ID" \
+  --logs '[{"category":"StorageRead","enabled":true},{"category":"StorageWrite","enabled":true},{"category":"StorageDelete","enabled":true}]' \
+  --metrics '[{"category":"Transaction","enabled":true}]'</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">Storage account → Monitoring → Diagnostic settings → blob</div><ol><li>Add diagnostic setting.</li><li>Nombre: <code>sc500-storage-diag</code>.</li><li>Selecciona StorageRead, StorageWrite y StorageDelete.</li><li>Send to Log Analytics workspace.</li><li>Elige <code>law-sc500-storage</code> y guarda.</li></ol><div class="expected">Validación: la configuración aparece en la lista del servicio Blob.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">8</span><h3>Validar postura y limpiar</h3><input class="donebox" type="checkbox" aria-label="Completar paso 8"></header><div class="parallel"><div class="pane commands"><h4>Validación</h4><pre><button class="copy">Copiar</button><code>az storage account show -g "$RG" -n "$STORAGE" \
+  --query "{https:enableHttpsTrafficOnly,tls:minimumTlsVersion,publicBlob:allowBlobPublicAccess,defaultAction:networkRuleSet.defaultAction,bypass:networkRuleSet.bypass}" -o table
+
+# Limpieza completa al terminar la demostración
+az group delete -n "$RG" --yes --no-wait</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">Resource group → rg-sc500-storage-clase03</div><ul class="checklist"><li>SAS basado en política.</li><li>Acceso anónimo deshabilitado.</li><li>Red predeterminada: Deny.</li><li>Defender activado.</li><li>Diagnósticos enviados a Log Analytics.</li></ul><p>Al finalizar: Delete resource group, escribe el nombre y confirma.</p></div></div></section>
+
+<div class="callout"><h3>Explicación clave para el alumno</h3><p><strong>¿Por qué antes dejó y después no?</strong> El SAS responde “quién puede hacer qué”, pero el firewall responde “desde dónde puede hacerlo”. Para acceder, ambas condiciones deben ser verdaderas. Por eso el mismo token pasa de 200 a 403 sin haber sido revocado.</p></div>
+<div class="callout danger"><h3>Errores frecuentes</h3><table><tr><th>Síntoma</th><th>Causa probable</th><th>Corrección</th></tr><tr><td>403 antes del firewall</td><td>Hora inicial futura o SAS mal copiado</td><td>Usa inicio UTC cinco minutos atrás y copia sin comillas.</td></tr><tr><td>La política no aparece</td><td>No se guardó el panel</td><td>Guarda la política y luego la página del contenedor.</td></tr><tr><td>Portal también queda bloqueado</td><td>Es el resultado esperado</td><td>El navegador no está dentro de la VNet autorizada.</td></tr><tr><td>Defender no habilita</td><td>Providers no registrados</td><td>Registra Microsoft.Security y Microsoft.EventGrid.</td></tr></table></div>
+<div class="actions"><a class="btn" href="index.html">Volver al inicio</a><a class="btn primary" href="sql.html">Continuar con Azure SQL</a></div></main><footer class="footer"><div class="shell">Fuente base: MicrosoftLearning · mslearn-sec-identity · Lab 2A</div></footer><script src="app.js"></script></body></html>
