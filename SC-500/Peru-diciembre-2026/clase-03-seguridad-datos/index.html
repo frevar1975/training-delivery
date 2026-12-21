@@ -253,7 +253,23 @@ az sql db create -g "$RG" -s "$SQL_SERVER" -n "$DATABASE" `
   --edition GeneralPurpose --family Gen5 --capacity 1 `
   --compute-model Serverless --auto-pause-delay 60 -o table
 
-if ($LASTEXITCODE -ne 0) { throw "Falló la creación de la base de datos." }</code></pre><div class="expected">El bloque prueba <code>westus3</code>, <code>centralus</code> y <code>westus2</code> hasta encontrar capacidad. La VNet permanece en <code>eastus2</code>; Private Link admite que el servidor SQL esté en otra región.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">SQL databases → Create SQL Database</div><ol><li>RG: <code>rg-sc500-sql-clase03</code>.</li><li>Database: <code>ai-workload-db</code>.</li><li>Crea servidor lógico con nombre único.</li><li>Si East US 2 rechaza el aprovisionamiento, usa West US 3, Central US o West US 2.</li><li>Authentication: Use both SQL and Microsoft Entra authentication por ahora.</li><li>Compute: General Purpose, Serverless, 1 vCore, auto-pause 1 hora.</li><li>Backup redundancy: Locally redundant.</li></ol><div class="expected warn">El despliegue puede tardar varios minutos. La base se crea solo después de confirmar que el servidor lógico existe.</div></div></div></section>
+if ($LASTEXITCODE -ne 0) { throw "Falló la creación de la base de datos." }
+
+$DB_INFO = az sql db show -g "$RG" -s "$SQL_SERVER" -n "$DATABASE" `
+  --query "{Base:name,Estado:status,Region:location,Edicion:edition}" `
+  -o json | ConvertFrom-Json;
+
+if ($DB_INFO.Estado -ne "Online") {
+  throw "La base existe, pero todavía no está Online. Estado: $($DB_INFO.Estado)"
+}
+
+[PSCustomObject]@{
+  Servidor = $SQL_SERVER
+  Base = $DB_INFO.Base
+  Estado = $DB_INFO.Estado
+  Region = $DB_INFO.Region
+  Edicion = $DB_INFO.Edicion
+} | Format-Table -AutoSize</code></pre><div class="expected">Resultado validado: servidor con nombre único, <code>ai-workload-db</code> en estado <strong>Online</strong> y región seleccionada. El bloque prueba <code>westus3</code>, <code>centralus</code> y <code>westus2</code>; nunca reutiliza el nombre de un intento fallido.</div><div class="expected warn">La VNet permanece en <code>eastus2</code> aunque SQL quede, por ejemplo, en <code>westus3</code>. Private Link permite conectar recursos ubicados en regiones distintas.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">SQL databases → Create SQL Database</div><ol><li>RG: <code>rg-sc500-sql-clase03</code>.</li><li>Database: <code>ai-workload-db</code>.</li><li>Crea servidor lógico con nombre único.</li><li>Región recomendada para este laboratorio: West US 3; alternativas: Central US o West US 2.</li><li>Authentication: Use both SQL and Microsoft Entra authentication por ahora.</li><li>Compute: General Purpose, Serverless, 1 vCore, auto-pause 1 hora.</li><li>Backup redundancy: Locally redundant.</li></ol><div class="expected warn">El despliegue puede tardar varios minutos. La base se crea solo después de confirmar que el servidor lógico existe.</div></div></div></section>
 
 <section class="step" data-view="parallel"><header class="step-title"><span class="num">3</span><h3>Crear grupo Entra y establecer administrador</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos · PowerShell</h4><pre><button class="copy">Copiar</button><code>$GROUP_NAME = "sc500-sql-admins"
 $GROUP_ID = az ad group create `
