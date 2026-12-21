@@ -389,8 +389,14 @@ az network vnet create -g $RG -n $SPOKE -l $LOCATION --address-prefix 10.4.0.0/1
 az network vnet peering create -g $RG -n hub-to-spoke --vnet-name $HUB --remote-vnet $SPOKE --allow-vnet-access -o none
 az network vnet peering create -g $RG -n spoke-to-hub --vnet-name $SPOKE --remote-vnet $HUB --allow-vnet-access -o none
 az network nic create -g $RG -n $NIC --vnet-name $SPOKE --subnet $WORKLOAD_SUBNET -o none
-az vm create -g $RG -n $VM --nics $NIC --image Ubuntu2204 --size Standard_B2s --admin-username $ADMIN --admin-password $VM_PASSWORD --public-ip-address "" -o table
-az storage account create -g $RG -n $STORAGE -l $LOCATION --sku Standard_LRS --kind StorageV2 --allow-blob-public-access false -o table</code></pre></div><div class="pane portal"><h4>Qué observar</h4><div class="route">Virtual networks → Peerings</div><ul class="checklist"><li>hub-to-spoke: Connected.</li><li>spoke-to-hub: Connected.</li><li>La VM no tiene IP pública.</li><li>Storage bloquea blobs anónimos.</li></ul></div></div></section>
+az vm create -g $RG -n $VM --nics $NIC --image Ubuntu2204 --size Standard_B2s --admin-username $ADMIN --admin-password $VM_PASSWORD -o table
+if ($LASTEXITCODE -ne 0) { throw "Falló la creación de la VM." }
+
+az storage account create -g $RG -n $STORAGE -l $LOCATION --sku Standard_LRS --kind StorageV2 --https-only true --min-tls-version TLS1_2 --allow-blob-public-access false -o table
+az storage account update -g $RG -n $STORAGE --min-tls-version TLS1_2 --https-only true -o none
+
+az vm list-ip-addresses -g $RG -n $VM --query "[0].virtualMachine.network.{IPPrivada:privateIpAddresses[0],IPPublica:publicIpAddresses[0].ipAddress}" -o table
+az storage account show -g $RG -n $STORAGE --query "{Storage:name,TLS:minimumTlsVersion,HTTPS:enableHttpsTrafficOnly}" -o table</code></pre><div class="expected">Esperado: la VM muestra IP privada y ninguna IP pública; Storage muestra <code>TLS1_2</code> y HTTPS habilitado.</div></div><div class="pane portal"><h4>Qué observar</h4><div class="route">Virtual networks → Peerings</div><ul class="checklist"><li>hub-to-spoke: Connected.</li><li>spoke-to-hub: Connected.</li><li>La VM no tiene IP pública.</li><li>Storage bloquea blobs anónimos y exige TLS 1.2.</li></ul></div></div></section>
 
 <section class="step" data-view="parallel"><header class="step-title"><span class="num">3</span><h3>Aplicar ASG y reglas NSG</h3><input class="donebox" type="checkbox"></header><div class="step-why"><span>🏷️</span><p><strong>Qué hacemos:</strong> identificamos la VM por función y no por IP. <em>Resultado:</em> RDP desde Internet se deniega; HTTPS interno se permite.</p></div><div class="parallel"><div class="pane commands"><h4>Identidad y reglas</h4><pre><button class="copy">Copiar</button><code>az network asg create -g $RG -n $ASG -l $LOCATION -o none
 az network nic ip-config update -g $RG --nic-name $NIC -n ipconfig1 --application-security-groups $ASG -o none
