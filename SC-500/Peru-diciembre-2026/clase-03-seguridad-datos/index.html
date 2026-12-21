@@ -405,12 +405,32 @@ az network nsg rule create -g $RG --nsg-name $NSG -n DenyInboundRDP --priority 1
 az network nsg rule create -g $RG --nsg-name $NSG -n AllowInboundHTTPS --priority 200 --direction Inbound --access Allow --protocol Tcp --source-address-prefixes VirtualNetwork --source-port-ranges "*" --destination-asgs $ASG --destination-port-ranges 443 -o table
 az network vnet subnet update -g $RG --vnet-name $SPOKE -n $WORKLOAD_SUBNET --network-security-group $NSG -o table</code></pre></div><div class="pane portal"><h4>Ruta gráfica</h4><div class="route">NSG → Inbound security rules</div><p>Comprueba prioridades 100 y 200. Las reglas personalizadas se evalúan antes de las reglas predeterminadas 65000–65500.</p></div></div></section>
 
-<section class="step" data-view="parallel"><header class="step-title"><span class="num">4</span><h3>Crear Private Endpoint para Storage</h3><input class="donebox" type="checkbox"></header><div class="step-why"><span>🔒</span><p><strong>Qué hacemos:</strong> damos al servicio Blob una IP privada y deshabilitamos su ruta pública. <em>Impacto:</em> un SAS válido ya no permite acceso desde Internet.</p></div><div class="parallel"><div class="pane commands"><h4>Private Link + DNS</h4><pre><button class="copy">Copiar</button><code>$STORAGE_ID=az storage account show -g $RG -n $STORAGE --query id -o tsv
-az network private-dns zone create -g $RG -n privatelink.blob.core.windows.net -o none
-az network private-dns link vnet create -g $RG -n storage-dns-link -z privatelink.blob.core.windows.net -v $SPOKE -e false -o none
-az network private-endpoint create -g $RG -n $PE -l $LOCATION --vnet-name $SPOKE --subnet $WORKLOAD_SUBNET --private-connection-resource-id $STORAGE_ID --group-id blob --connection-name storage-private -o table
-az network private-endpoint dns-zone-group create -g $RG --endpoint-name $PE -n storage-zone-group --private-dns-zone privatelink.blob.core.windows.net --zone-name blob -o none
-az storage account update -g $RG -n $STORAGE --public-network-access Disabled -o table</code></pre></div><div class="pane portal"><h4>Ruta gráfica</h4><div class="route">Storage → Networking → Private endpoints</div><p>Connection state debe ser Approved. En Public network access, el estado final debe ser Disabled.</p></div></div></section>
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">4</span><h3>Crear Private Endpoint para Storage</h3><input class="donebox" type="checkbox"></header><div class="step-why"><span>🔒</span><p><strong>Qué hacemos:</strong> damos al servicio Blob una IP privada y deshabilitamos su ruta pública. <em>Impacto:</em> un SAS válido ya no permite acceso desde Internet.</p></div><div class="parallel"><div class="pane commands"><h4>Private Link + DNS · idempotente</h4><pre><button class="copy">Copiar</button><code>$STORAGE_ID=az storage account show -g $RG -n $STORAGE --query id -o tsv
+$DNS_ZONE="privatelink.blob.core.windows.net"; $DNS_LINK="storage-dns-link";
+
+$ZONE_ID=az network private-dns zone show -g $RG -n $DNS_ZONE --query id -o tsv 2&gt;$null
+if ([string]::IsNullOrWhiteSpace($ZONE_ID)) {
+  az network private-dns zone create -g $RG -n $DNS_ZONE -o none
+}
+
+$LINK_ID=az network private-dns link vnet show -g $RG -z $DNS_ZONE -n $DNS_LINK --query id -o tsv 2&gt;$null
+if ([string]::IsNullOrWhiteSpace($LINK_ID)) {
+  az network private-dns link vnet create -g $RG -n $DNS_LINK -z $DNS_ZONE -v $SPOKE -e false -o none
+}
+
+$PE_ID=az network private-endpoint show -g $RG -n $PE --query id -o tsv 2&gt;$null
+if ([string]::IsNullOrWhiteSpace($PE_ID)) {
+  az network private-endpoint create -g $RG -n $PE -l $LOCATION --vnet-name $SPOKE --subnet $WORKLOAD_SUBNET --private-connection-resource-id $STORAGE_ID --group-id blob --connection-name storage-private -o table
+}
+
+$ZONE_GROUP_ID=az network private-endpoint dns-zone-group show -g $RG --endpoint-name $PE -n storage-zone-group --query id -o tsv 2&gt;$null
+if ([string]::IsNullOrWhiteSpace($ZONE_GROUP_ID)) {
+  az network private-endpoint dns-zone-group create -g $RG --endpoint-name $PE -n storage-zone-group --private-dns-zone $DNS_ZONE --zone-name blob -o none
+}
+
+az storage account update -g $RG -n $STORAGE --public-network-access Disabled -o none
+az network private-endpoint show -g $RG -n $PE --query "{Endpoint:name,Estado:provisioningState,IP:customDnsConfigs[0].ipAddresses[0]}" -o table
+az storage account show -g $RG -n $STORAGE --query "{Storage:name,AccesoPublico:publicNetworkAccess}" -o table</code></pre><div class="expected">Puedes repetir este bloque: reutiliza la zona, el vínculo, el endpoint y el grupo DNS existentes sin mostrar <code>PreconditionFailed</code>.</div></div><div class="pane portal"><h4>Ruta gráfica</h4><div class="route">Storage → Networking → Private endpoints</div><p>Connection state debe ser Approved. En Public network access, el estado final debe ser Disabled.</p></div></div></section>
 
 <section class="step" data-view="parallel"><header class="step-title"><span class="num">5</span><h3>Validar con Network Watcher</h3><input class="donebox" type="checkbox"></header><div class="step-why"><span>✅</span><p><strong>Qué hacemos:</strong> simulamos la evaluación efectiva del NSG sin generar tráfico. <em>Evidencia:</em> 3389 Deny y 443 Allow.</p></div><div class="parallel"><div class="pane commands"><h4>IP flow verify</h4><pre><button class="copy">Copiar</button><code>$PRIVATE_IP=az vm list-ip-addresses -g $RG -n $VM --query "[0].virtualMachine.network.privateIpAddresses[0]" -o tsv
 az network watcher test-ip-flow -g $RG --vm $VM --direction Inbound --protocol TCP --local $PRIVATE_IP:3389 --remote 8.8.8.8:60000 -o table
