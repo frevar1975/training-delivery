@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SC-500 Perú · Clase 3 · Seguridad de datos</title>
+<style>:root{--bg:#07111f;--panel:#0d1b2f;--panel2:#11243d;--ink:#edf7ff;--muted:#9db1c8;--cyan:#33d6ff;--blue:#5b8cff;--green:#48e0a4;--amber:#ffca6a;--red:#ff7890;--line:#263d59;--shadow:0 18px 60px #0007;--radius:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(circle at 12% 0,#11355c 0,transparent 35%),var(--bg);color:var(--ink);font:16px/1.58 Inter,Segoe UI,Arial,sans-serif}a{color:inherit}.shell{max-width:1280px;margin:auto;padding:0 24px}.topbar{position:sticky;top:0;z-index:20;background:#07111fe8;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}.nav{height:68px;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:800}.badge{background:linear-gradient(135deg,var(--cyan),var(--blue));color:#04101d;padding:6px 10px;border-radius:9px}.navlinks{display:flex;gap:8px;flex-wrap:wrap}.navlinks a{padding:9px 12px;text-decoration:none;color:var(--muted);border-radius:10px}.navlinks a:hover,.navlinks a[aria-current=page]{background:var(--panel2);color:var(--ink)}
+.hero{padding:68px 0 42px;display:grid;grid-template-columns:1.25fr .75fr;gap:34px;align-items:center}.eyebrow{text-transform:uppercase;letter-spacing:.13em;color:var(--cyan);font-weight:800;font-size:.82rem}.hero h1{font-size:clamp(2.3rem,5vw,4.8rem);line-height:1.02;margin:.3em 0}.hero p{font-size:1.12rem;color:var(--muted);max-width:750px}.hero-card,.card,.step,.callout,.toolbar{border:1px solid var(--line);background:linear-gradient(145deg,#10243bdf,#0a1729e8);border-radius:var(--radius);box-shadow:var(--shadow)}.hero-card{padding:24px}.metric{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}.metric:last-child{border:0}.metric strong{color:var(--green)}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:750;text-decoration:none;cursor:pointer}.btn.primary{background:linear-gradient(135deg,var(--cyan),var(--blue));color:#04101d;border:0}.btn:hover{filter:brightness(1.12)}
+.section{padding:34px 0}.section h2{font-size:clamp(1.7rem,3vw,2.6rem);margin:0 0 10px}.lead{color:var(--muted);max-width:850px}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.card{padding:24px}.card h3{margin-top:0}.kicker{color:var(--cyan);font-weight:800}.pill{display:inline-block;padding:5px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:.85rem;margin:3px}.flow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:20px 0}.flow span{padding:9px 12px;background:var(--panel2);border-radius:10px}.flow b{color:var(--cyan)}
+.labhead{padding:50px 0 24px}.labhead h1{font-size:clamp(2rem,4vw,4rem);margin:.2em 0}.labmeta{display:flex;gap:10px;flex-wrap:wrap}.toolbar{position:sticky;top:78px;z-index:10;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 28px}.viewbuttons{display:flex;gap:7px;flex-wrap:wrap}.viewbuttons button{border:1px solid var(--line);background:#0b192a;color:var(--muted);padding:9px 12px;border-radius:10px;cursor:pointer}.viewbuttons button.active{background:var(--blue);color:white;border-color:transparent}.progress{min-width:210px}.track{height:8px;background:#07111f;border-radius:99px;overflow:hidden}.bar{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--green));transition:.25s}.progress small{color:var(--muted)}
+.step{padding:0;margin:18px 0;overflow:hidden}.step-title{display:flex;align-items:center;gap:14px;padding:18px 20px;background:#10233a;border-bottom:1px solid var(--line)}.step-title h3{margin:0;flex:1}.num{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:var(--blue);font-weight:900}.donebox{width:22px;height:22px;accent-color:var(--green)}.parallel{display:grid;grid-template-columns:1fr 1fr}.pane{padding:20px;min-width:0}.pane+.pane{border-left:1px solid var(--line)}.pane h4{margin:0 0 12px;color:var(--cyan)}.step[data-view=commands] .portal{display:none}.step[data-view=commands] .parallel{grid-template-columns:1fr}.step[data-view=portal] .commands{display:none}.step[data-view=portal] .parallel{grid-template-columns:1fr}
+pre{position:relative;margin:0;background:#030b15;border:1px solid #1d3855;border-radius:13px;padding:44px 16px 16px;white-space:pre-wrap;word-break:break-word;overflow:auto;color:#d9efff;font:14px/1.55 Consolas,Monaco,monospace}.copy{position:absolute;right:9px;top:9px;border:1px solid var(--line);background:#11243d;color:var(--ink);padding:6px 9px;border-radius:8px;cursor:pointer}.route{padding:10px 12px;background:#07111f;border-left:3px solid var(--cyan);border-radius:8px;margin:8px 0;color:#d8e9f7}.expected{margin-top:14px;padding:12px;border-radius:10px;background:#0a2b25;border:1px solid #1c654f;color:#bcffe6}.warn{background:#32240b;border-color:#76561b;color:#ffe5a9}.danger{background:#35131b;border-color:#7d2c40;color:#ffd2db}.callout{padding:20px;margin:20px 0}.callout h3{margin-top:0}.checklist{padding:0;list-style:none}.checklist li{padding:8px 0 8px 30px;position:relative}.checklist li:before{content:'✓';position:absolute;left:0;color:var(--green);font-weight:900}.footer{border-top:1px solid var(--line);margin-top:46px;padding:30px 0;color:var(--muted)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line)}th{color:var(--cyan)}code{color:#b8e9ff}.mobile-note{display:none}
+@media(max-width:850px){.hero,.grid2,.grid3{grid-template-columns:1fr}.parallel{grid-template-columns:1fr}.pane+.pane{border-left:0;border-top:1px solid var(--line)}.toolbar{position:static;align-items:flex-start;flex-direction:column}.nav{height:auto;padding:12px 0}.navlinks{display:none}.mobile-note{display:block}.progress{width:100%}}
+@media print{.topbar,.toolbar,.actions,.copy{display:none!important}body{background:white;color:#111}.step,.card,.callout{box-shadow:none;background:white;border-color:#aaa;break-inside:avoid}.pane h4,.kicker,.eyebrow{color:#075985}pre{background:#f5f5f5;color:#111}.footer{color:#333}}
+
+.screen{display:none}.screen.active{display:block}.lab-switch{display:flex;gap:8px;flex-wrap:wrap}.lab-switch a{padding:9px 12px;text-decoration:none;color:var(--muted);border-radius:10px}.lab-switch a.active{background:var(--panel2);color:var(--ink)}
+</style></head><body>
+<header class="topbar"><div class="shell nav"><a class="brand" href="#inicio"><span class="badge">SC-500</span> Perú · Clase 3</a><nav class="lab-switch"><a href="#inicio" data-screen-link="inicio">Inicio</a><a href="#storage" data-screen-link="storage">Storage</a><a href="#sql" data-screen-link="sql">Azure SQL</a></nav></div></header>
+<section id="screen-inicio" class="screen" data-screen="inicio"><main><section class="shell hero"><div><div class="eyebrow">Seguridad de datos · práctica guiada</div><h1>De recurso expuesto a carga protegida.</h1><p>Dos laboratorios reproducibles para enseñar defensa en profundidad: identidad, red, protección contra amenazas y auditoría. Cada tarea incluye el comando y la ruta gráfica en paralelo.</p><div class="actions"><a class="btn primary" href="#storage">Comenzar con Storage</a><a class="btn" href="#sql">Ir a Azure SQL</a></div></div><aside class="hero-card"><div class="metric"><span>Sesión</span><strong>Clase 3 de 8</strong></div><div class="metric"><span>Duración</span><strong>3 horas</strong></div><div class="metric"><span>Formato</span><strong>Comando + Portal</strong></div><div class="metric"><span>Nivel</span><strong>300</strong></div></aside></section>
+<section class="shell section"><div class="eyebrow">Ruta de la clase</div><h2>Dos historias, una misma estrategia</h2><p class="lead">Primero demostramos que una credencial válida no debe bastar si la red no es confiable. Después llevamos el mismo principio a una base SQL y verificamos que cada consulta quede registrada.</p><div class="grid2"><article class="card"><div class="kicker">Laboratorio 2A adaptado</div><h3>Proteger Azure Storage</h3><p>SAS revocable, firewall de red, prueba 200 → 403, Defender for Storage y diagnósticos.</p><div class="flow"><span>SAS</span><b>+</b><span>Red</span><b>+</b><span>Defender</span></div><a class="btn primary" href="#storage">Abrir laboratorio</a></article><article class="card"><div class="kicker">Laboratorio 2B adaptado</div><h3>Proteger Azure SQL</h3><p>Administrador Entra, endpoint privado, auditoría, verificación KQL y Defender for Databases.</p><div class="flow"><span>Entra</span><b>+</b><span>Private Link</span><b>+</b><span>Auditoría</span></div><a class="btn primary" href="#sql">Abrir laboratorio</a></article></div></section>
+<section class="shell section"><div class="grid3"><div class="card"><h3>19:30–20:00</h3><p>Problema, arquitectura y conceptos de acceso a datos.</p></div><div class="card"><h3>20:00–21:00</h3><p>Laboratorio Storage con evidencia 200/403.</p></div><div class="card"><h3>21:10–22:20</h3><p>Laboratorio SQL, auditoría y consulta KQL.</p></div></div></section></main></section>
+<section id="screen-storage" class="screen" data-screen="storage"><main class="shell" data-lab="storage"><section class="labhead"><div class="eyebrow">Demo 05 · Laboratorio oficial 2A adaptado</div><h1>Proteger Azure Storage</h1><p class="lead">Crea un SAS revocable, comprueba acceso público, limita el plano de datos a una red autorizada y vuelve a ejecutar la misma solicitud para demostrar la defensa en profundidad.</p><div class="labmeta"><span class="pill">55–65 min</span><span class="pill">Azure CLI + Portal</span><span class="pill">Costo estimado: bajo</span><span class="pill">Resultado: HTTP 200 → 403</span></div></section>
+<div class="callout warn"><h3>Antes de empezar</h3><p>Usa una suscripción de laboratorio. Defender for Storage y Log Analytics pueden generar cargos. La región predeterminada será <code>eastus2</code>. No pegues el SAS en capturas, repositorios ni chats.</p></div>
+<section class="grid2"><div class="card"><h3>Problema</h3><p>Los datos de entrenamiento están expuestos a Internet. Un SAS filtrado puede usarse desde cualquier red y no existe monitoreo.</p></div><div class="card"><h3>Solución</h3><p>SAS asociado a política, acceso de red restringido, Defender for Storage y diagnósticos centralizados.</p></div></section>
+<div class="toolbar"><div class="viewbuttons" aria-label="Vista"><button class="active" data-view="parallel">Lado a lado</button><button data-view="commands">Solo comandos</button><button data-view="portal">Solo Portal</button><button onclick="window.print()">Imprimir</button><button data-reset>Reiniciar</button></div><div class="progress"><div class="track"><div class="bar"></div></div><small class="progressText"></small></div></div>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">1</span><h3>Definir variables y comprobar sesión</h3><input class="donebox" type="checkbox" aria-label="Completar paso 1"></header><div class="parallel"><div class="pane commands"><h4>Comandos · Azure CLI</h4><pre><button class="copy">Copiar</button><code>az login
+az account show --query "{Suscripcion:name,Id:id,Usuario:user.name}" -o table
+
+RG="rg-sc500-storage-clase03"
+LOCATION="eastus2"
+SUFFIX=$(openssl rand -hex 3)
+STORAGE="stsc500${SUFFIX}"
+VNET="vnet-sc500-storage"
+SUBNET="snet-storage"
+CONTAINER="training-data"
+LAW="law-sc500-storage"</code></pre><div class="expected">Esperado: se muestra la suscripción correcta y el nombre de Storage cumple 3–24 caracteres.</div></div><div class="pane portal"><h4>Ruta gráfica · Portal</h4><div class="route">Portal de Azure → Directorios y suscripciones</div><ol><li>Confirma el directorio y la suscripción.</li><li>Abre Cloud Shell y selecciona Bash.</li><li>Si pide almacenamiento, usa “No storage account required”.</li></ol><div class="expected">Validación: la barra superior muestra la cuenta administrativa prevista.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">2</span><h3>Crear recursos base</h3><input class="donebox" type="checkbox" aria-label="Completar paso 2"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>az group create -n "$RG" -l "$LOCATION" -o table
+
+az monitor log-analytics workspace create \
+  -g "$RG" -n "$LAW" -l "$LOCATION" -o table
+
+az network vnet create -g "$RG" -n "$VNET" \
+  --address-prefix 10.30.0.0/16 \
+  --subnet-name "$SUBNET" --subnet-prefix 10.30.1.0/24 \
+  -o table
+
+az network vnet subnet update -g "$RG" \
+  --vnet-name "$VNET" -n "$SUBNET" \
+  --service-endpoints Microsoft.Storage -o table
+
+az storage account create -g "$RG" -n "$STORAGE" \
+  -l "$LOCATION" --sku Standard_LRS --kind StorageV2 \
+  --https-only true --min-tls-version TLS1_2 \
+  --allow-blob-public-access false -o table</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">Grupos de recursos → Crear</div><p>Crea <code>rg-sc500-storage-clase03</code> en East US 2.</p><div class="route">Storage accounts → Crear</div><ul><li>Performance: Standard</li><li>Redundancy: LRS</li><li>Secure transfer: Enabled</li><li>Minimum TLS: 1.2</li><li>Allow blob anonymous access: Disabled</li></ul><div class="route">Virtual networks → Crear</div><p>VNet <code>vnet-sc500-storage</code>, subred <code>snet-storage</code>, y habilita el service endpoint Microsoft.Storage.</p></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">3</span><h3>Crear contenedor, archivo y política de acceso</h3><input class="donebox" type="checkbox" aria-label="Completar paso 3"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>ACCOUNT_KEY=$(az storage account keys list -g "$RG" \
+  -n "$STORAGE" --query '[0].value' -o tsv)
+
+az storage container create --name "$CONTAINER" \
+  --account-name "$STORAGE" --account-key "$ACCOUNT_KEY" \
+  --public-access off -o table
+
+printf '{"modelo":"fraude-v3","clasificacion":"confidencial"}\n' \
+  &gt; sample-1.json
+
+az storage blob upload --account-name "$STORAGE" \
+  --account-key "$ACCOUNT_KEY" --container-name "$CONTAINER" \
+  --name sample-1.json --file sample-1.json --overwrite -o table
+
+START=$(date -u -d '-5 minutes' '+%Y-%m-%dT%H:%MZ')
+EXPIRY=$(date -u -d '+1 day' '+%Y-%m-%dT%H:%MZ')
+
+az storage container policy create \
+  --account-name "$STORAGE" --account-key "$ACCOUNT_KEY" \
+  --container-name "$CONTAINER" --name sc500-training-read \
+  --permissions r --start "$START" --expiry "$EXPIRY" -o table</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">Storage account → Data storage → Containers</div><ol><li>Crea <code>training-data</code> con acceso Private.</li><li>Entra al contenedor y sube <code>sample-1.json</code>.</li><li>Settings → Access policy → Add policy.</li><li>Identifier: <code>sc500-training-read</code>.</li><li>Permiso Read, vigencia 24 horas.</li><li>Guarda primero la política y después la página.</li></ol><div class="expected">Validación: el archivo existe y la política aparece en Stored access policies.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">4</span><h3>Generar SAS y probar el estado “antes”</h3><input class="donebox" type="checkbox" aria-label="Completar paso 4"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>SAS_TOKEN=$(az storage container generate-sas \
+  --account-name "$STORAGE" --account-key "$ACCOUNT_KEY" \
+  --name "$CONTAINER" --policy-name sc500-training-read \
+  --https-only -o tsv)
+
+echo "SAS creado: ${SAS_TOKEN:0:18}..."
+
+curl -s -w "\n--- HTTP Status: %{http_code} ---\n" \
+  "https://${STORAGE}.blob.core.windows.net/${CONTAINER}/sample-1.json?${SAS_TOKEN}"</code></pre><div class="expected">Esperado: contenido JSON y <strong>HTTP Status: 200</strong>.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">Contenedor → Shared access tokens</div><ol><li>Signing method: Account key.</li><li>Stored access policy: <code>sc500-training-read</code>.</li><li>Allowed protocols: HTTPS only.</li><li>Genera y copia solamente el SAS token.</li><li>Abre la SAS URL en una pestaña privada.</li></ol><div class="expected">Evidencia: el navegador descarga o muestra el JSON.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">5</span><h3>Restringir la red y repetir la prueba</h3><input class="donebox" type="checkbox" aria-label="Completar paso 5"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>SUBNET_ID=$(az network vnet subnet show -g "$RG" \
+  --vnet-name "$VNET" -n "$SUBNET" --query id -o tsv)
+
+az storage account network-rule add -g "$RG" \
+  --account-name "$STORAGE" --subnet "$SUBNET_ID"
+
+az storage account update -g "$RG" -n "$STORAGE" \
+  --default-action Deny --bypass Logging Metrics -o table
+
+curl -s -w "\n--- HTTP Status: %{http_code} ---\n" \
+  "https://${STORAGE}.blob.core.windows.net/${CONTAINER}/sample-1.json?${SAS_TOKEN}"</code></pre><div class="expected danger">Esperado: <code>AuthorizationFailure</code> y <strong>HTTP Status: 403</strong>. El SAS sigue siendo válido; la red bloquea el origen.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">Storage account → Security + networking → Networking</div><ol><li>Public network access: Enabled from selected virtual networks.</li><li>Agrega <code>vnet-sc500-storage / snet-storage</code>.</li><li>Desmarca “Allow trusted Microsoft services”.</li><li>Mantén Logging y Metrics.</li><li>Guarda y vuelve a abrir la misma SAS URL.</li></ol><div class="expected danger">Evidencia: Storage browser y la URL devuelven acceso no autorizado.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">6</span><h3>Activar Defender for Storage</h3><input class="donebox" type="checkbox" aria-label="Completar paso 6"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>az provider register --namespace Microsoft.Security --wait
+az provider register --namespace Microsoft.EventGrid --wait
+
+STORAGE_ID=$(az storage account show -g "$RG" -n "$STORAGE" \
+  --query id -o tsv)
+
+az security atp storage update \
+  --resource-group "$RG" --storage-account "$STORAGE" \
+  --is-enabled true</code></pre><div class="expected warn">La disponibilidad exacta del comando puede variar por versión de Azure CLI. Si falla, completa este paso desde Portal.</div></div><div class="pane portal"><h4>Portal · recomendado</h4><div class="route">Storage account → Microsoft Defender for Cloud</div><ol><li>Selecciona “Enable on storage account”.</li><li>Confirma que el estado muestre On.</li><li>Explica que la activación a nivel de suscripción protege recursos futuros; aquí se usa nivel de recurso para controlar el laboratorio.</li></ol></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">7</span><h3>Enviar registros a Log Analytics</h3><input class="donebox" type="checkbox" aria-label="Completar paso 7"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>LAW_ID=$(az monitor log-analytics workspace show -g "$RG" \
+  -n "$LAW" --query id -o tsv)
+BLOB_ID="${STORAGE_ID}/blobServices/default"
+
+az monitor diagnostic-settings create \
+  --name sc500-storage-diag --resource "$BLOB_ID" \
+  --workspace "$LAW_ID" \
+  --logs '[{"category":"StorageRead","enabled":true},{"category":"StorageWrite","enabled":true},{"category":"StorageDelete","enabled":true}]' \
+  --metrics '[{"category":"Transaction","enabled":true}]'</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">Storage account → Monitoring → Diagnostic settings → blob</div><ol><li>Add diagnostic setting.</li><li>Nombre: <code>sc500-storage-diag</code>.</li><li>Selecciona StorageRead, StorageWrite y StorageDelete.</li><li>Send to Log Analytics workspace.</li><li>Elige <code>law-sc500-storage</code> y guarda.</li></ol><div class="expected">Validación: la configuración aparece en la lista del servicio Blob.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">8</span><h3>Validar postura y limpiar</h3><input class="donebox" type="checkbox" aria-label="Completar paso 8"></header><div class="parallel"><div class="pane commands"><h4>Validación</h4><pre><button class="copy">Copiar</button><code>az storage account show -g "$RG" -n "$STORAGE" \
+  --query "{https:enableHttpsTrafficOnly,tls:minimumTlsVersion,publicBlob:allowBlobPublicAccess,defaultAction:networkRuleSet.defaultAction,bypass:networkRuleSet.bypass}" -o table
+
+# Limpieza completa al terminar la demostración
+az group delete -n "$RG" --yes --no-wait</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">Resource group → rg-sc500-storage-clase03</div><ul class="checklist"><li>SAS basado en política.</li><li>Acceso anónimo deshabilitado.</li><li>Red predeterminada: Deny.</li><li>Defender activado.</li><li>Diagnósticos enviados a Log Analytics.</li></ul><p>Al finalizar: Delete resource group, escribe el nombre y confirma.</p></div></div></section>
+
+<div class="callout"><h3>Explicación clave para el alumno</h3><p><strong>¿Por qué antes dejó y después no?</strong> El SAS responde “quién puede hacer qué”, pero el firewall responde “desde dónde puede hacerlo”. Para acceder, ambas condiciones deben ser verdaderas. Por eso el mismo token pasa de 200 a 403 sin haber sido revocado.</p></div>
+<div class="callout danger"><h3>Errores frecuentes</h3><table><tr><th>Síntoma</th><th>Causa probable</th><th>Corrección</th></tr><tr><td>403 antes del firewall</td><td>Hora inicial futura o SAS mal copiado</td><td>Usa inicio UTC cinco minutos atrás y copia sin comillas.</td></tr><tr><td>La política no aparece</td><td>No se guardó el panel</td><td>Guarda la política y luego la página del contenedor.</td></tr><tr><td>Portal también queda bloqueado</td><td>Es el resultado esperado</td><td>El navegador no está dentro de la VNet autorizada.</td></tr><tr><td>Defender no habilita</td><td>Providers no registrados</td><td>Registra Microsoft.Security y Microsoft.EventGrid.</td></tr></table></div>
+<div class="actions"><a class="btn" href="#inicio">Volver al inicio</a><a class="btn primary" href="#sql">Continuar con Azure SQL</a></div></main></section>
+<section id="screen-sql" class="screen" data-screen="sql"><main class="shell" data-lab="sql"><section class="labhead"><div class="eyebrow">Demo 06 · Laboratorio oficial 2B adaptado</div><h1>Proteger Azure SQL Database</h1><p class="lead">Sustituye la administración individual por un grupo de Entra ID, registra consultas, crea conectividad privada y elimina el endpoint público sin perder trazabilidad.</p><div class="labmeta"><span class="pill">65–80 min</span><span class="pill">Azure CLI + Portal</span><span class="pill">Costo estimado: moderado</span><span class="pill">Resultado: consulta → evidencia KQL</span></div></section>
+<div class="callout warn"><h3>Orden crítico</h3><p>Ejecuta la consulta de auditoría <strong>antes</strong> de deshabilitar el acceso público. El Query Editor del Portal usa el endpoint público y dejará de conectar después; ese bloqueo será el resultado esperado.</p></div>
+<section class="grid2"><div class="card"><h3>Problema</h3><p>SQL usa credenciales locales, acepta tráfico mediante excepciones amplias y no conserva evidencia de las consultas.</p></div><div class="card"><h3>Solución</h3><p>Administrador Entra basado en grupo, Private Endpoint, auditoría en Log Analytics, Defender y endpoint público deshabilitado.</p></div></section>
+<div class="toolbar"><div class="viewbuttons"><button class="active" data-view="parallel">Lado a lado</button><button data-view="commands">Solo comandos</button><button data-view="portal">Solo Portal</button><button onclick="window.print()">Imprimir</button><button data-reset>Reiniciar</button></div><div class="progress"><div class="track"><div class="bar"></div></div><small class="progressText"></small></div></div>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">1</span><h3>Preparar variables y providers</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>az login
+az account show --query "{Suscripcion:name,Usuario:user.name}" -o table
+
+RG="rg-sc500-sql-clase03"
+LOCATION="eastus2"
+SUFFIX=$(openssl rand -hex 3)
+SQL_SERVER="sql-sc500-${SUFFIX}"
+DATABASE="ai-workload-db"
+VNET="vnet-sc500-sql"
+SUBNET="snet-private-endpoints"
+LAW="law-sc500-sql"
+SQL_ADMIN="sc500sqladmin"
+read -s -p "Contraseña temporal del administrador SQL: " SQL_PASSWORD
+echo
+
+az provider register --namespace Microsoft.Sql --wait
+az provider register --namespace Microsoft.Network --wait
+az provider register --namespace Microsoft.Security --wait</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">Portal → Directorios y suscripciones</div><ol><li>Confirma la suscripción.</li><li>Abre Cloud Shell Bash.</li><li>Comprueba que el usuario pueda crear grupos Entra y recursos Azure.</li></ol><div class="expected warn">No uses la contraseña demostrativa en producción. Para el laboratorio, evita mostrarla en pantalla compartida.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">2</span><h3>Crear red, Log Analytics y Azure SQL</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>az group create -n "$RG" -l "$LOCATION" -o table
+az monitor log-analytics workspace create -g "$RG" \
+  -n "$LAW" -l "$LOCATION" -o table
+
+az network vnet create -g "$RG" -n "$VNET" \
+  --address-prefix 10.40.0.0/16 \
+  --subnet-name "$SUBNET" --subnet-prefix 10.40.1.0/24 -o table
+
+az network vnet subnet update -g "$RG" --vnet-name "$VNET" \
+  -n "$SUBNET" --disable-private-endpoint-network-policies true
+
+az sql server create -g "$RG" -n "$SQL_SERVER" -l "$LOCATION" \
+  -u "$SQL_ADMIN" -p "$SQL_PASSWORD" -o table
+
+az sql db create -g "$RG" -s "$SQL_SERVER" -n "$DATABASE" \
+  --edition GeneralPurpose --family Gen5 --capacity 1 \
+  --compute-model Serverless --auto-pause-delay 60 -o table</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">SQL databases → Create SQL Database</div><ol><li>RG: <code>rg-sc500-sql-clase03</code>.</li><li>Database: <code>ai-workload-db</code>.</li><li>Crea servidor lógico con nombre único.</li><li>Authentication: Use both SQL and Microsoft Entra authentication por ahora.</li><li>Compute: General Purpose, Serverless, 1 vCore, auto-pause 1 hora.</li><li>Backup redundancy: Locally redundant.</li></ol><div class="expected warn">El despliegue puede tardar varios minutos. Serverless reduce el costo cuando queda inactivo.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">3</span><h3>Crear grupo Entra y establecer administrador</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>GROUP_NAME="sc500-sql-admins"
+GROUP_ID=$(az ad group create \
+  --display-name "$GROUP_NAME" \
+  --mail-nickname "$GROUP_NAME" --query id -o tsv)
+
+CURRENT_USER_ID=$(az ad signed-in-user show --query id -o tsv)
+az ad group member add --group "$GROUP_ID" --member-id "$CURRENT_USER_ID"
+
+az sql server ad-admin create -g "$RG" -s "$SQL_SERVER" \
+  --display-name "$GROUP_NAME" --object-id "$GROUP_ID" -o table</code></pre><div class="expected">Esperado: el administrador Entra del servidor es el grupo, no una persona.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">Microsoft Entra admin center → Identity → Groups → All groups</div><ol><li>New group → Security.</li><li>Nombre: <code>sc500-sql-admins</code>.</li><li>Membership: Assigned.</li><li>Agrega tu usuario de laboratorio.</li></ol><div class="route">SQL server → Settings → Microsoft Entra ID</div><ol><li>Set admin.</li><li>Selecciona <code>sc500-sql-admins</code>.</li><li>Save.</li></ol></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">4</span><h3>Habilitar auditoría antes del aislamiento</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>LAW_ID=$(az monitor log-analytics workspace show -g "$RG" \
+  -n "$LAW" --query id -o tsv)
+SQL_ID=$(az sql server show -g "$RG" -n "$SQL_SERVER" --query id -o tsv)
+
+az monitor diagnostic-settings create \
+  --name sc500-sql-audit --resource "$SQL_ID/databases/$DATABASE" \
+  --workspace "$LAW_ID" \
+  --logs '[{"category":"SQLSecurityAuditEvents","enabled":true}]' \
+  --metrics '[{"category":"Basic","enabled":true}]'</code></pre><div class="expected">Validación: la configuración diagnóstica existe en la base de datos.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">SQL server → Security → Auditing</div><ol><li>Enable Azure SQL Auditing: On.</li><li>Destination: Log Analytics.</li><li>Workspace: <code>law-sc500-sql</code>.</li><li>Save.</li></ol><p>Si la interfaz ofrece auditoría a nivel de servidor, úsala para cubrir todas las bases.</p></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">5</span><h3>Permitir temporalmente tu IP y generar evidencia</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>MY_IP=$(curl -s https://api.ipify.org)
+az sql server firewall-rule create -g "$RG" -s "$SQL_SERVER" \
+  -n TemporaryInstructorIP --start-ip-address "$MY_IP" \
+  --end-ip-address "$MY_IP" -o table
+
+# En el Query Editor del Portal ejecuta:
+CREATE TABLE AiModelMetadata (
+  Id int PRIMARY KEY,
+  ModelName nvarchar(100),
+  Classification nvarchar(30)
+);
+INSERT INTO AiModelMetadata VALUES
+ (1,'Fraud-Detection-v3','Confidential'),
+ (2,'Support-Copilot','Internal'),
+ (3,'Demand-Forecast','Confidential');
+SELECT * FROM AiModelMetadata;</code></pre><div class="expected">Esperado: 3 filas. Esta consulta producirá el evento que buscaremos en Log Analytics.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">SQL database → Query editor (preview)</div><ol><li>Conecta con SQL authentication.</li><li>Si aparece el aviso de firewall, selecciona Allowlist current IP.</li><li>Crea la tabla y los tres registros.</li><li>Ejecuta <code>SELECT * FROM AiModelMetadata</code>.</li><li>Conserva una captura del resultado.</li></ol></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">6</span><h3>Crear Private Endpoint y DNS privado</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>SUBNET_ID=$(az network vnet subnet show -g "$RG" \
+  --vnet-name "$VNET" -n "$SUBNET" --query id -o tsv)
+
+az network private-dns zone create -g "$RG" \
+  -n privatelink.database.windows.net -o table
+
+az network private-dns link vnet create -g "$RG" \
+  -n sql-dns-link -z privatelink.database.windows.net \
+  -v "$VNET" -e false -o table
+
+az network private-endpoint create -g "$RG" -n pe-sc500-sql \
+  --subnet "$SUBNET_ID" --private-connection-resource-id "$SQL_ID" \
+  --group-id sqlServer --connection-name sc500-sql-private -o table
+
+az network private-endpoint dns-zone-group create -g "$RG" \
+  --endpoint-name pe-sc500-sql -n sql-zone-group \
+  --private-dns-zone privatelink.database.windows.net \
+  --zone-name sql</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">SQL server → Security → Networking → Private access</div><ol><li>Create a private endpoint.</li><li>Nombre: <code>pe-sc500-sql</code>.</li><li>Target sub-resource: sqlServer.</li><li>VNet: <code>vnet-sc500-sql</code>.</li><li>Subnet: <code>snet-private-endpoints</code>.</li><li>Integrate with private DNS zone: Yes.</li><li>Zona: <code>privatelink.database.windows.net</code>.</li></ol><div class="expected">Validación: Connection state = Approved y existe una IP 10.40.1.x.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">7</span><h3>Eliminar excepciones y deshabilitar acceso público</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code># Quita la regla temporal del instructor
+az sql server firewall-rule delete -g "$RG" -s "$SQL_SERVER" \
+  -n TemporaryInstructorIP
+
+# Deshabilita completamente el endpoint público
+az sql server update -g "$RG" -n "$SQL_SERVER" \
+  --set publicNetworkAccess=Disabled -o table
+
+az sql server show -g "$RG" -n "$SQL_SERVER" \
+  --query "{Servidor:name,AccesoPublico:publicNetworkAccess,AdminEntra:administrators.administratorType}" -o table</code></pre><div class="expected danger">Esperado: PublicNetworkAccess = Disabled. Query Editor deja de conectar desde el Portal.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">SQL server → Networking → Public access</div><ol><li>Elimina la regla de IP temporal.</li><li>Allow Azure services: Off.</li><li>Public network access: Disable.</li><li>Save.</li><li>Regresa al Query Editor y demuestra el bloqueo.</li></ol><div class="expected danger">Explicación: la base sigue operativa, pero solo es alcanzable desde la VNet mediante Private Link.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">8</span><h3>Verificar el evento con KQL</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Consulta KQL</h4><pre><button class="copy">Copiar</button><code>AzureDiagnostics
+| where Category == "SQLSecurityAuditEvents"
+| where statement_s contains "AiModelMetadata"
+| project TimeGenerated, server_instance_name_s,
+          database_name_s, statement_s, succeeded_s
+| order by TimeGenerated desc</code></pre><div class="expected">La ingestión puede tardar entre 2 y 15 minutos. Amplía el rango temporal a las últimas 24 horas.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">Log Analytics workspaces → law-sc500-sql → Logs</div><ol><li>Cierra el diálogo de consultas.</li><li>Selecciona KQL mode.</li><li>Rango: Last 24 hours.</li><li>Pega la consulta.</li><li>Run.</li><li>Expande la fila y ubica la sentencia SELECT.</li></ol><div class="expected">Evidencia: quién, cuándo, en qué base y qué sentencia se ejecutó.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">9</span><h3>Activar Defender for Databases y limpiar</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos y limpieza</h4><pre><button class="copy">Copiar</button><code># Plan de Defender para SQL Servers a nivel de suscripción
+az security pricing create -n SqlServers --tier Standard
+
+az security pricing show -n SqlServers \
+  --query "{Plan:name,Tier:pricingTier}" -o table
+
+# Limpieza al concluir
+az group delete -n "$RG" --yes --no-wait</code></pre><div class="expected warn">Activar el plan a nivel de suscripción puede proteger y facturar otros servidores. Si el entorno no es exclusivo, usa Portal y revisa el alcance antes de habilitar.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">Microsoft Defender for Cloud → Environment settings → Subscription</div><ol><li>Busca Databases.</li><li>Configura el plan de SQL servers on machines / Azure SQL según la interfaz disponible.</li><li>Save.</li></ol><div class="route">Resource groups → rg-sc500-sql-clase03 → Delete</div><p>Elimina el grupo después de guardar las evidencias.</p></div></div></section>
+
+<div class="callout"><h3>Explicación clave para el alumno</h3><p>En este laboratorio cada control responde una pregunta distinta: <strong>Entra ID</strong> determina quién administra; <strong>Private Link</strong> determina desde qué red se accede; <strong>Auditing</strong> registra qué ocurrió; y <strong>Defender</strong> analiza señales para detectar comportamiento sospechoso.</p></div>
+<div class="callout danger"><h3>Errores frecuentes</h3><table><tr><th>Síntoma</th><th>Causa</th><th>Corrección</th></tr><tr><td>Query Editor no conecta al principio</td><td>IP no autorizada</td><td>Agrega temporalmente la IP antes de deshabilitar acceso público.</td></tr><tr><td>No aparece el evento KQL</td><td>Ingestión pendiente o categoría incorrecta</td><td>Espera, amplía rango y confirma SQLSecurityAuditEvents.</td></tr><tr><td>Private Endpoint queda Pending</td><td>Aprobación pendiente</td><td>SQL server → Private endpoint connections → Approve.</td></tr><tr><td>Nombre DNS resuelve IP pública</td><td>Zona privada sin vínculo</td><td>Vincula privatelink.database.windows.net a la VNet.</td></tr></table></div>
+<div class="actions"><a class="btn" href="#storage">Volver a Storage</a><a class="btn primary" href="#inicio">Finalizar clase</a></div></main></section>
+<footer class="footer"><div class="shell">SC-500 [PERÚ] · Clase 3 · Freddy Vargas · Un solo archivo ejecutable</div></footer>
+<script>
+const screens=[...document.querySelectorAll('[data-screen]')];
+function showScreen(){const wanted=(location.hash||'#inicio').slice(1);const valid=['inicio','storage','sql'].includes(wanted)?wanted:'inicio';screens.forEach(s=>s.classList.toggle('active',s.dataset.screen===valid));document.querySelectorAll('[data-screen-link]').forEach(a=>a.classList.toggle('active',a.dataset.screenLink===valid));scrollTo(0,0)}
+addEventListener('hashchange',showScreen);showScreen();
+document.querySelectorAll('main[data-lab]').forEach(lab=>{const checks=[...lab.querySelectorAll('.donebox')];const key='sc500-'+lab.dataset.lab+'-progress';function update(){const n=checks.filter(c=>c.checked).length,pct=checks.length?Math.round(n/checks.length*100):0;lab.querySelectorAll('.bar').forEach(b=>b.style.width=pct+'%');lab.querySelectorAll('.progressText').forEach(e=>e.textContent=n+' de '+checks.length+' tareas · '+pct+'%');localStorage.setItem(key,JSON.stringify(checks.map(c=>c.checked)))}try{const saved=JSON.parse(localStorage.getItem(key)||'[]');checks.forEach((c,i)=>c.checked=!!saved[i])}catch{}checks.forEach(c=>c.addEventListener('change',update));update();lab.querySelectorAll('[data-view]').forEach(btn=>btn.addEventListener('click',()=>{lab.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');lab.querySelectorAll('.step').forEach(s=>s.dataset.view=btn.dataset.view)}));lab.querySelectorAll('[data-reset]').forEach(b=>b.addEventListener('click',()=>{checks.forEach(c=>c.checked=false);update()}))});
+document.querySelectorAll('.copy').forEach(btn=>btn.addEventListener('click',async()=>{const code=btn.closest('pre').querySelector('code').innerText;await navigator.clipboard.writeText(code);const old=btn.textContent;btn.textContent='Copiado';setTimeout(()=>btn.textContent=old,1200)}));
+</script></body></html>
