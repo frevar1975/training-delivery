@@ -104,15 +104,41 @@ az storage account show -g $RG -n $STORAGE   --query "{Accion:networkRuleSet.def
 
 curl.exe --silent --show-error   --write-out "&#96;n--- HTTP Status: %{http_code} ---&#96;n"   $BLOB_URL</code></pre><div class="expected danger">Esperado tras propagación: <code>AuthorizationFailure</code> y <strong>HTTP 403</strong>.</div></div><div class="pane portal"><h4>Qué demostrar</h4><div class="route">Storage → Networking → Selected networks</div><p>El SAS no cambió. El firewall bloquea la máquina local porque no pertenece a la VNet autorizada.</p><div class="expected warn">La propagación puede tardar 30–90 segundos. Si devuelve 200, repite solo el último curl.</div></div></div></section>
 
-<section class="step" data-view="parallel"><header class="step-title"><span class="num">6</span><h3>Activar Defender for Storage</h3><input class="donebox" type="checkbox" aria-label="Completar paso 6"></header><div class="parallel"><div class="pane commands"><h4>Comandos · PowerShell</h4><pre><button class="copy">Copiar</button><code>az provider register --namespace Microsoft.Security --wait
-az provider register --namespace Microsoft.EventGrid --wait
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">6</span><h3>Activar Defender for Storage (plan actual)</h3><input class="donebox" type="checkbox" aria-label="Completar paso 6"></header><div class="parallel"><div class="pane commands"><h4>PowerShell 7 + API vigente</h4><pre><button class="copy">Copiar</button><code>az provider register --namespace Microsoft.Security --wait
 
 $STORAGE_ID = az storage account show -g $RG -n $STORAGE `
   --query id -o tsv
+if ([string]::IsNullOrWhiteSpace($STORAGE_ID)) {
+  throw "No se obtuvo el ID de la cuenta de almacenamiento."
+}
 
-az security atp storage update `
-  --resource-group "$RG" --storage-account "$STORAGE" `
-  --is-enabled true</code></pre><div class="expected warn">La disponibilidad exacta del comando puede variar por versión de Azure CLI. Si falla, completa este paso desde Portal.</div></div><div class="pane portal"><h4>Portal · recomendado</h4><div class="route">Storage account → Microsoft Defender for Cloud</div><ol><li>Selecciona “Enable on storage account”.</li><li>Confirma que el estado muestre On.</li><li>Explica que la activación a nivel de suscripción protege recursos futuros; aquí se usa nivel de recurso para controlar el laboratorio.</li></ol></div></div></section>
+$DEFENDER_URI = "https://management.azure.com$STORAGE_ID/providers/Microsoft.Security/defenderForStorageSettings/current?api-version=2025-07-01-preview"
+
+$DEFENDER_BODY = @{
+  properties = @{
+    isEnabled = $true
+    malwareScanning = @{
+      onUpload = @{
+        isEnabled = $true
+        capGBPerMonth = 50
+      }
+      blobScanResultsOptions = "BlobIndexTags"
+    }
+    sensitiveDataDiscovery = @{
+      isEnabled = $true
+    }
+    overrideSubscriptionLevelSettings = $true
+  }
+} | ConvertTo-Json -Depth 10 -Compress
+
+az rest --method put --uri $DEFENDER_URI `
+  --headers "Content-Type=application/json" `
+  --body $DEFENDER_BODY
+
+# Validar el plan y sus capacidades
+az rest --method get --uri $DEFENDER_URI `
+  --query "properties.{Defender:isEnabled,Malware:malwareScanning.onUpload.isEnabled,LimiteGB:malwareScanning.onUpload.capGBPerMonth,DatosSensibles:sensitiveDataDiscovery.isEnabled}" `
+  -o table</code></pre><div class="expected success">Esperado: <strong>Defender, Malware y DatosSensibles = True</strong>. El límite de análisis se fija en 50 GB/mes para controlar el costo del laboratorio.</div><div class="expected warn"><code>az security atp storage update</code> ya no debe usarse: intenta activar el plan clásico retirado por Microsoft.</div></div><div class="pane portal"><h4>Portal · comprobación gráfica</h4><div class="route">Storage account → Microsoft Defender for Cloud</div><ol><li>Confirma que Defender for Storage esté activado para esta cuenta.</li><li>Comprueba “Malware scanning on upload”.</li><li>Comprueba “Sensitive data threat detection”.</li><li>Explica que esta configuración reemplaza el plan clásico y sobrescribe la configuración de suscripción solo para este recurso.</li></ol><div class="expected warn">Defender for Storage y el análisis de malware generan cargos. Desactívalos o elimina el grupo de recursos al terminar.</div></div></div></section>
 
 <section class="step" data-view="parallel"><header class="step-title"><span class="num">7</span><h3>Enviar registros a Log Analytics</h3><input class="donebox" type="checkbox" aria-label="Completar paso 7"></header><div class="parallel"><div class="pane commands"><h4>Comandos · PowerShell</h4><pre><button class="copy">Copiar</button><code>$LAW_ID = az monitor log-analytics workspace show -g $RG `
   -n $LAW --query id -o tsv
