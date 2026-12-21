@@ -466,7 +466,18 @@ Invoke-WebRequest `
   -OutFile $SETUP
 
 Set-ExecutionPolicy -Scope Process Bypass -Force
-&amp; $SETUP -TenantUrl $TENANT_URL</code></pre><div class="expected warn">El script instala <code>PnP.PowerShell</code> si falta y solicita autenticación interactiva. Revisa el archivo antes de ejecutarlo.</div></div><div class="pane portal"><h4>Resultado esperado</h4><div class="route">SharePoint admin center → Active sites</div><ul class="checklist"><li>Sitio: <code>sc500-ai-datastore</code>.</li><li>Permiso Read para Everyone except external users.</li><li>Tres documentos ficticios sin etiquetas.</li></ul></div></div></section>
+
+if ($PSVersionTable.PSVersion.Major -ge 7) {
+  &amp; $SETUP -TenantUrl $TENANT_URL
+} else {
+  $PWSH = Get-Command pwsh.exe -ErrorAction SilentlyContinue
+  if (-not $PWSH) {
+    throw "Se requiere PowerShell 7. Instálalo y vuelve a ejecutar este bloque."
+  }
+  Write-Host "Abriendo el script con PowerShell 7..." -ForegroundColor Cyan
+  &amp; $PWSH.Source -NoLogo -NoProfile -ExecutionPolicy Bypass `
+    -File $SETUP -TenantUrl $TENANT_URL
+}</code></pre><div class="expected">El bloque funciona tanto desde Windows PowerShell 5.1 como desde PowerShell 7: si detecta 5.1, delega la ejecución a <code>pwsh.exe</code>.</div><div class="expected warn">El script instala <code>PnP.PowerShell</code> si falta y solicita autenticación interactiva. Revisa el archivo antes de ejecutarlo.</div></div><div class="pane portal"><h4>Resultado esperado</h4><div class="route">SharePoint admin center → Active sites</div><ul class="checklist"><li>Sitio: <code>sc500-ai-datastore</code>.</li><li>Permiso Read para Everyone except external users.</li><li>Tres documentos ficticios sin etiquetas.</li></ul></div></div></section>
 
 <section class="step" data-view="parallel"><header class="step-title"><span class="num">3</span><h3>Abrir DSPM para IA</h3><input class="donebox" type="checkbox"></header><div class="step-why"><span>🧭</span><p><strong>Qué hacemos:</strong> abrimos el panel que convierte permisos y actividad en señales de riesgo para IA.</p></div><div class="parallel"><div class="pane commands"><h4>Acceso directo</h4><pre><button class="copy">Copiar</button><code>Start-Process "https://purview.microsoft.com"</code></pre></div><div class="pane portal"><h4>Ruta gráfica</h4><div class="route">Purview → Solutions → DSPM for AI (classic)</div><p>No selecciones DSPM general si la experiencia solicitada por el laboratorio aparece como <strong>DSPM for AI (classic)</strong>. Revisa Overview, Get started y Recommendations.</p></div></div></section>
 
