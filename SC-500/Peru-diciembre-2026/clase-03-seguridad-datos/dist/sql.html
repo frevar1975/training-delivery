@@ -1,0 +1,131 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SC-500 · Proteger Azure SQL</title><link rel="stylesheet" href="styles.css"></head><body data-lab="sql">
+<header class="topbar"><div class="shell nav"><a class="brand" href="index.html"><span class="badge">SC-500</span> Perú · Clase 3</a><nav class="navlinks"><a href="index.html">Inicio</a><a href="storage.html">Storage</a><a aria-current="page" href="sql.html">Azure SQL</a></nav></div></header>
+<main class="shell"><section class="labhead"><div class="eyebrow">Demo 06 · Laboratorio oficial 2B adaptado</div><h1>Proteger Azure SQL Database</h1><p class="lead">Sustituye la administración individual por un grupo de Entra ID, registra consultas, crea conectividad privada y elimina el endpoint público sin perder trazabilidad.</p><div class="labmeta"><span class="pill">65–80 min</span><span class="pill">Azure CLI + Portal</span><span class="pill">Costo estimado: moderado</span><span class="pill">Resultado: consulta → evidencia KQL</span></div></section>
+<div class="callout warn"><h3>Orden crítico</h3><p>Ejecuta la consulta de auditoría <strong>antes</strong> de deshabilitar el acceso público. El Query Editor del Portal usa el endpoint público y dejará de conectar después; ese bloqueo será el resultado esperado.</p></div>
+<section class="grid2"><div class="card"><h3>Problema</h3><p>SQL usa credenciales locales, acepta tráfico mediante excepciones amplias y no conserva evidencia de las consultas.</p></div><div class="card"><h3>Solución</h3><p>Administrador Entra basado en grupo, Private Endpoint, auditoría en Log Analytics, Defender y endpoint público deshabilitado.</p></div></section>
+<div class="toolbar"><div class="viewbuttons"><button class="active" data-view="parallel">Lado a lado</button><button data-view="commands">Solo comandos</button><button data-view="portal">Solo Portal</button><button onclick="window.print()">Imprimir</button><button data-reset>Reiniciar</button></div><div class="progress"><div class="track"><div class="bar"></div></div><small class="progressText"></small></div></div>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">1</span><h3>Preparar variables y providers</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>az login
+az account show --query "{Suscripcion:name,Usuario:user.name}" -o table
+
+RG="rg-sc500-sql-clase03"
+LOCATION="eastus2"
+SUFFIX=$(openssl rand -hex 3)
+SQL_SERVER="sql-sc500-${SUFFIX}"
+DATABASE="ai-workload-db"
+VNET="vnet-sc500-sql"
+SUBNET="snet-private-endpoints"
+LAW="law-sc500-sql"
+SQL_ADMIN="sc500sqladmin"
+read -s -p "Contraseña temporal del administrador SQL: " SQL_PASSWORD
+echo
+
+az provider register --namespace Microsoft.Sql --wait
+az provider register --namespace Microsoft.Network --wait
+az provider register --namespace Microsoft.Security --wait</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">Portal → Directorios y suscripciones</div><ol><li>Confirma la suscripción.</li><li>Abre Cloud Shell Bash.</li><li>Comprueba que el usuario pueda crear grupos Entra y recursos Azure.</li></ol><div class="expected warn">No uses la contraseña demostrativa en producción. Para el laboratorio, evita mostrarla en pantalla compartida.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">2</span><h3>Crear red, Log Analytics y Azure SQL</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>az group create -n "$RG" -l "$LOCATION" -o table
+az monitor log-analytics workspace create -g "$RG" \
+  -n "$LAW" -l "$LOCATION" -o table
+
+az network vnet create -g "$RG" -n "$VNET" \
+  --address-prefix 10.40.0.0/16 \
+  --subnet-name "$SUBNET" --subnet-prefix 10.40.1.0/24 -o table
+
+az network vnet subnet update -g "$RG" --vnet-name "$VNET" \
+  -n "$SUBNET" --disable-private-endpoint-network-policies true
+
+az sql server create -g "$RG" -n "$SQL_SERVER" -l "$LOCATION" \
+  -u "$SQL_ADMIN" -p "$SQL_PASSWORD" -o table
+
+az sql db create -g "$RG" -s "$SQL_SERVER" -n "$DATABASE" \
+  --edition GeneralPurpose --family Gen5 --capacity 1 \
+  --compute-model Serverless --auto-pause-delay 60 -o table</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">SQL databases → Create SQL Database</div><ol><li>RG: <code>rg-sc500-sql-clase03</code>.</li><li>Database: <code>ai-workload-db</code>.</li><li>Crea servidor lógico con nombre único.</li><li>Authentication: Use both SQL and Microsoft Entra authentication por ahora.</li><li>Compute: General Purpose, Serverless, 1 vCore, auto-pause 1 hora.</li><li>Backup redundancy: Locally redundant.</li></ol><div class="expected warn">El despliegue puede tardar varios minutos. Serverless reduce el costo cuando queda inactivo.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">3</span><h3>Crear grupo Entra y establecer administrador</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>GROUP_NAME="sc500-sql-admins"
+GROUP_ID=$(az ad group create \
+  --display-name "$GROUP_NAME" \
+  --mail-nickname "$GROUP_NAME" --query id -o tsv)
+
+CURRENT_USER_ID=$(az ad signed-in-user show --query id -o tsv)
+az ad group member add --group "$GROUP_ID" --member-id "$CURRENT_USER_ID"
+
+az sql server ad-admin create -g "$RG" -s "$SQL_SERVER" \
+  --display-name "$GROUP_NAME" --object-id "$GROUP_ID" -o table</code></pre><div class="expected">Esperado: el administrador Entra del servidor es el grupo, no una persona.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">Microsoft Entra admin center → Identity → Groups → All groups</div><ol><li>New group → Security.</li><li>Nombre: <code>sc500-sql-admins</code>.</li><li>Membership: Assigned.</li><li>Agrega tu usuario de laboratorio.</li></ol><div class="route">SQL server → Settings → Microsoft Entra ID</div><ol><li>Set admin.</li><li>Selecciona <code>sc500-sql-admins</code>.</li><li>Save.</li></ol></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">4</span><h3>Habilitar auditoría antes del aislamiento</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>LAW_ID=$(az monitor log-analytics workspace show -g "$RG" \
+  -n "$LAW" --query id -o tsv)
+SQL_ID=$(az sql server show -g "$RG" -n "$SQL_SERVER" --query id -o tsv)
+
+az monitor diagnostic-settings create \
+  --name sc500-sql-audit --resource "$SQL_ID/databases/$DATABASE" \
+  --workspace "$LAW_ID" \
+  --logs '[{"category":"SQLSecurityAuditEvents","enabled":true}]' \
+  --metrics '[{"category":"Basic","enabled":true}]'</code></pre><div class="expected">Validación: la configuración diagnóstica existe en la base de datos.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">SQL server → Security → Auditing</div><ol><li>Enable Azure SQL Auditing: On.</li><li>Destination: Log Analytics.</li><li>Workspace: <code>law-sc500-sql</code>.</li><li>Save.</li></ol><p>Si la interfaz ofrece auditoría a nivel de servidor, úsala para cubrir todas las bases.</p></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">5</span><h3>Permitir temporalmente tu IP y generar evidencia</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>MY_IP=$(curl -s https://api.ipify.org)
+az sql server firewall-rule create -g "$RG" -s "$SQL_SERVER" \
+  -n TemporaryInstructorIP --start-ip-address "$MY_IP" \
+  --end-ip-address "$MY_IP" -o table
+
+# En el Query Editor del Portal ejecuta:
+CREATE TABLE AiModelMetadata (
+  Id int PRIMARY KEY,
+  ModelName nvarchar(100),
+  Classification nvarchar(30)
+);
+INSERT INTO AiModelMetadata VALUES
+ (1,'Fraud-Detection-v3','Confidential'),
+ (2,'Support-Copilot','Internal'),
+ (3,'Demand-Forecast','Confidential');
+SELECT * FROM AiModelMetadata;</code></pre><div class="expected">Esperado: 3 filas. Esta consulta producirá el evento que buscaremos en Log Analytics.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">SQL database → Query editor (preview)</div><ol><li>Conecta con SQL authentication.</li><li>Si aparece el aviso de firewall, selecciona Allowlist current IP.</li><li>Crea la tabla y los tres registros.</li><li>Ejecuta <code>SELECT * FROM AiModelMetadata</code>.</li><li>Conserva una captura del resultado.</li></ol></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">6</span><h3>Crear Private Endpoint y DNS privado</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code>SUBNET_ID=$(az network vnet subnet show -g "$RG" \
+  --vnet-name "$VNET" -n "$SUBNET" --query id -o tsv)
+
+az network private-dns zone create -g "$RG" \
+  -n privatelink.database.windows.net -o table
+
+az network private-dns link vnet create -g "$RG" \
+  -n sql-dns-link -z privatelink.database.windows.net \
+  -v "$VNET" -e false -o table
+
+az network private-endpoint create -g "$RG" -n pe-sc500-sql \
+  --subnet "$SUBNET_ID" --private-connection-resource-id "$SQL_ID" \
+  --group-id sqlServer --connection-name sc500-sql-private -o table
+
+az network private-endpoint dns-zone-group create -g "$RG" \
+  --endpoint-name pe-sc500-sql -n sql-zone-group \
+  --private-dns-zone privatelink.database.windows.net \
+  --zone-name sql</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">SQL server → Security → Networking → Private access</div><ol><li>Create a private endpoint.</li><li>Nombre: <code>pe-sc500-sql</code>.</li><li>Target sub-resource: sqlServer.</li><li>VNet: <code>vnet-sc500-sql</code>.</li><li>Subnet: <code>snet-private-endpoints</code>.</li><li>Integrate with private DNS zone: Yes.</li><li>Zona: <code>privatelink.database.windows.net</code>.</li></ol><div class="expected">Validación: Connection state = Approved y existe una IP 10.40.1.x.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">7</span><h3>Eliminar excepciones y deshabilitar acceso público</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos</h4><pre><button class="copy">Copiar</button><code># Quita la regla temporal del instructor
+az sql server firewall-rule delete -g "$RG" -s "$SQL_SERVER" \
+  -n TemporaryInstructorIP
+
+# Deshabilita completamente el endpoint público
+az sql server update -g "$RG" -n "$SQL_SERVER" \
+  --set publicNetworkAccess=Disabled -o table
+
+az sql server show -g "$RG" -n "$SQL_SERVER" \
+  --query "{Servidor:name,AccesoPublico:publicNetworkAccess,AdminEntra:administrators.administratorType}" -o table</code></pre><div class="expected danger">Esperado: PublicNetworkAccess = Disabled. Query Editor deja de conectar desde el Portal.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">SQL server → Networking → Public access</div><ol><li>Elimina la regla de IP temporal.</li><li>Allow Azure services: Off.</li><li>Public network access: Disable.</li><li>Save.</li><li>Regresa al Query Editor y demuestra el bloqueo.</li></ol><div class="expected danger">Explicación: la base sigue operativa, pero solo es alcanzable desde la VNet mediante Private Link.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">8</span><h3>Verificar el evento con KQL</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Consulta KQL</h4><pre><button class="copy">Copiar</button><code>AzureDiagnostics
+| where Category == "SQLSecurityAuditEvents"
+| where statement_s contains "AiModelMetadata"
+| project TimeGenerated, server_instance_name_s,
+          database_name_s, statement_s, succeeded_s
+| order by TimeGenerated desc</code></pre><div class="expected">La ingestión puede tardar entre 2 y 15 minutos. Amplía el rango temporal a las últimas 24 horas.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">Log Analytics workspaces → law-sc500-sql → Logs</div><ol><li>Cierra el diálogo de consultas.</li><li>Selecciona KQL mode.</li><li>Rango: Last 24 hours.</li><li>Pega la consulta.</li><li>Run.</li><li>Expande la fila y ubica la sentencia SELECT.</li></ol><div class="expected">Evidencia: quién, cuándo, en qué base y qué sentencia se ejecutó.</div></div></div></section>
+
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">9</span><h3>Activar Defender for Databases y limpiar</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos y limpieza</h4><pre><button class="copy">Copiar</button><code># Plan de Defender para SQL Servers a nivel de suscripción
+az security pricing create -n SqlServers --tier Standard
+
+az security pricing show -n SqlServers \
+  --query "{Plan:name,Tier:pricingTier}" -o table
+
+# Limpieza al concluir
+az group delete -n "$RG" --yes --no-wait</code></pre><div class="expected warn">Activar el plan a nivel de suscripción puede proteger y facturar otros servidores. Si el entorno no es exclusivo, usa Portal y revisa el alcance antes de habilitar.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">Microsoft Defender for Cloud → Environment settings → Subscription</div><ol><li>Busca Databases.</li><li>Configura el plan de SQL servers on machines / Azure SQL según la interfaz disponible.</li><li>Save.</li></ol><div class="route">Resource groups → rg-sc500-sql-clase03 → Delete</div><p>Elimina el grupo después de guardar las evidencias.</p></div></div></section>
+
+<div class="callout"><h3>Explicación clave para el alumno</h3><p>En este laboratorio cada control responde una pregunta distinta: <strong>Entra ID</strong> determina quién administra; <strong>Private Link</strong> determina desde qué red se accede; <strong>Auditing</strong> registra qué ocurrió; y <strong>Defender</strong> analiza señales para detectar comportamiento sospechoso.</p></div>
+<div class="callout danger"><h3>Errores frecuentes</h3><table><tr><th>Síntoma</th><th>Causa</th><th>Corrección</th></tr><tr><td>Query Editor no conecta al principio</td><td>IP no autorizada</td><td>Agrega temporalmente la IP antes de deshabilitar acceso público.</td></tr><tr><td>No aparece el evento KQL</td><td>Ingestión pendiente o categoría incorrecta</td><td>Espera, amplía rango y confirma SQLSecurityAuditEvents.</td></tr><tr><td>Private Endpoint queda Pending</td><td>Aprobación pendiente</td><td>SQL server → Private endpoint connections → Approve.</td></tr><tr><td>Nombre DNS resuelve IP pública</td><td>Zona privada sin vínculo</td><td>Vincula privatelink.database.windows.net a la VNet.</td></tr></table></div>
+<div class="actions"><a class="btn" href="storage.html">Volver a Storage</a><a class="btn primary" href="index.html">Finalizar clase</a></div></main><footer class="footer"><div class="shell">Fuente base: MicrosoftLearning · mslearn-sec-identity · Lab 2B</div></footer><script src="app.js"></script></body></html>
