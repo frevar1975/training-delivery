@@ -22,7 +22,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px;bor
 <section id="screen-storage" class="screen" data-screen="storage"><main class="shell" data-lab="storage"><section class="labhead"><div class="eyebrow">Demo 10 · Laboratorio oficial 2A adaptado y validado</div><h1>Proteger Azure Storage</h1><p class="lead">Crea un SAS revocable, comprueba acceso público, limita el plano de datos a una red autorizada y vuelve a ejecutar la misma solicitud para demostrar la defensa en profundidad.</p><div class="labmeta"><span class="pill">55–65 min</span><span class="pill">Azure CLI + Portal</span><span class="pill">Costo estimado: bajo</span><span class="pill">Resultado: HTTP 200 → 403</span></div></section>
 <div class="callout warn"><h3>Antes de empezar</h3><p>Usa una suscripción de laboratorio. Defender for Storage y Log Analytics pueden generar cargos. La región predeterminada será <code>eastus2</code>. No pegues el SAS en capturas, repositorios ni chats.</p></div>
 <section class="grid2"><div class="card"><h3>Problema</h3><p>Los datos de entrenamiento están expuestos a Internet. Un SAS filtrado puede usarse desde cualquier red y no existe monitoreo.</p></div><div class="card"><h3>Solución</h3><p>SAS asociado a política, acceso de red restringido, Defender for Storage y diagnósticos centralizados.</p></div></section>
-<section class="architecture" aria-labelledby="architecture-title"><div class="arch-heading"><div><div class="eyebrow">Arquitectura del laboratorio</div><h2 id="architecture-title">Defensa en profundidad para Azure Storage</h2></div><div class="arch-legend"><span><i class="dot allow"></i>Permitido</span><span><i class="dot block"></i>Bloqueado</span><span><i class="dot observe"></i>Monitoreado</span></div></div><div class="arch-flow"><article class="arch-node client"><span class="arch-icon">⌨</span><strong>Instructor</strong><small>PowerShell · Portal · curl</small></article><span class="arch-arrow"><b>1</b>SAS temporal</span><article class="arch-node identity"><span class="arch-icon">🔑</span><strong>Autorización</strong><small>Stored access policy</small></article><span class="arch-arrow"><b>2</b>Solicitud HTTPS</span><article class="arch-node firewall"><span class="arch-icon">🛡</span><strong>Firewall de red</strong><small>VNet permitida · Internet denegado</small></article><span class="arch-arrow"><b>3</b>Solo red válida</span><article class="arch-node storage"><span class="arch-icon">▣</span><strong>Blob Storage</strong><small>training-data · modelo.json</small></article></div><div class="arch-security"><span class="telemetry">Señales de seguridad y diagnóstico</span><article class="arch-node defender"><span class="arch-icon">◉</span><strong>Defender for Storage</strong><small>Malware + datos sensibles</small></article><article class="arch-node analytics"><span class="arch-icon">⌁</span><strong>Log Analytics</strong><small>Lecturas · escrituras · eliminaciones</small></article></div><div class="arch-result"><span class="ok">Antes: SAS válido → HTTP 200</span><span class="denied">Después: misma URL desde Internet → HTTP 403</span><span class="insight">Impacto: prevenir + detectar + investigar</span></div></section>
+<section class="architecture" aria-labelledby="architecture-title"><div class="arch-heading"><div><div class="eyebrow">Arquitectura del laboratorio</div><h2 id="architecture-title">Defensa en profundidad para Azure Storage</h2></div><div class="arch-legend"><span><i class="dot allow"></i>Permitido</span><span><i class="dot block"></i>Bloqueado</span><span><i class="dot observe"></i>Monitoreado</span></div></div><div class="arch-flow"><article class="arch-node client"><span class="arch-icon">⌨</span><strong>Instructor</strong><small>PowerShell · Portal · curl</small></article><span class="arch-arrow"><b>1</b>SAS temporal</span><article class="arch-node identity"><span class="arch-icon">🔑</span><strong>Autorización</strong><small>Stored access policy</small></article><span class="arch-arrow"><b>2</b>Solicitud HTTPS</span><article class="arch-node firewall"><span class="arch-icon">🛡</span><strong>Reglas integradas de Storage</strong><small>VNet permitida · Internet denegado</small></article><span class="arch-arrow"><b>3</b>Solo red válida</span><article class="arch-node storage"><span class="arch-icon">▣</span><strong>Blob Storage</strong><small>training-data · modelo.json</small></article></div><div class="arch-security"><span class="telemetry">Señales de seguridad y diagnóstico</span><article class="arch-node defender"><span class="arch-icon">◉</span><strong>Defender for Storage</strong><small>Malware + datos sensibles</small></article><article class="arch-node analytics"><span class="arch-icon">⌁</span><strong>Log Analytics</strong><small>Lecturas · escrituras · eliminaciones</small></article></div><div class="arch-result"><span class="ok">Antes: SAS válido → HTTP 200</span><span class="denied">Después: misma URL desde Internet → HTTP 403</span><span class="insight">Impacto: prevenir + detectar + investigar</span></div><div class="expected warn"><strong>Aclaración:</strong> no desplegamos un recurso Azure Firewall. El control de red está integrado en la cuenta de Storage; la VNet y la subred autorizada sí son recursos externos.</div></section>
 <div class="toolbar"><div class="viewbuttons" aria-label="Vista"><button class="active" data-view="parallel">Lado a lado</button><button data-view="commands">Solo comandos</button><button data-view="portal">Solo Portal</button><button onclick="window.print()">Imprimir</button><button data-reset>Reiniciar</button></div><div class="progress"><div class="track"><div class="bar"></div></div><small class="progressText"></small></div></div>
 
 <section class="step" data-view="parallel"><header class="step-title"><span class="num">1</span><h3>Conectar, recuperar estado y definir variables</h3><input class="donebox" type="checkbox" aria-label="Completar paso 1"></header><div class="parallel"><div class="pane commands"><h4>PowerShell 7 + Azure CLI</h4><pre><button class="copy">Copiar</button><code># Si ya iniciaste sesión, no repite el login.
@@ -165,23 +165,44 @@ az group delete -n $RG --yes --no-wait</code></pre></div><div class="pane portal
 <section class="grid2"><div class="card"><h3>Problema</h3><p>SQL usa credenciales locales, acepta tráfico mediante excepciones amplias y no conserva evidencia de las consultas.</p></div><div class="card"><h3>Solución</h3><p>Administrador Entra basado en grupo, Private Endpoint, auditoría en Log Analytics, Defender y endpoint público deshabilitado.</p></div></section>
 <div class="toolbar"><div class="viewbuttons"><button class="active" data-view="parallel">Lado a lado</button><button data-view="commands">Solo comandos</button><button data-view="portal">Solo Portal</button><button onclick="window.print()">Imprimir</button><button data-reset>Reiniciar</button></div><div class="progress"><div class="track"><div class="bar"></div></div><small class="progressText"></small></div></div>
 
-<section class="step" data-view="parallel"><header class="step-title"><span class="num">1</span><h3>Preparar variables y providers</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos · PowerShell</h4><pre><button class="copy">Copiar</button><code>az login
-az account show --query "{Suscripcion:name,Usuario:user.name}" -o table
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">1</span><h3>Comprobar sesión y preparar variables</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>1A · Comprobar sesión (no inicia login interactivo)</h4><pre><button class="copy">Copiar</button><code>$ACCOUNT_ID = az account show --query id -o tsv 2&gt;$null
+if ([string]::IsNullOrWhiteSpace($ACCOUNT_ID)) {
+  Write-Host "Falta iniciar sesión. Ejecuta SOLAMENTE: az login" -ForegroundColor Yellow
+  throw "Detenido para evitar que otros comandos entren en la selección de suscripción."
+}
 
-$RG = "rg-sc500-sql-clase03"
-$LOCATION = "eastus2"
-$SUFFIX = ([guid]::NewGuid().ToString("N")).Substring(0,6)
-$SQL_SERVER = "sql-sc500-$SUFFIX"
-$DATABASE = "ai-workload-db"
-$VNET = "vnet-sc500-sql"
-$SUBNET = "snet-private-endpoints"
-$LAW = "law-sc500-sql"
-$SQL_ADMIN = "sc500sqladmin"
-$SQL_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host "Contraseña temporal del administrador SQL" -AsSecureString)).Password
+az account show `
+  --query "{Suscripcion:name,Id:id,Usuario:user.name}" `
+  --output table</code></pre><div class="expected warn">Si el bloque se detiene, ejecuta <code>az login</code> por separado, selecciona la suscripción y espera a recuperar el prompt <code>PS C:\...&gt;</code>. Después vuelve a copiar este bloque.</div><h4 style="margin-top:18px">1B · Variables y proveedores</h4><pre><button class="copy">Copiar</button><code>$RG = "rg-sc500-sql-clase03";
+$LOCATION = "eastus2";
+$SUFFIX = ([guid]::NewGuid().ToString("N")).Substring(0,6);
+$SQL_SERVER = "sql-sc500-$SUFFIX";
+$DATABASE = "ai-workload-db";
+$VNET = "vnet-sc500-sql";
+$SUBNET = "snet-private-endpoints";
+$LAW = "law-sc500-sql";
+$SQL_ADMIN = "sc500sqladmin";
 
-az provider register --namespace Microsoft.Sql --wait
-az provider register --namespace Microsoft.Network --wait
-az provider register --namespace Microsoft.Security --wait</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">Portal → Directorios y suscripciones</div><ol><li>Confirma la suscripción.</li><li>Abre PowerShell 7 en Windows o Cloud Shell PowerShell.</li><li>Comprueba que el usuario pueda crear grupos Entra y recursos Azure.</li></ol><div class="expected warn">No uses la contraseña demostrativa en producción. Para el laboratorio, evita mostrarla en pantalla compartida.</div></div></div></section>
+$SQL_PASSWORD = [System.Net.NetworkCredential]::new(
+  '',
+  (Read-Host "Contraseña temporal del administrador SQL" -AsSecureString)
+).Password;
+
+$REQUIRED = 'RG','LOCATION','SUFFIX','SQL_SERVER','DATABASE',
+  'VNET','SUBNET','LAW','SQL_ADMIN','SQL_PASSWORD';
+$MISSING = $REQUIRED | Where-Object {
+  [string]::IsNullOrWhiteSpace((Get-Variable $_ -ValueOnly -ErrorAction SilentlyContinue))
+};
+if ($MISSING) { throw "Variables vacías: $($MISSING -join ', ')" }
+
+Get-Variable RG,LOCATION,SUFFIX,SQL_SERVER,DATABASE,VNET,SUBNET,LAW,SQL_ADMIN |
+  Select-Object Name,Value;
+Write-Host "[OK] Variables completas; contraseña definida." -ForegroundColor Green;
+
+az provider register --namespace Microsoft.Sql --wait;
+az provider register --namespace Microsoft.Network --wait;
+az provider register --namespace Microsoft.Security --wait;
+az provider register --namespace Microsoft.Insights --wait;</code></pre><div class="expected">Esperado: nueve variables visibles, confirmación verde y los cuatro proveedores registrados. La contraseña no se imprime.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">Portal → Directorios y suscripciones</div><ol><li>Confirma la suscripción.</li><li>Abre PowerShell 7 en Windows o Cloud Shell PowerShell.</li><li>Comprueba que el usuario pueda crear grupos Entra y recursos Azure.</li></ol><div class="expected danger"><strong>Regla del laboratorio:</strong> mientras Azure CLI muestre “Select a subscription”, introduce solamente el número o pulsa Enter. Nunca pegues variables en esa pantalla.</div><div class="expected warn">No uses la contraseña demostrativa en producción. Para el laboratorio, evita mostrarla en pantalla compartida.</div></div></div></section>
 
 <section class="step" data-view="parallel"><header class="step-title"><span class="num">2</span><h3>Crear red, Log Analytics y Azure SQL</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos · PowerShell</h4><pre><button class="copy">Copiar</button><code>az group create -n "$RG" -l "$LOCATION" -o table
 az monitor log-analytics workspace create -g "$RG" `
