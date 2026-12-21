@@ -460,24 +460,37 @@ Write-Host "Dominio: $TENANT_DOMAIN"
 Write-Host "Tenant: $TENANT_URL"
 Write-Host "Sitio:  $SITE_URL"</code></pre></div><div class="pane portal"><h4>Comprobación gráfica</h4><div class="route">Microsoft 365 admin center → Roles</div><ul class="checklist"><li>SharePoint Administrator o Global Administrator.</li><li>Acceso a <code>https://purview.microsoft.com</code>.</li><li>Solución DSPM para IA visible.</li></ul></div></div></section>
 
-<section class="step" data-view="parallel"><header class="step-title"><span class="num">2</span><h3>Preparar el sitio de demostración</h3><input class="donebox" type="checkbox"></header><div class="step-why"><span>📁</span><p><strong>Qué hacemos:</strong> creamos un sitio deliberadamente sobreexpuesto con documentos ficticios de RR. HH. y finanzas. <em>Seguridad:</em> nunca uses datos personales reales.</p></div><div class="parallel"><div class="pane commands"><h4>Script oficial MicrosoftLearning</h4><pre><button class="copy">Copiar</button><code>$SETUP = Join-Path $PWD "lab-3a-setup.ps1"
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">2</span><h3>Registrar PnP y preparar el sitio</h3><input class="donebox" type="checkbox"></header><div class="step-why"><span>📁</span><p><strong>Qué hacemos:</strong> registramos una aplicación PnP propia del tenant y creamos un sitio deliberadamente sobreexpuesto con datos ficticios. <em>Seguridad:</em> nunca uses datos personales reales.</p></div><div class="parallel"><div class="pane commands"><h4>Ejecutar dentro de PowerShell 7</h4><pre><button class="copy">Copiar</button><code>if ($PSVersionTable.PSVersion.Major -lt 7) {
+  throw "Abre PowerShell 7 ejecutando: pwsh.exe"
+}
+
+Import-Module PnP.PowerShell -ErrorAction Stop
+
+# Primera ejecución solamente: crea una App Registration para PnP.
+Register-PnPEntraIDAppForInteractiveLogin `
+  -ApplicationName "SC500-PnP-Lab" `
+  -Tenant $TENANT_DOMAIN `
+  -GraphDelegatePermissions "User.Read" `
+  -SharePointDelegatePermissions "AllSites.FullControl"
+
+# Copia de la salida anterior el valor Application/Client ID.
+$PNP_CLIENT_ID = Read-Host "Pega el Application (client) ID creado"
+if ($PNP_CLIENT_ID -notmatch '^[0-9a-fA-F-]{36}$') {
+  throw "El Client ID no tiene formato GUID válido."
+}
+
+# El script oficial usa Connect-PnPOnline -Interactive sin -ClientId.
+# Esta variable permite que todas sus conexiones usen nuestra aplicación.
+$env:ENTRAID_APP_ID = $PNP_CLIENT_ID
+Set-PnPManagedAppId -Url $TENANT_URL -AppId $PNP_CLIENT_ID
+
+$SETUP = Join-Path $PWD "lab-3a-setup.ps1"
 Invoke-WebRequest `
   -Uri "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-sec-identity/master/Allfiles/Lab-3A/lab-3a-setup.ps1" `
   -OutFile $SETUP
 
 Set-ExecutionPolicy -Scope Process Bypass -Force
-
-if ($PSVersionTable.PSVersion.Major -ge 7) {
-  &amp; $SETUP -TenantUrl $TENANT_URL
-} else {
-  $PWSH = Get-Command pwsh.exe -ErrorAction SilentlyContinue
-  if (-not $PWSH) {
-    throw "Se requiere PowerShell 7. Instálalo y vuelve a ejecutar este bloque."
-  }
-  Write-Host "Abriendo el script con PowerShell 7..." -ForegroundColor Cyan
-  &amp; $PWSH.Source -NoLogo -NoProfile -ExecutionPolicy Bypass `
-    -File $SETUP -TenantUrl $TENANT_URL
-}</code></pre><div class="expected">El bloque funciona tanto desde Windows PowerShell 5.1 como desde PowerShell 7: si detecta 5.1, delega la ejecución a <code>pwsh.exe</code>.</div><div class="expected warn">El script instala <code>PnP.PowerShell</code> si falta y solicita autenticación interactiva. Revisa el archivo antes de ejecutarlo.</div></div><div class="pane portal"><h4>Resultado esperado</h4><div class="route">SharePoint admin center → Active sites</div><ul class="checklist"><li>Sitio: <code>sc500-ai-datastore</code>.</li><li>Permiso Read para Everyone except external users.</li><li>Tres documentos ficticios sin etiquetas.</li></ul></div></div></section>
+&amp; $SETUP -TenantUrl $TENANT_URL</code></pre><div class="expected">Desde septiembre de 2024, PnP exige una App Registration propia. Conserva el Client ID: podrás reutilizarlo en futuras ejecuciones.</div><div class="expected warn">Autentícate con Global Administrator para registrar la aplicación y conceder permisos. El script vuelve a solicitar autenticación para SharePoint.</div></div><div class="pane portal"><h4>Resultado esperado</h4><div class="route">Entra admin center → App registrations</div><p>Debe existir <code>SC500-PnP-Lab</code> con consentimiento para SharePoint <code>AllSites.FullControl</code>.</p><div class="route">SharePoint admin center → Active sites</div><ul class="checklist"><li>Sitio: <code>sc500-ai-datastore</code>.</li><li>Permiso Read para Everyone except external users.</li><li>Tres documentos ficticios sin etiquetas.</li></ul></div></div></section>
 
 <section class="step" data-view="parallel"><header class="step-title"><span class="num">3</span><h3>Abrir DSPM para IA</h3><input class="donebox" type="checkbox"></header><div class="step-why"><span>🧭</span><p><strong>Qué hacemos:</strong> abrimos el panel que convierte permisos y actividad en señales de riesgo para IA.</p></div><div class="parallel"><div class="pane commands"><h4>Acceso directo</h4><pre><button class="copy">Copiar</button><code>Start-Process "https://purview.microsoft.com"</code></pre></div><div class="pane portal"><h4>Ruta gráfica</h4><div class="route">Purview → Solutions → DSPM for AI (classic)</div><p>No selecciones DSPM general si la experiencia solicitada por el laboratorio aparece como <strong>DSPM for AI (classic)</strong>. Revisa Overview, Get started y Recommendations.</p></div></div></section>
 
