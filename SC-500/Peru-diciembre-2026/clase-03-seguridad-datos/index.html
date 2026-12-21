@@ -32,8 +32,7 @@ $STORAGE = "stsc500$SUFFIX"
 $VNET = "vnet-sc500-storage"
 $SUBNET = "snet-storage"
 $CONTAINER = "training-data"
-$LAW = "law-sc500-storage"
-
+$LAW = "law-sc500-storage";
 Get-Variable RG,LOCATION,SUFFIX,STORAGE,VNET,SUBNET,CONTAINER,LAW</code></pre><div class="expected">Esperado: se muestra la suscripción correcta y el nombre de Storage cumple 3–24 caracteres.</div></div><div class="pane portal"><h4>Ruta gráfica · Portal</h4><div class="route">Portal de Azure → Directorios y suscripciones</div><ol><li>Confirma el directorio y la suscripción.</li><li>Abre PowerShell 7 en Windows o Cloud Shell PowerShell.</li><li>Si pide almacenamiento, usa “No storage account required”.</li></ol><div class="expected">Validación: la barra superior muestra la cuenta administrativa prevista.</div></div></div></section>
 
 <section class="step" data-view="parallel"><header class="step-title"><span class="num">2</span><h3>Crear recursos base</h3><input class="donebox" type="checkbox" aria-label="Completar paso 2"></header><div class="parallel"><div class="pane commands"><h4>Comandos · PowerShell</h4><pre><button class="copy">Copiar</button><code>az group create -n "$RG" -l "$LOCATION" -o table
