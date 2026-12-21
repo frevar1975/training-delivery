@@ -17,85 +17,91 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px;bor
 </style></head><body>
 <header class="topbar"><div class="shell nav"><a class="brand" href="#inicio"><span class="badge">SC-500</span> Perú · Clase 3</a><nav class="lab-switch"><a href="#inicio" data-screen-link="inicio">Inicio</a><a href="#storage" data-screen-link="storage">Storage</a><a href="#sql" data-screen-link="sql">Azure SQL</a></nav></div></header>
 <section id="screen-inicio" class="screen" data-screen="inicio"><main><section class="shell hero"><div><div class="eyebrow">SC-500 · Clase 3 · Seguridad de datos</div><h1>Storage y Azure SQL</h1><p>Dos laboratorios reproducibles para enseñar defensa en profundidad, preparados para PowerShell 7 y Azure CLI en Windows.</p><div class="actions"><a class="btn primary" href="#storage">Abrir Storage</a><a class="btn" href="#sql">Abrir Azure SQL</a></div></div><aside class="hero-card"><div class="metric"><span>Laboratorio 2A</span><strong>Storage</strong></div><div class="metric"><span>Laboratorio 2B</span><strong>Azure SQL</strong></div><div class="metric"><span>Formato</span><strong>PowerShell + Portal</strong></div></aside></section></main></section>
-<section id="screen-storage" class="screen" data-screen="storage"><main class="shell" data-lab="storage"><section class="labhead"><div class="eyebrow">Demo 05 · Laboratorio oficial 2A adaptado</div><h1>Proteger Azure Storage</h1><p class="lead">Crea un SAS revocable, comprueba acceso público, limita el plano de datos a una red autorizada y vuelve a ejecutar la misma solicitud para demostrar la defensa en profundidad.</p><div class="labmeta"><span class="pill">55–65 min</span><span class="pill">Azure CLI + Portal</span><span class="pill">Costo estimado: bajo</span><span class="pill">Resultado: HTTP 200 → 403</span></div></section>
+<section id="screen-storage" class="screen" data-screen="storage"><main class="shell" data-lab="storage"><section class="labhead"><div class="eyebrow">Demo 10 · Laboratorio oficial 2A adaptado y validado</div><h1>Proteger Azure Storage</h1><p class="lead">Crea un SAS revocable, comprueba acceso público, limita el plano de datos a una red autorizada y vuelve a ejecutar la misma solicitud para demostrar la defensa en profundidad.</p><div class="labmeta"><span class="pill">55–65 min</span><span class="pill">Azure CLI + Portal</span><span class="pill">Costo estimado: bajo</span><span class="pill">Resultado: HTTP 200 → 403</span></div></section>
 <div class="callout warn"><h3>Antes de empezar</h3><p>Usa una suscripción de laboratorio. Defender for Storage y Log Analytics pueden generar cargos. La región predeterminada será <code>eastus2</code>. No pegues el SAS en capturas, repositorios ni chats.</p></div>
 <section class="grid2"><div class="card"><h3>Problema</h3><p>Los datos de entrenamiento están expuestos a Internet. Un SAS filtrado puede usarse desde cualquier red y no existe monitoreo.</p></div><div class="card"><h3>Solución</h3><p>SAS asociado a política, acceso de red restringido, Defender for Storage y diagnósticos centralizados.</p></div></section>
 <div class="toolbar"><div class="viewbuttons" aria-label="Vista"><button class="active" data-view="parallel">Lado a lado</button><button data-view="commands">Solo comandos</button><button data-view="portal">Solo Portal</button><button onclick="window.print()">Imprimir</button><button data-reset>Reiniciar</button></div><div class="progress"><div class="track"><div class="bar"></div></div><small class="progressText"></small></div></div>
 
-<section class="step" data-view="parallel"><header class="step-title"><span class="num">1</span><h3>Definir variables y comprobar sesión</h3><input class="donebox" type="checkbox" aria-label="Completar paso 1"></header><div class="parallel"><div class="pane commands"><h4>Comandos · PowerShell + Azure CLI</h4><pre><button class="copy">Copiar</button><code>az login
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">1</span><h3>Conectar, recuperar estado y definir variables</h3><input class="donebox" type="checkbox" aria-label="Completar paso 1"></header><div class="parallel"><div class="pane commands"><h4>PowerShell 7 + Azure CLI</h4><pre><button class="copy">Copiar</button><code># Si ya iniciaste sesión, no repite el login.
+$accountId = az account show --query id -o tsv 2&gt;$null
+if ([string]::IsNullOrWhiteSpace($accountId)) {
+    az login
+}
+
 az account show --query "{Suscripcion:name,Id:id,Usuario:user.name}" -o table
 
-$RG = "rg-sc500-storage-clase03"
-$LOCATION = "eastus2"
-$SUFFIX = ([guid]::NewGuid().ToString("N")).Substring(0,6)
-$STORAGE = "stsc500$SUFFIX"
-$VNET = "vnet-sc500-storage"
-$SUBNET = "snet-storage"
-$CONTAINER = "training-data"
+$RG = "rg-sc500-storage-clase03";
+$LOCATION = "eastus2";
+$VNET = "vnet-sc500-storage";
+$SUBNET = "snet-storage";
+$CONTAINER = "training-data";
 $LAW = "law-sc500-storage";
-Get-Variable RG,LOCATION,SUFFIX,STORAGE,VNET,SUBNET,CONTAINER,LAW</code></pre><div class="expected">Esperado: se muestra la suscripción correcta y el nombre de Storage cumple 3–24 caracteres.</div></div><div class="pane portal"><h4>Ruta gráfica · Portal</h4><div class="route">Portal de Azure → Directorios y suscripciones</div><ol><li>Confirma el directorio y la suscripción.</li><li>Abre PowerShell 7 en Windows o Cloud Shell PowerShell.</li><li>Si pide almacenamiento, usa “No storage account required”.</li></ol><div class="expected">Validación: la barra superior muestra la cuenta administrativa prevista.</div></div></div></section>
 
-<section class="step" data-view="parallel"><header class="step-title"><span class="num">2</span><h3>Crear recursos base</h3><input class="donebox" type="checkbox" aria-label="Completar paso 2"></header><div class="parallel"><div class="pane commands"><h4>Comandos · PowerShell</h4><pre><button class="copy">Copiar</button><code>az group create -n "$RG" -l "$LOCATION" -o table
+# Si el laboratorio ya comenzó, recupera el Storage existente.
+$STORAGE = az storage account list --resource-group $RG --query "[0].name" -o tsv 2&gt;$null
+if ([string]::IsNullOrWhiteSpace($STORAGE)) {
+    $SUFFIX = ([guid]::NewGuid().ToString("N")).Substring(0,6)
+    $STORAGE = "stsc500$SUFFIX"
+} else {
+    $SUFFIX = $STORAGE -replace "^stsc500",""
+}
 
-az monitor log-analytics workspace create `
-  -g "$RG" -n "$LAW" -l "$LOCATION" -o table
+Get-Variable RG,LOCATION,SUFFIX,STORAGE,VNET,SUBNET,CONTAINER,LAW</code></pre><div class="expected">Esperado: ocho variables con valores. Si el Storage ya existe, se recupera su nombre y no se genera otro.</div></div><div class="pane portal"><h4>Ruta gráfica</h4><div class="route">Portal de Azure → Directorios y suscripciones</div><ol><li>Confirma la suscripción activa.</li><li>Si ejecutas <code>az login</code>, termina primero la selección interactiva.</li><li>No pegues otros comandos mientras Azure CLI muestre “Select a subscription”.</li></ol><div class="expected warn">Un aviso de tenant sin suscripciones no es un error si la suscripción elegida aparece después.</div></div></div></section>
 
-az network vnet create -g "$RG" -n "$VNET" `
-  --address-prefix 10.30.0.0/16 `
-  --subnet-name "$SUBNET" --subnet-prefix 10.30.1.0/24 `
-  -o table
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">2</span><h3>Crear o reutilizar los recursos base</h3><input class="donebox" type="checkbox" aria-label="Completar paso 2"></header><div class="parallel"><div class="pane commands"><h4>PowerShell idempotente</h4><pre><button class="copy">Copiar</button><code>az group create --name $RG --location $LOCATION -o table
 
-az network vnet subnet update -g "$RG" `
-  --vnet-name "$VNET" -n "$SUBNET" `
-  --service-endpoints Microsoft.Storage -o table
+az monitor log-analytics workspace create   --resource-group $RG   --workspace-name $LAW   --location $LOCATION -o table
 
-az storage account create -g "$RG" -n "$STORAGE" `
-  -l "$LOCATION" --sku Standard_LRS --kind StorageV2 `
-  --https-only true --min-tls-version TLS1_2 `
-  --allow-blob-public-access false -o table</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">Grupos de recursos → Crear</div><p>Crea <code>rg-sc500-storage-clase03</code> en East US 2.</p><div class="route">Storage accounts → Crear</div><ul><li>Performance: Standard</li><li>Redundancy: LRS</li><li>Secure transfer: Enabled</li><li>Minimum TLS: 1.2</li><li>Allow blob anonymous access: Disabled</li></ul><div class="route">Virtual networks → Crear</div><p>VNet <code>vnet-sc500-storage</code>, subred <code>snet-storage</code>, y habilita el service endpoint Microsoft.Storage.</p></div></div></section>
+$vnetId = az network vnet show -g $RG -n $VNET --query id -o tsv 2&gt;$null
+if ([string]::IsNullOrWhiteSpace($vnetId)) {
+    az network vnet create -g $RG -n $VNET       --address-prefix 10.30.0.0/16       --subnet-name $SUBNET --subnet-prefix 10.30.1.0/24 -o table
+}
 
-<section class="step" data-view="parallel"><header class="step-title"><span class="num">3</span><h3>Crear contenedor, archivo y política de acceso</h3><input class="donebox" type="checkbox" aria-label="Completar paso 3"></header><div class="parallel"><div class="pane commands"><h4>Comandos · PowerShell</h4><pre><button class="copy">Copiar</button><code>$ACCOUNT_KEY = az storage account keys list -g $RG `
-  -n $STORAGE --query '[0].value' -o tsv
+az network vnet subnet update -g $RG --vnet-name $VNET -n $SUBNET   --service-endpoints Microsoft.Storage -o table
 
-az storage container create --name "$CONTAINER" `
-  --account-name "$STORAGE" --account-key "$ACCOUNT_KEY" `
-  --public-access off -o table
+$storageId = az storage account show -g $RG -n $STORAGE --query id -o tsv 2&gt;$null
+if ([string]::IsNullOrWhiteSpace($storageId)) {
+    az storage account create -g $RG -n $STORAGE -l $LOCATION       --sku Standard_LRS --kind StorageV2 --https-only true       --min-tls-version TLS1_2 --allow-blob-public-access false -o table
+}
 
-'{"modelo":"fraude-v3","clasificacion":"confidencial"}' | Set-Content -Path .\sample-1.json -Encoding utf8
+az resource list -g $RG   --query "[].{Nombre:name,Tipo:type,Ubicacion:location}" -o table</code></pre><div class="expected">Esperado: Workspace, VNet y Storage. Volver a ejecutar el bloque reutiliza los recursos.</div></div><div class="pane portal"><h4>Ruta gráfica</h4><div class="route">Resource groups → rg-sc500-storage-clase03</div><ol><li>Confirma el Workspace <code>law-sc500-storage</code>.</li><li>Confirma la VNet y la subred.</li><li>Confirma el Storage recuperado por el script.</li></ol><div class="expected">No crees manualmente un segundo Storage si ya existe uno en el grupo.</div></div></div></section>
 
-az storage blob upload --account-name "$STORAGE" `
-  --account-key "$ACCOUNT_KEY" --container-name "$CONTAINER" `
-  --name sample-1.json --file sample-1.json --overwrite -o table
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">3</span><h3>Crear contenedor, archivo y política</h3><input class="donebox" type="checkbox" aria-label="Completar paso 3"></header><div class="parallel"><div class="pane commands"><h4>PowerShell probado</h4><pre><button class="copy">Copiar</button><code>$ACCOUNT_KEY = az storage account keys list   --resource-group $RG --account-name $STORAGE   --query "[0].value" -o tsv
+
+az storage container create --name $CONTAINER   --account-name $STORAGE --account-key $ACCOUNT_KEY   --public-access off -o table
+
+$jsonPath = Join-Path $PWD "sample-1.json"
+$json = '{"modelo":"fraude-v3","clasificacion":"confidencial"}'
+[IO.File]::WriteAllText($jsonPath,$json,[Text.UTF8Encoding]::new($false))
+
+az storage blob upload --account-name $STORAGE   --account-key $ACCOUNT_KEY --container-name $CONTAINER   --name "sample-1.json" --file $jsonPath --overwrite -o table
 
 $START = (Get-Date).ToUniversalTime().AddMinutes(-5).ToString("yyyy-MM-ddTHH:mmZ")
 $EXPIRY = (Get-Date).ToUniversalTime().AddDays(1).ToString("yyyy-MM-ddTHH:mmZ")
 
-az storage container policy create `
-  --account-name "$STORAGE" --account-key "$ACCOUNT_KEY" `
-  --container-name "$CONTAINER" --name sc500-training-read `
-  --permissions r --start "$START" --expiry "$EXPIRY" -o table</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">Storage account → Data storage → Containers</div><ol><li>Crea <code>training-data</code> con acceso Private.</li><li>Entra al contenedor y sube <code>sample-1.json</code>.</li><li>Settings → Access policy → Add policy.</li><li>Identifier: <code>sc500-training-read</code>.</li><li>Permiso Read, vigencia 24 horas.</li><li>Guarda primero la política y después la página.</li></ol><div class="expected">Validación: el archivo existe y la política aparece en Stored access policies.</div></div></div></section>
+az storage container policy create --account-name $STORAGE   --account-key $ACCOUNT_KEY --container-name $CONTAINER   --name "sc500-training-read" --permissions r   --start $START --expiry $EXPIRY -o table
 
-<section class="step" data-view="parallel"><header class="step-title"><span class="num">4</span><h3>Generar SAS y probar el estado “antes”</h3><input class="donebox" type="checkbox" aria-label="Completar paso 4"></header><div class="parallel"><div class="pane commands"><h4>Comandos · PowerShell</h4><pre><button class="copy">Copiar</button><code>$SAS_TOKEN = az storage container generate-sas `
-  --account-name $STORAGE --account-key $ACCOUNT_KEY `
-  --name $CONTAINER --policy-name sc500-training-read `
-  --https-only -o tsv
+az storage blob list --account-name $STORAGE --account-key $ACCOUNT_KEY   --container-name $CONTAINER   --query "[].{Archivo:name,Tamano:properties.contentLength}" -o table
 
-Write-Host "SAS creado: $($SAS_TOKEN.Substring(0,[Math]::Min(18,$SAS_TOKEN.Length)))..."
+az storage container policy list --account-name $STORAGE   --account-key $ACCOUNT_KEY --container-name $CONTAINER -o table</code></pre><div class="expected">Esperado: <code>sample-1.json</code> y política <code>sc500-training-read</code> con permiso <code>r</code>. El JSON se escribe sin BOM.</div></div><div class="pane portal"><h4>Ruta gráfica</h4><div class="route">Storage → Containers → training-data</div><ol><li>Comprueba que el acceso sea Private.</li><li>Comprueba el blob <code>sample-1.json</code>.</li><li>Access policy → <code>sc500-training-read</code>.</li></ol><div class="expected warn">No muestres ni copies el valor de <code>$ACCOUNT_KEY</code>.</div></div></div></section>
 
-curl.exe -s -w "\n--- HTTP Status: %{http_code} ---\n" `
-  "https://${STORAGE}.blob.core.windows.net/${CONTAINER}/sample-1.json?${SAS_TOKEN}"</code></pre><div class="expected">Esperado: contenido JSON y <strong>HTTP Status: 200</strong>.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">Contenedor → Shared access tokens</div><ol><li>Signing method: Account key.</li><li>Stored access policy: <code>sc500-training-read</code>.</li><li>Allowed protocols: HTTPS only.</li><li>Genera y copia solamente el SAS token.</li><li>Abre la SAS URL en una pestaña privada.</li></ol><div class="expected">Evidencia: el navegador descarga o muestra el JSON.</div></div></div></section>
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">4</span><h3>Probar el acceso antes del firewall</h3><input class="donebox" type="checkbox" aria-label="Completar paso 4"></header><div class="parallel"><div class="pane commands"><h4>PowerShell probado</h4><pre><button class="copy">Copiar</button><code>$SAS_TOKEN = az storage container generate-sas   --account-name $STORAGE --account-key $ACCOUNT_KEY   --name $CONTAINER --policy-name "sc500-training-read"   --https-only -o tsv
 
-<section class="step" data-view="parallel"><header class="step-title"><span class="num">5</span><h3>Restringir la red y repetir la prueba</h3><input class="donebox" type="checkbox" aria-label="Completar paso 5"></header><div class="parallel"><div class="pane commands"><h4>Comandos · PowerShell</h4><pre><button class="copy">Copiar</button><code>$SUBNET_ID = az network vnet subnet show -g $RG `
-  --vnet-name $VNET -n $SUBNET --query id -o tsv
+if ([string]::IsNullOrWhiteSpace($SAS_TOKEN)) { throw "El SAS está vacío." }
+$BLOB_URL = "https://$STORAGE.blob.core.windows.net/$CONTAINER/sample-1.json?$SAS_TOKEN"
 
-az storage account network-rule add -g "$RG" `
-  --account-name "$STORAGE" --subnet "$SUBNET_ID"
+curl.exe --silent --show-error   --write-out "&#96;n--- HTTP Status: %{http_code} ---&#96;n"   $BLOB_URL</code></pre><div class="expected">Esperado: JSON y <strong>HTTP 200</strong>. No muestres el SAS ni la URL completa.</div></div><div class="pane portal"><h4>Qué demostrar</h4><div class="route">Estado inicial → SAS válido + red pública permitida</div><p>La política autoriza lectura y el firewall todavía acepta el origen actual.</p><div class="expected">Evidencia: el mismo archivo devuelve 200 antes de endurecer la red.</div></div></div></section>
 
-az storage account update -g "$RG" -n "$STORAGE" `
-  --default-action Deny --bypass Logging Metrics -o table
+<section class="step" data-view="parallel"><header class="step-title"><span class="num">5</span><h3>Aplicar firewall y repetir la misma solicitud</h3><input class="donebox" type="checkbox" aria-label="Completar paso 5"></header><div class="parallel"><div class="pane commands"><h4>PowerShell probado</h4><pre><button class="copy">Copiar</button><code>$SUBNET_ID = az network vnet subnet show -g $RG   --vnet-name $VNET -n $SUBNET --query id -o tsv
+if ([string]::IsNullOrWhiteSpace($SUBNET_ID)) { throw "No se obtuvo la subred." }
 
-curl.exe -s -w "\n--- HTTP Status: %{http_code} ---\n" `
-  "https://${STORAGE}.blob.core.windows.net/${CONTAINER}/sample-1.json?${SAS_TOKEN}"</code></pre><div class="expected danger">Esperado: <code>AuthorizationFailure</code> y <strong>HTTP Status: 403</strong>. El SAS sigue siendo válido; la red bloquea el origen.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">Storage account → Security + networking → Networking</div><ol><li>Public network access: Enabled from selected virtual networks.</li><li>Agrega <code>vnet-sc500-storage / snet-storage</code>.</li><li>Desmarca “Allow trusted Microsoft services”.</li><li>Mantén Logging y Metrics.</li><li>Guarda y vuelve a abrir la misma SAS URL.</li></ol><div class="expected danger">Evidencia: Storage browser y la URL devuelven acceso no autorizado.</div></div></div></section>
+az storage account network-rule add -g $RG   --account-name $STORAGE --subnet $SUBNET_ID -o table
+
+az storage account update -g $RG -n $STORAGE   --default-action Deny --bypass Logging Metrics -o table
+
+az storage account show -g $RG -n $STORAGE   --query "{Accion:networkRuleSet.defaultAction,Excepciones:networkRuleSet.bypass}" -o table
+
+curl.exe --silent --show-error   --write-out "&#96;n--- HTTP Status: %{http_code} ---&#96;n"   $BLOB_URL</code></pre><div class="expected danger">Esperado tras propagación: <code>AuthorizationFailure</code> y <strong>HTTP 403</strong>.</div></div><div class="pane portal"><h4>Qué demostrar</h4><div class="route">Storage → Networking → Selected networks</div><p>El SAS no cambió. El firewall bloquea la máquina local porque no pertenece a la VNet autorizada.</p><div class="expected warn">La propagación puede tardar 30–90 segundos. Si devuelve 200, repite solo el último curl.</div></div></div></section>
 
 <section class="step" data-view="parallel"><header class="step-title"><span class="num">6</span><h3>Activar Defender for Storage</h3><input class="donebox" type="checkbox" aria-label="Completar paso 6"></header><div class="parallel"><div class="pane commands"><h4>Comandos · PowerShell</h4><pre><button class="copy">Copiar</button><code>az provider register --namespace Microsoft.Security --wait
 az provider register --namespace Microsoft.EventGrid --wait
@@ -124,7 +130,7 @@ az monitor diagnostic-settings create `
 az group delete -n $RG --yes --no-wait</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">Resource group → rg-sc500-storage-clase03</div><ul class="checklist"><li>SAS basado en política.</li><li>Acceso anónimo deshabilitado.</li><li>Red predeterminada: Deny.</li><li>Defender activado.</li><li>Diagnósticos enviados a Log Analytics.</li></ul><p>Al finalizar: Delete resource group, escribe el nombre y confirma.</p></div></div></section>
 
 <div class="callout"><h3>Explicación clave para el alumno</h3><p><strong>¿Por qué antes dejó y después no?</strong> El SAS responde “quién puede hacer qué”, pero el firewall responde “desde dónde puede hacerlo”. Para acceder, ambas condiciones deben ser verdaderas. Por eso el mismo token pasa de 200 a 403 sin haber sido revocado.</p></div>
-<div class="callout danger"><h3>Errores frecuentes</h3><table><tr><th>Síntoma</th><th>Causa probable</th><th>Corrección</th></tr><tr><td>403 antes del firewall</td><td>Hora inicial futura o SAS mal copiado</td><td>Usa inicio UTC cinco minutos atrás y copia sin comillas.</td></tr><tr><td>La política no aparece</td><td>No se guardó el panel</td><td>Guarda la política y luego la página del contenedor.</td></tr><tr><td>Portal también queda bloqueado</td><td>Es el resultado esperado</td><td>El navegador no está dentro de la VNet autorizada.</td></tr><tr><td>Defender no habilita</td><td>Providers no registrados</td><td>Registra Microsoft.Security y Microsoft.EventGrid.</td></tr></table></div>
+<div class="callout danger"><h3>Errores frecuentes y recuperación</h3><table><tr><th>Síntoma</th><th>Causa probable</th><th>Corrección</th></tr><tr><td><code>RG=...</code> no se reconoce</td><td>Sintaxis Bash ejecutada en PowerShell</td><td>Usa variables con <code>$</code> y copia únicamente los bloques PowerShell.</td></tr><tr><td>Invalid selection durante <code>az login</code></td><td>Se pegaron comandos mientras Azure CLI esperaba un número o Enter</td><td>Termina primero la selección de suscripción; después pega el siguiente bloque.</td></tr><tr><td><code>--workspace-name expected one argument</code></td><td><code>$LAW</code> estaba vacío</td><td>Ejecuta el paso 1 y valida las ocho variables.</td></tr><tr><td>El nombre de Storage cambió al retomar</td><td>Se generó un nuevo sufijo</td><td>El paso 1 ahora recupera automáticamente el Storage existente.</td></tr><tr><td>Carácter invisible antes del JSON</td><td>BOM de UTF-8 en Windows PowerShell</td><td>La nueva versión escribe el archivo con UTF-8 sin BOM.</td></tr><tr><td>403 antes del firewall</td><td>SAS vacío, vencido o mal copiado</td><td>Valida el SAS y recrea la política con inicio cinco minutos atrás.</td></tr><tr><td>Portal también queda bloqueado</td><td>El navegador está fuera de la VNet</td><td>Es el resultado esperado después de aplicar Deny.</td></tr></table></div>
 <div class="actions"><a class="btn" href="#inicio">Volver al inicio</a><a class="btn primary" href="#sql">Continuar con Azure SQL</a></div></main></section>
 <section id="screen-sql" class="screen" data-screen="sql"><main class="shell" data-lab="sql"><section class="labhead"><div class="eyebrow">Demo 06 · Laboratorio oficial 2B adaptado</div><h1>Proteger Azure SQL Database</h1><p class="lead">Sustituye la administración individual por un grupo de Entra ID, registra consultas, crea conectividad privada y elimina el endpoint público sin perder trazabilidad.</p><div class="labmeta"><span class="pill">65–80 min</span><span class="pill">Azure CLI + Portal</span><span class="pill">Costo estimado: moderado</span><span class="pill">Resultado: consulta → evidencia KQL</span></div></section>
 <div class="callout warn"><h3>Orden crítico</h3><p>Ejecuta la consulta de auditoría <strong>antes</strong> de deshabilitar el acceso público. El Query Editor del Portal usa el endpoint público y dejará de conectar después; ese bloqueo será el resultado esperado.</p></div>
