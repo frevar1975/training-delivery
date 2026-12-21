@@ -182,6 +182,7 @@ $VNET = "vnet-sc500-sql";
 $SUBNET = "snet-private-endpoints";
 $LAW = "law-sc500-sql";
 $SQL_ADMIN = "sc500sqladmin";
+$SQL_REGION_CANDIDATES = @("westus3","centralus","westus2");
 
 $SQL_PASSWORD = [System.Net.NetworkCredential]::new(
   '',
@@ -213,14 +214,30 @@ az network vnet create -g "$RG" -n "$VNET" `
   --subnet-name "$SUBNET" --subnet-prefix 10.40.1.0/24 -o table
 
 az network vnet subnet update -g "$RG" --vnet-name "$VNET" `
-  -n "$SUBNET" --disable-private-endpoint-network-policies true
+  -n "$SUBNET" --private-endpoint-network-policies Disabled -o table
 
-az sql server create -g "$RG" -n "$SQL_SERVER" -l "$LOCATION" `
-  -u "$SQL_ADMIN" -p "$SQL_PASSWORD" -o table
+$SQL_LOCATION = $null;
+foreach ($CANDIDATE in $SQL_REGION_CANDIDATES) {
+  Write-Host "Probando Azure SQL en $CANDIDATE..." -ForegroundColor Cyan;
+  az sql server create -g "$RG" -n "$SQL_SERVER" -l "$CANDIDATE" `
+    -u "$SQL_ADMIN" -p "$SQL_PASSWORD" -o table;
+  if ($LASTEXITCODE -eq 0) {
+    $SQL_LOCATION = $CANDIDATE;
+    break;
+  }
+}
+
+if ([string]::IsNullOrWhiteSpace($SQL_LOCATION)) {
+  throw "No fue posible crear Azure SQL en las regiones candidatas. No se intentará crear la base."
+}
+
+Write-Host "[OK] Servidor SQL creado en $SQL_LOCATION" -ForegroundColor Green;
 
 az sql db create -g "$RG" -s "$SQL_SERVER" -n "$DATABASE" `
   --edition GeneralPurpose --family Gen5 --capacity 1 `
-  --compute-model Serverless --auto-pause-delay 60 -o table</code></pre></div><div class="pane portal"><h4>Portal</h4><div class="route">SQL databases → Create SQL Database</div><ol><li>RG: <code>rg-sc500-sql-clase03</code>.</li><li>Database: <code>ai-workload-db</code>.</li><li>Crea servidor lógico con nombre único.</li><li>Authentication: Use both SQL and Microsoft Entra authentication por ahora.</li><li>Compute: General Purpose, Serverless, 1 vCore, auto-pause 1 hora.</li><li>Backup redundancy: Locally redundant.</li></ol><div class="expected warn">El despliegue puede tardar varios minutos. Serverless reduce el costo cuando queda inactivo.</div></div></div></section>
+  --compute-model Serverless --auto-pause-delay 60 -o table
+
+if ($LASTEXITCODE -ne 0) { throw "Falló la creación de la base de datos." }</code></pre><div class="expected">El bloque prueba <code>westus3</code>, <code>centralus</code> y <code>westus2</code> hasta encontrar capacidad. La VNet permanece en <code>eastus2</code>; Private Link admite que el servidor SQL esté en otra región.</div></div><div class="pane portal"><h4>Portal</h4><div class="route">SQL databases → Create SQL Database</div><ol><li>RG: <code>rg-sc500-sql-clase03</code>.</li><li>Database: <code>ai-workload-db</code>.</li><li>Crea servidor lógico con nombre único.</li><li>Si East US 2 rechaza el aprovisionamiento, usa West US 3, Central US o West US 2.</li><li>Authentication: Use both SQL and Microsoft Entra authentication por ahora.</li><li>Compute: General Purpose, Serverless, 1 vCore, auto-pause 1 hora.</li><li>Backup redundancy: Locally redundant.</li></ol><div class="expected warn">El despliegue puede tardar varios minutos. La base se crea solo después de confirmar que el servidor lógico existe.</div></div></div></section>
 
 <section class="step" data-view="parallel"><header class="step-title"><span class="num">3</span><h3>Crear grupo Entra y establecer administrador</h3><input class="donebox" type="checkbox"></header><div class="parallel"><div class="pane commands"><h4>Comandos · PowerShell</h4><pre><button class="copy">Copiar</button><code>$GROUP_NAME = "sc500-sql-admins"
 $GROUP_ID = az ad group create `
