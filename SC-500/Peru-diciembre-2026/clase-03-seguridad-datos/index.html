@@ -216,22 +216,38 @@ az network vnet create -g "$RG" -n "$VNET" `
 az network vnet subnet update -g "$RG" --vnet-name "$VNET" `
   -n "$SUBNET" --private-endpoint-network-policies Disabled -o table
 
-$SQL_LOCATION = $null;
-foreach ($CANDIDATE in $SQL_REGION_CANDIDATES) {
-  Write-Host "Probando Azure SQL en $CANDIDATE..." -ForegroundColor Cyan;
-  az sql server create -g "$RG" -n "$SQL_SERVER" -l "$CANDIDATE" `
-    -u "$SQL_ADMIN" -p "$SQL_PASSWORD" -o table;
-  if ($LASTEXITCODE -eq 0) {
-    $SQL_LOCATION = $CANDIDATE;
-    break;
+$SQL_LOCATION = az sql server show -g "$RG" -n "$SQL_SERVER" `
+  --query location -o tsv 2&gt;$null;
+
+if (-not [string]::IsNullOrWhiteSpace($SQL_LOCATION)) {
+  Write-Host "[OK] Servidor SQL existente detectado en $SQL_LOCATION" -ForegroundColor Green;
+} else {
+  foreach ($CANDIDATE in $SQL_REGION_CANDIDATES) {
+    # Cada intento usa un nombre nuevo: Azure puede conservar un recurso
+    # parcial aun cuando el comando anterior informe un error regional.
+    $TRY_SUFFIX = ([guid]::NewGuid().ToString("N")).Substring(0,6);
+    $TRY_SERVER = "sql-sc500-$TRY_SUFFIX";
+    Write-Host "Probando $TRY_SERVER en $CANDIDATE..." -ForegroundColor Cyan;
+
+    az sql server create -g "$RG" -n "$TRY_SERVER" -l "$CANDIDATE" `
+      -u "$SQL_ADMIN" -p "$SQL_PASSWORD" -o table;
+
+    $CREATED_LOCATION = az sql server show -g "$RG" -n "$TRY_SERVER" `
+      --query location -o tsv 2&gt;$null;
+    if (-not [string]::IsNullOrWhiteSpace($CREATED_LOCATION)) {
+      $SQL_SERVER = $TRY_SERVER;
+      $SQL_LOCATION = $CREATED_LOCATION;
+      break;
+    }
   }
 }
 
 if ([string]::IsNullOrWhiteSpace($SQL_LOCATION)) {
-  throw "No fue posible crear Azure SQL en las regiones candidatas. No se intentará crear la base."
+  Write-Host "[ERROR] No se creó ningún servidor SQL. No ejecutes el paso siguiente." -ForegroundColor Red;
+  throw "Azure SQL no disponible en las regiones candidatas."
+} else {
+  Write-Host "[OK] Servidor confirmado: $SQL_SERVER ($SQL_LOCATION)" -ForegroundColor Green;
 }
-
-Write-Host "[OK] Servidor SQL creado en $SQL_LOCATION" -ForegroundColor Green;
 
 az sql db create -g "$RG" -s "$SQL_SERVER" -n "$DATABASE" `
   --edition GeneralPurpose --family Gen5 --capacity 1 `
