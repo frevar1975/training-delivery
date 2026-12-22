@@ -64,6 +64,12 @@ Como alternativa al nuevo -Instalar, puedes usar el instalador por perfil. No me
 Las versiones mínimas y las versiones probadas están centralizadas en `requirements.psd1`. También se comprueban PowerShell 5.1, proceso x64, .NET Framework 4.7.2 o posterior y la política de ejecución. El instalador no cambia la política automáticamente. Por defecto usa la versión probada; `-UseMinimumVersion` permite una versión posterior compatible. Después de instalar, cierra la consola, abre otra con `powershell.exe -NoProfile` y repite la validación con `-Import`.
 
 
+## Interfaz de presentación (estilo SC-500)
+
+El índice central usa tarjetas por laboratorio, filtros y búsqueda. Define el tenant una vez; el dominio se propaga por la URL a cada demo. El visor permite presentar sin salir del índice, abrir una pestaña independiente o recorrer las demos anterior/siguiente. Usa **Marcar presentada** para el seguimiento docente local; no implica que una operación haya sido validada en el tenant.
+
+En cada demo, **Guía de ejecución** muestra su progreso y navegación por pasos. Selecciona **Paso a paso** para reducir el scroll o **Todos los pasos** para revisar el guion completo. Los formularios, comandos, guías gráficas y comprobaciones originales se conservan. El seguimiento se guarda en el navegador cuando el almacenamiento local está disponible. No se ejecuta ningún comando desde la página.
+
 ## Preparación para cada alumno
 
 1. Clona el repositorio autorizado en **cualquier carpeta** (no se exige `C:\clases`). Si ya lo tienes, desde la raíz del repositorio revisa `git status` y actualiza con `git pull --ff-only origin main` únicamente si no hay cambios locales pendientes. No uses `git reset --hard`.
