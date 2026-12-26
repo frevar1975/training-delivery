@@ -1,0 +1,20 @@
+{
+ "source":"SYNTHETIC - not live Agent 365 telemetry",
+ "identity":{"id":"AGID-LAB-001","blueprint":"BP-LAB-001","owner":"Technical-Owner","sponsor":"Business-Sponsor","manager":"Sponsor-Manager","registryOwner":null,"accessPackage":"Finance-Read-Only","caMode":"Report-only"},
+ "requests":[
+  {"id":"REQ-LAB-001","name":"Finance Review Helper","state":"Pending","audience":"Finance-Test","permissions":"None","tools":"None","decision":"Approve pilot only after review"},
+  {"id":"REQ-LAB-002","name":"Support Helper","state":"Pending","audience":"All users","permissions":"Unreviewed","tools":"External","decision":"Keep pending; review permissions and owner"}
+ ],
+ "tools":[{"id":"TOOL-LAB-001","name":"Example MCP tool","state":"Pending","consent":"Not reviewed","decision":"Do not approve or consent from example"}],
+ "inventory":[
+  {"registryId":"REG-LAB-101","name":"Finance Review Helper","publisher":"Your org","agentId":"AGID-LAB-001","agentOwner":null,"createdBy":"Pilot Maker","risk":"Review","activity":"Pending","sessions":null},
+  {"registryId":"REG-LAB-102","name":"Legacy Ownerless Helper","publisher":"Your org","agentId":"AGID-LAB-002","agentOwner":"Existing-Owner","createdBy":"Pilot Maker","risk":"Low example","activity":"Available","sessions":5},
+  {"registryId":"REG-LAB-103","name":"Finance Review Helper","publisher":"Original maker","agentId":"AGID-LAB-003","agentOwner":"Maker","createdBy":"Pilot Maker","risk":"Not assessed","activity":"Unavailable","sessions":null}
+ ],
+ "access":[
+  {"persona":"Finance pilot","agent":"Admin-published","available":true,"preinstalled":false,"shared":false,"filePermission":true},
+  {"persona":"Outside pilot","agent":"Admin-published","available":false,"preinstalled":false,"shared":false,"filePermission":false},
+  {"persona":"Finance pilot","agent":"Maker-shared","available":false,"preinstalled":false,"shared":true,"filePermission":false}
+ ],
+ "usage":[{"metric":"Copilot active users","value":4,"status":"Sample"},{"metric":"Agent sessions","value":null,"status":"Pending"},{"metric":"Copilot credits","value":45,"status":"Sample"},{"metric":"Service Health","value":"Unknown","status":"Unavailable"}]
+}

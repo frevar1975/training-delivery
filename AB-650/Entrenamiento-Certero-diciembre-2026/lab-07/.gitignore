@@ -1,0 +1,3 @@
+evidence-local/
+*.state.json
+*.state.pending.json

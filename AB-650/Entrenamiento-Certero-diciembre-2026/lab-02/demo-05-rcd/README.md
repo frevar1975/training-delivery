@@ -2,17 +2,70 @@
 
 ## Paso 0 — Ubicación y comprobación previa (obligatorio)
 
-**Carpeta relativa a la raíz del curso:** `lab-02\demo-05-rcd`. No importa en qué carpeta se instaló el repositorio; no copies rutas de otra máquina. Abre Windows PowerShell 5.1 con `powershell.exe -NoProfile` (salvo que el demo indique otra versión). Ejecuta el siguiente bloque completo desde cualquier carpeta. Escribe la ruta absoluta de esta demo, la que contiene su `index.html`. Alternativamente, desde el panel local, usa **Copiar preparación**; detecta la carpeta y los botones de los pasos incluyen la comprobación.
+**Carpeta relativa a la raíz del curso:** `lab-02\demo-05-rcd`. No importa en qué carpeta se instaló el repositorio; no copies rutas de otra máquina. Abre Windows PowerShell 5.1 con `powershell.exe -NoProfile` (salvo que el demo indique otra versión). Ejecuta el siguiente bloque completo desde cualquier carpeta. Escribe la ruta absoluta de la raíz del curso (Enter usa la predeterminada). Si falta, se crea; los scripts y datos faltantes se descargan sin reemplazar archivos locales. Alternativamente, desde el panel local, usa **Copiar preparación**; detecta la raíz y los botones de los pasos incluyen descarga y comprobación.
 
 ```powershell
 . {
-$ab650Folder = (Read-Host 'Ruta COMPLETA de la carpeta de este demo (contiene index.html)').Trim().Trim('"')
-if ($ab650Folder -notmatch '^(?:[A-Za-z]:\\|\\\\)') { throw 'Indica una ruta absoluta de Windows.' }
-if (!(Test-Path -LiteralPath $ab650Folder -PathType Container)) { throw "Carpeta no encontrada: $ab650Folder" }
-foreach ($ab650File in @('index.html','scripts\Get-RcdReadiness.ps1')) {
-    if (!(Test-Path -LiteralPath (Join-Path $ab650Folder $ab650File) -PathType Leaf)) { throw "Falta $ab650File. Verifica la carpeta y los archivos del repositorio." }
+$ab650Root = (Read-Host 'Ruta COMPLETA de la raiz AB-650 del curso (Enter = C:\clases\training-delivery\AB-650\Entrenamiento-Certero-diciembre-2026)').Trim().Trim([char]34)
+if ([string]::IsNullOrWhiteSpace($ab650Root)) { $ab650Root = 'C:\clases\training-delivery\AB-650\Entrenamiento-Certero-diciembre-2026' }
+if ($ab650Root -notmatch '^(?:[A-Za-z]:[\\/]|\\\\[^\\]+\\[^\\]+)') { throw 'Indica una ruta absoluta de Windows.' }
+if ($PSVersionTable.PSVersion -lt [version]'5.1') { throw 'Se requiere PowerShell 5.1 o posterior.' }
+if (!(Test-Path -LiteralPath $ab650Root -PathType Container)) {
+    try { [IO.Directory]::CreateDirectory($ab650Root) | Out-Null } catch { throw }
+    Write-Host "[OK] Carpeta creada: $ab650Root" -ForegroundColor Green
 }
-if ($PSVersionTable.PSVersion -lt [version]'5.1') { throw 'Se requiere PowerShell 5.1 o posterior, segun los requisitos del demo.' }
+$ab650BaseUrl = 'https://raw.githubusercontent.com/frevar1975/training-delivery/main/AB-650/Entrenamiento-Certero-diciembre-2026/'
+$ab650Files = @(
+    'README.md',
+    'TIMING-RESTO-CURSO.md',
+    'Test-DemoRequisitos.ps1',
+    'index.html',
+    'lab-02/delivery/labs/LAB-02.md',
+    'lab-02/demo-01-buzones/README.md',
+    'lab-02/demo-01-buzones/index.html',
+    'lab-02/demo-01-buzones/scripts/Invoke-SharedMailboxDemo.ps1',
+    'lab-02/demo-02-teams/README.md',
+    'lab-02/demo-02-teams/index.html',
+    'lab-02/demo-02-teams/scripts/Invoke-PrivateChannelDemo.ps1',
+    'lab-02/demo-03-copilot/README.md',
+    'lab-02/demo-03-copilot/index.html',
+    'lab-02/demo-03-copilot/scripts/Invoke-CopilotMeetingPolicyDemo.ps1',
+    'lab-02/demo-04-sharepoint-permisos/README.md',
+    'lab-02/demo-04-sharepoint-permisos/index.html',
+    'lab-02/demo-04-sharepoint-permisos/scripts/Copy-FinanceDocument.ps1',
+    'lab-02/demo-04-sharepoint-permisos/scripts/Invoke-SharePointPermissionsDemo.ps1',
+    'lab-02/demo-05-rcd/README.md',
+    'lab-02/demo-05-rcd/index.html',
+    'lab-02/demo-05-rcd/scripts/Get-RcdReadiness.ps1',
+    'lab-04/lab04.css',
+    'lab-04/lab04.js',
+    'lab-advanced.js',
+    'lab-download.js',
+    'lab-interface.css',
+    'lab-interface.js',
+    'requirements.psd1',
+    'scripts/Install-Requisitos.ps1',
+    'scripts/Test-Requisitos.ps1'
+)
+foreach ($ab650File in $ab650Files) {
+    $ab650Dest = Join-Path $ab650Root ($ab650File.Replace('/',[char]92))
+    if (Test-Path -LiteralPath $ab650Dest -PathType Leaf) { continue }
+    if (Test-Path -LiteralPath $ab650Dest) { throw "No es un archivo: $ab650Dest" }
+    try { [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($ab650Dest)) | Out-Null } catch { throw }
+    $ab650Tmp = $ab650Dest + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest -Uri ($ab650BaseUrl + $ab650File) -UseBasicParsing -OutFile $ab650Tmp -ErrorAction Stop
+        [IO.File]::Move($ab650Tmp,$ab650Dest)
+        Write-Host "[OK] Descargado: $ab650File" -ForegroundColor Green
+    } catch {
+        throw "No se pudo descargar $ab650File desde GitHub. $($_.Exception.Message)"
+    } finally {
+        if (Test-Path -LiteralPath $ab650Tmp -PathType Leaf) { Remove-Item -LiteralPath $ab650Tmp -Force }
+    }
+}
+Write-Host "[OK] Archivos disponibles; se conservaron los existentes." -ForegroundColor Green
+$ab650Folder = Join-Path $ab650Root 'lab-02\demo-05-rcd'
 Set-Location -LiteralPath $ab650Folder -ErrorAction Stop
 Get-Location
 foreach ($ab650Module in @('Microsoft.Online.SharePoint.PowerShell','Microsoft.Graph.Authentication')) {

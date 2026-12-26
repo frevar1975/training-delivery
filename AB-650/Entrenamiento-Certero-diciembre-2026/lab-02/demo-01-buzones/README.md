@@ -17,7 +17,7 @@ La asignación administrativa no equivale a acceso efectivo; el acceso requiere 
 
 ## Cómo utilizar esta guía
 
-Abre el `index.html` principal del curso y selecciona **Lab 2 → Demo 02.01 — Buzones compartidos y delegación**. El menú lateral mantiene disponibles las otras 19 demos; esta guía es parte del índice único, no una presentación separada.
+Abre el `index.html` principal del curso y selecciona **Lab 2 → Demo 02.01 — Buzones compartidos y delegación**. El menú lateral mantiene disponibles las otras 33 demos; esta guía es parte del índice único, no una presentación separada.
 
 - **Alternativa gráfica: portal.** Los pasos de Microsoft 365 admin center, Exchange admin center y Outlook Web bastan para realizar y repetir el ejercicio sin scripts. Algunas propiedades técnicas (GUID, ItemCount) se ven con PowerShell si deseas evidencia adicional.
 - **Ruta principal: PowerShell.** Usa Windows PowerShell 5.1 x64 y una consola limpia exclusivamente para Exchange Online. Las pruebas finales de acceso, envío y recepción se hacen como los usuarios en Outlook Web, no como administrador.
@@ -35,9 +35,77 @@ Abre el `index.html` principal del curso y selecciona **Lab 2 → Demo 02.01 —
 | JoniS@<tenant>.onmicrosoft.com | Destinataria de prueba |
 | ab650-training-support@<tenant>.onmicrosoft.com | Buzón compartido único, no se inicia sesión como él |
 
-En el HTML aplica el dominio y, si usas PowerShell, la carpeta local de esta demo. Se crean comandos personalizados. El asunto AB650-0201-<RunId> debe ser único por ejecución y coincidir exactamente en Outlook y Message Trace.
+En el HTML aplica el dominio y, si usas PowerShell, la carpeta raíz local del curso. Se crean comandos personalizados. El asunto AB650-0201-<RunId> debe ser único por ejecución y coincidir exactamente en Outlook y Message Trace.
 
-En la ruta manual de PowerShell, inicia en la carpeta que contiene index.html y scripts/Invoke-SharedMailboxDemo.ps1. Mantén la misma consola entre los pasos. Establece variables así:
+En la ruta manual de PowerShell, copia primero **Copiar preparación y descarga** (o ejecuta el bloque siguiente). Crea la raíz del curso y recupera los archivos faltantes sin sobrescribir. Después queda ubicada en la carpeta de la demo.
+
+~~~powershell
+. {
+$ab650Root = (Read-Host 'Ruta COMPLETA de la raiz AB-650 del curso (Enter = C:\clases\training-delivery\AB-650\Entrenamiento-Certero-diciembre-2026)').Trim().Trim([char]34)
+if ([string]::IsNullOrWhiteSpace($ab650Root)) { $ab650Root = 'C:\clases\training-delivery\AB-650\Entrenamiento-Certero-diciembre-2026' }
+if ($ab650Root -notmatch '^(?:[A-Za-z]:[\\/]|\\\\[^\\]+\\[^\\]+)') { throw 'Indica una ruta absoluta de Windows.' }
+if ($PSVersionTable.PSVersion -lt [version]'5.1') { throw 'Se requiere PowerShell 5.1 o posterior.' }
+if (!(Test-Path -LiteralPath $ab650Root -PathType Container)) {
+    try { [IO.Directory]::CreateDirectory($ab650Root) | Out-Null } catch { throw }
+    Write-Host "[OK] Carpeta creada: $ab650Root" -ForegroundColor Green
+}
+$ab650BaseUrl = 'https://raw.githubusercontent.com/frevar1975/training-delivery/main/AB-650/Entrenamiento-Certero-diciembre-2026/'
+$ab650Files = @(
+    'README.md',
+    'TIMING-RESTO-CURSO.md',
+    'Test-DemoRequisitos.ps1',
+    'index.html',
+    'lab-02/delivery/labs/LAB-02.md',
+    'lab-02/demo-01-buzones/README.md',
+    'lab-02/demo-01-buzones/index.html',
+    'lab-02/demo-01-buzones/scripts/Invoke-SharedMailboxDemo.ps1',
+    'lab-02/demo-02-teams/README.md',
+    'lab-02/demo-02-teams/index.html',
+    'lab-02/demo-02-teams/scripts/Invoke-PrivateChannelDemo.ps1',
+    'lab-02/demo-03-copilot/README.md',
+    'lab-02/demo-03-copilot/index.html',
+    'lab-02/demo-03-copilot/scripts/Invoke-CopilotMeetingPolicyDemo.ps1',
+    'lab-02/demo-04-sharepoint-permisos/README.md',
+    'lab-02/demo-04-sharepoint-permisos/index.html',
+    'lab-02/demo-04-sharepoint-permisos/scripts/Copy-FinanceDocument.ps1',
+    'lab-02/demo-04-sharepoint-permisos/scripts/Invoke-SharePointPermissionsDemo.ps1',
+    'lab-02/demo-05-rcd/README.md',
+    'lab-02/demo-05-rcd/index.html',
+    'lab-02/demo-05-rcd/scripts/Get-RcdReadiness.ps1',
+    'lab-04/lab04.css',
+    'lab-04/lab04.js',
+    'lab-advanced.js',
+    'lab-download.js',
+    'lab-interface.css',
+    'lab-interface.js',
+    'requirements.psd1',
+    'scripts/Install-Requisitos.ps1',
+    'scripts/Test-Requisitos.ps1'
+)
+foreach ($ab650File in $ab650Files) {
+    $ab650Dest = Join-Path $ab650Root ($ab650File.Replace('/',[char]92))
+    if (Test-Path -LiteralPath $ab650Dest -PathType Leaf) { continue }
+    if (Test-Path -LiteralPath $ab650Dest) { throw "No es un archivo: $ab650Dest" }
+    try { [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($ab650Dest)) | Out-Null } catch { throw }
+    $ab650Tmp = $ab650Dest + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest -Uri ($ab650BaseUrl + $ab650File) -UseBasicParsing -OutFile $ab650Tmp -ErrorAction Stop
+        [IO.File]::Move($ab650Tmp,$ab650Dest)
+        Write-Host "[OK] Descargado: $ab650File" -ForegroundColor Green
+    } catch {
+        throw "No se pudo descargar $ab650File desde GitHub. $($_.Exception.Message)"
+    } finally {
+        if (Test-Path -LiteralPath $ab650Tmp -PathType Leaf) { Remove-Item -LiteralPath $ab650Tmp -Force }
+    }
+}
+Write-Host "[OK] Archivos disponibles; se conservaron los existentes." -ForegroundColor Green
+$ab650Folder = Join-Path $ab650Root 'lab-02\demo-01-buzones'
+Set-Location -LiteralPath $ab650Folder -ErrorAction Stop
+}
+~~~
+
+ Mantén la misma consola entre los pasos. Establece variables así:
 
 ~~~powershell
 $tenant = (Read-Host 'Dominio real del tenant de laboratorio').Trim()

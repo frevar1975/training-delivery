@@ -1,0 +1,11 @@
+{
+  "source": "SYNTHETIC - classroom exercise only; not tenant telemetry",
+  "caseId": "AB650-L4-CASE-001",
+  "recipient": "finance-test@example.invalid",
+  "events": [
+    {"minute": 0, "signal": "Email classified as suspicious", "source": "Defender sample", "evidence": "Unusual sender domain; claimed invoice"},
+    {"minute": 2, "signal": "Message quarantined", "source": "Defender sample", "evidence": "Delivery action = Quarantined"},
+    {"minute": 7, "signal": "Sign-in flagged as unfamiliar", "source": "Entra sample", "evidence": "Different session, no confirmed relationship to email"},
+    {"minute": 12, "signal": "Review status", "source": "Analyst sample", "evidence": "No click evidence supplied; no compromise established"}
+  ]
+}
