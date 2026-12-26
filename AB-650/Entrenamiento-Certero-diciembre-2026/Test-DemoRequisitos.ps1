@@ -39,6 +39,20 @@ $demos = @{
     '03.03' = @($exchange, $auth)
     '03.04' = @($auth)
     '03.05' = @($auth)
+    '04.01' = @($auth)
+    '04.02' = @($auth)
+    '04.03' = @($exchange)
+    '04.04' = @()
+    '05.01' = @($exchange)
+    '05.02' = @($exchange)
+    '06.01' = @($auth)
+    '06.02' = @($auth)
+    '06.03' = @()
+    '07.01' = @($auth)
+    '07.02' = @()
+    '07.03' = @()
+    '07.04' = @()
+    '07.05' = @($auth)
 }
 
 $titles = @{
@@ -51,10 +65,24 @@ $titles = @{
     '03.01' = 'Alta masiva de identidades'; '03.02' = 'Grupos de seguridad y errores'
     '03.03' = 'Contactos externos e invitados B2B'; '03.04' = 'Unidades administrativas y Helpdesk'
     '03.05' = 'PIM y acceso temporal'
+    '04.01' = 'Metodos de autenticacion y SSPR'
+    '04.02' = 'Conditional Access Report-only'
+    '04.03' = 'Defender for Office 365'
+    '04.04' = 'Investigacion y capacitacion'
+    '05.01' = 'Purview clasificacion y etiquetas'
+    '05.02' = 'DLP retencion y DSPM'
+    '06.01' = 'Copilot readiness'
+    '06.02' = 'Copilot configuracion y conectores'
+    '06.03' = 'Cowork y creditos'
+    '07.01' = 'Agent ID y ciclo de vida'
+    '07.02' = 'Agent Registry y herramientas'
+    '07.03' = 'Inventario Agent 365'
+    '07.04' = 'Disponibilidad y permisos'
+    '07.05' = 'Operacion de IA'
 }
 function Show-DemoMenu {
     Write-Host ''
-    Write-Host 'AB-650 | Validacion de requisitos locales v2.0.1' -ForegroundColor Cyan
+    Write-Host 'AB-650 | Validacion de requisitos locales v2.2.0' -ForegroundColor Cyan
     foreach ($key in ($demos.Keys | Sort-Object)) {
         Write-Host ('  {0}  {1}' -f $key, $titles[$key])
     }
@@ -203,6 +231,7 @@ $checks = @{
     MicrosoftTeams = @('Connect-MicrosoftTeams')
     'Microsoft.Online.SharePoint.PowerShell' = @('Connect-SPOService', 'Get-SPOSite')
 }
+if ($Demo -in @('05.01','05.02','Todos')) { $checks[$exchange] += @('Connect-IPPSSession') }
 if ($Demo -in @('02.02','Todos')) { $checks[$teams] += @('Get-TeamChannel', 'Add-TeamChannelUser', 'Remove-TeamChannelUser') }
 if ($Demo -in @('02.03','Todos')) { $checks[$teams] += @('Get-CsTeamsMeetingPolicy', 'Grant-CsTeamsMeetingPolicy') }
 if ($Demo -in @('02.04','Todos')) { $checks[$spo] += @('Get-SPOUser', 'Set-SPOSiteGroup') }
@@ -358,7 +387,7 @@ function Install-MissingModule {
     }
 }
 Write-Host ''
-Write-Host "AB-650 v2.0.1 | Validando: $Demo" -ForegroundColor Cyan
+Write-Host "AB-650 v2.2.0 | Validando: $Demo" -ForegroundColor Cyan
 $allResults = @()
 foreach ($service in $services) {
     $results = @(Get-ServiceResults -Service $service -Checks $checks)
