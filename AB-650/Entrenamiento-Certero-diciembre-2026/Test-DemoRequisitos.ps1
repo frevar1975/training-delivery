@@ -39,6 +39,10 @@ $demos = @{
     '03.03' = @($exchange, $auth)
     '03.04' = @($auth)
     '03.05' = @($auth)
+    '04.01' = @($auth)
+    '04.02' = @($auth)
+    '04.03' = @($exchange)
+    '04.04' = @()
 }
 
 $titles = @{
@@ -51,10 +55,14 @@ $titles = @{
     '03.01' = 'Alta masiva de identidades'; '03.02' = 'Grupos de seguridad y errores'
     '03.03' = 'Contactos externos e invitados B2B'; '03.04' = 'Unidades administrativas y Helpdesk'
     '03.05' = 'PIM y acceso temporal'
+    '04.01' = 'Metodos de autenticacion y SSPR'
+    '04.02' = 'Conditional Access Report-only'
+    '04.03' = 'Defender for Office 365'
+    '04.04' = 'Investigacion y capacitacion'
 }
 function Show-DemoMenu {
     Write-Host ''
-    Write-Host 'AB-650 | Validacion de requisitos locales v2.0.1' -ForegroundColor Cyan
+    Write-Host 'AB-650 | Validacion de requisitos locales v2.1.0' -ForegroundColor Cyan
     foreach ($key in ($demos.Keys | Sort-Object)) {
         Write-Host ('  {0}  {1}' -f $key, $titles[$key])
     }
@@ -358,7 +366,7 @@ function Install-MissingModule {
     }
 }
 Write-Host ''
-Write-Host "AB-650 v2.0.1 | Validando: $Demo" -ForegroundColor Cyan
+Write-Host "AB-650 v2.1.0 | Validando: $Demo" -ForegroundColor Cyan
 $allResults = @()
 foreach ($service in $services) {
     $results = @(Get-ServiceResults -Service $service -Checks $checks)
