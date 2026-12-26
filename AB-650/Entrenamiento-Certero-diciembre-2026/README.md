@@ -66,7 +66,7 @@ Las versiones mínimas y las versiones probadas están centralizadas en `require
 
 ## Interfaz de presentación (estilo SC-500)
 
-El índice central usa tarjetas por laboratorio, filtros y búsqueda. Define el tenant una vez; el dominio se propaga por la URL a cada demo. El visor único mantiene las 24 demos juntas: desde **Abrir demo** puedes elegir cualquiera en el menú lateral, recorrer anterior/siguiente, marcar presentada y volver al índice. No abras los archivos HTML de cada demo por separado; `index.html` es el único punto de entrada. Puedes abrir directamente una demo *dentro del índice* con un fragmento como `index.html#demo=02.01`. Usa **Marcar presentada** para el seguimiento docente local; no implica que una operación haya sido validada en el tenant.
+El índice central usa tarjetas por laboratorio, filtros y búsqueda. Define el tenant una vez; el dominio se propaga por la URL a cada demo. El visor único mantiene las 34 demos juntas: desde **Abrir demo** puedes elegir cualquiera en el menú lateral, recorrer anterior/siguiente, marcar presentada y volver al índice. No abras los archivos HTML de cada demo por separado; `index.html` es el único punto de entrada. Puedes abrir directamente una demo *dentro del índice* con un fragmento como `index.html#demo=02.01`. Usa **Marcar presentada** para el seguimiento docente local; no implica que una operación haya sido validada en el tenant.
 
 En cada demo, **Guía de ejecución** muestra su progreso y navegación por pasos. Selecciona **Paso a paso** para reducir el scroll o **Todos los pasos** para revisar el guion completo. Los formularios, comandos, guías gráficas y comprobaciones originales se conservan. El seguimiento se guarda en el navegador cuando el almacenamiento local está disponible. No se ejecuta ningún comando desde la página.
 
@@ -111,7 +111,7 @@ Clona o actualiza el repositorio, abre esta carpeta en PowerShell y ejecuta:
 Start-Process .\index.html
 ```
 
-En el índice único, introduce el prefijo o dominio real `.onmicrosoft.com` y selecciona **Aplicar a las 24 demos**. El tenant se propaga a cada demo, cuyo campo queda de solo lectura; no necesitas volver a escribirlo. Usa **Cambiar tenant** en la barra del visor para modificar el valor global. El dominio se conserva localmente en el navegador y en el fragmento de navegación de esta página; no publiques la URL con un dominio real. Cambiar el tenant del índice no cambia las conexiones PowerShell existentes: desconecta y autentícate nuevamente en el entorno autorizado. Los alias y otras opciones locales siguen siendo configurables.
+En el índice único, introduce el prefijo o dominio real `.onmicrosoft.com` y selecciona **Aplicar a las 34 demos**. El tenant se propaga a cada demo, cuyo campo queda de solo lectura; no necesitas volver a escribirlo. Usa **Cambiar tenant** en la barra del visor para modificar el valor global. El dominio se conserva localmente en el navegador y en el fragmento de navegación de esta página; no publiques la URL con un dominio real. Cambiar el tenant del índice no cambia las conexiones PowerShell existentes: desconecta y autentícate nuevamente en el entorno autorizado. Los alias y otras opciones locales siguen siendo configurables.
 
 El índice central permite seleccionar los demos disponibles y abrirlos dentro del mismo panel. No requiere servidor local; para ejecutar comandos de Microsoft Graph o Exchange Online necesitas conectividad y un entorno autorizado de práctica.
 
@@ -166,9 +166,30 @@ El índice central permite seleccionar los demos disponibles y abrirlos dentro d
 
 [Plan instructor y laboratorio individual](lab-04/delivery/LAB-04.md) · [Resumen Lab 4 y límites E5](lab-04/README.md). Pendientes de prueba integral contra tenant autorizado. No se crean políticas efectivas de acceso condicional ni se envían campañas.
 
+## Demos del Lab 5 al 7
+
+| Demo | Tema | Tiempo | Guía |
+|---|---|---:|---|
+| 05.01 | Purview: clasificación y etiquetas de sensibilidad | 20 min | [Guía y scripts](lab-05/demo-01-clasificacion/README.md) |
+| 05.02 | DLP, retención y DSPM | 35 min | [Guía y scripts](lab-05/demo-02-dlp-retencion/README.md) |
+| 06.01 | Preparación y piloto de Microsoft 365 Copilot | 10 min | [Guía y scripts](lab-06/demo-01-readiness/README.md) |
+| 06.02 | Configuración de Copilot, extensibilidad y conectores | 20 min | [Guía y scripts](lab-06/demo-02-configuracion-connectors/README.md) |
+| 06.03 | Copilot Cowork: acceso, capacidad y créditos | 30 min | [Guía y scripts](lab-06/demo-03-cowork/README.md) |
+| 07.01 | Agent ID, patrocinador y ciclo de vida | 30 min | [Guía y scripts](lab-07/demo-01-agent-id/README.md) |
+| 07.02 | Agent Registry, solicitudes y herramientas | 20 min | [Guía y scripts](lab-07/demo-02-registry-tools/README.md) |
+| 07.03 | Agent 365: inventario, propiedad y riesgo | 15 min | [Guía y scripts](lab-07/demo-03-inventario/README.md) |
+| 07.04 | Disponibilidad, instalación, uso compartido y datos | 10 min | [Guía y scripts](lab-07/demo-04-disponibilidad/README.md) |
+| 07.05 | Operación de IA: adopción, costes y Service Health | 10 min | [Guía y scripts](lab-07/demo-05-operacion-ia/README.md) |
+
+**200 min** oficiales de práctica: Lab 5 (55), Lab 6 (60), Lab 7 (85). Preparados y pendientes de validación integral en tenant. Las lecturas PowerShell no modifican el entorno; las prácticas por portal están acotadas o simuladas. No se activa facturación de Cowork ni se conceden herramientas/permisos globales.
+
+[Guía Lab 5](lab-05/README.md) · [Guía Lab 6](lab-06/README.md) · [Guía Lab 7](lab-07/README.md)
+
+[Timing exacto del resto del curso, clases 4–7](TIMING-RESTO-CURSO.md).
+
 Los nuevos demos se incorporarán al panel conforme estén preparados. Las páginas individuales se mantienen para que sean reutilizables. No publiques información del tenant, cuentas reales ni credenciales.
 
 
 ## PowerShell y versión gráfica
 
-Los 24 demos incluyen apoyos visuales organizados por paso; la demo 02.01 muestra los comandos nativos de PowerShell como ruta principal y la alternativa gráfica desplegable del portal en cada paso, junto con automatización opcional. En cada página abre **Versión gráfica** o **Apoyo visual** bajo el paso; el botón *Mostrar todas las rutas gráficas* despliega las rutas de navegación y las evidencias. Los enlaces dirigen a los centros de administración reales y documentación oficial. No se muestran pantallas falsas de Microsoft 365. Los pasos de preparación local, diagnóstico parcial y simulación se identifican expresamente; nunca se repite una escritura en ambas modalidades. Para pasos con estado/respaldos, usa un solo ciclo de ejecución y verificación.
+Los 34 demos incluyen apoyos visuales organizados por paso; la demo 02.01 muestra los comandos nativos de PowerShell como ruta principal y la alternativa gráfica desplegable del portal en cada paso, junto con automatización opcional. En cada página abre **Versión gráfica** o **Apoyo visual** bajo el paso; el botón *Mostrar todas las rutas gráficas* despliega las rutas de navegación y las evidencias. Los enlaces dirigen a los centros de administración reales y documentación oficial. No se muestran pantallas falsas de Microsoft 365. Los pasos de preparación local, diagnóstico parcial y simulación se identifican expresamente; nunca se repite una escritura en ambas modalidades. Para pasos con estado/respaldos, usa un solo ciclo de ejecución y verificación.
