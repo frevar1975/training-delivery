@@ -81,7 +81,7 @@ Si aparece un módulo faltante, instálalo solo con autorización: `Install-Modu
 
 ## Objetivo
 
-Demostrar con un sitio de comunicación y un documento ficticio cómo los permisos de SharePoint pueden conceder acceso excesivo, corregirlos y volver a preparar la demostración sin eliminar grupos o usuarios. No es una prueba de descubrimiento real con Copilot; es una adaptación de la parte de permisos del laboratorio. No se creó el sitio de equipo adicional de la tarea oficial.
+Demostrar con un sitio de comunicación y un documento ficticio cómo los permisos de SharePoint pueden conceder acceso excesivo, corregirlos y volver a preparar la demostración sin eliminar grupos o usuarios. No es una prueba de descubrimiento real con Copilot; es una adaptación de la parte de permisos del laboratorio. Incluye ambos sitios de la tarea oficial: LAB2-Finance (sitio de equipo privado asociado a un grupo de Microsoft 365) y AB650-Finance-Review (sitio de comunicación con los grupos del ejercicio).
 
 ## Abrir la página
 
@@ -122,7 +122,7 @@ Connect-SPOService @spoConnection
 
 Inspect muestra URL, plantilla y propietario sin modificar nada. Prepare verifica el UPN real y los grupos existentes antes de pedir confirmación; no cambia un propietario existente. Prepare solicita confirmación y crea o identifica solamente AB650-Finance-Review. Crea los dos grupos de SharePoint, verifica propiedad y membresías y deja Finance con Read e Internal sin Read. Para un sitio nuevo el grupo Internal se crea inicialmente con Read porque New-SPOSiteGroup requiere un nivel; se retira antes de incorporar sus miembros. Si hay grupos, propietarios, niveles o miembros inesperados, revisa manualmente; no cambies sitios ajenos al laboratorio.
 
-## Ventana B: copiar documento con Graph
+## Ventana B: crear el sitio de equipo privado y copiar el documento a ambos sitios con Graph
 
 ~~~powershell
 $tenant = (Read-Host 'Dominio real del tenant autorizado').Trim()
@@ -130,12 +130,14 @@ if ($tenant -notmatch '^[A-Za-z0-9][A-Za-z0-9-]*(?:\.[A-Za-z0-9][A-Za-z0-9-]*)+$
 $adminAlias = (Read-Host 'Alias REAL del administrador (sin @)').Trim()
 if ($adminAlias -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$') { throw 'Introduce el alias real de tu cuenta administradora.' }
 $admin = "$adminAlias@$tenant"
-Connect-MgGraph -TenantId $tenant -Scopes "Sites.ReadWrite.All" -ContextScope Process -ErrorAction Stop
+Connect-MgGraph -TenantId $tenant -Scopes 'User.Read','Group.ReadWrite.All','Sites.ReadWrite.All' -ContextScope Process -ErrorAction Stop
 
 .\scripts\Copy-FinanceDocument.ps1 -Tenant $tenant -Admin $admin
 ~~~
 
-El documento ficticio debe existir previamente en el sitio raíz, biblioteca predeterminada, ruta A365Lab/documents/finance/Contoso_Finance_Policy.docx. Se copia únicamente a la biblioteca predeterminada de AB650-Finance-Review, sin sobrescribir. El script comprueba nombre, ID, descarga y SHA-256 del XML principal de Word. No confundir igualdad de XML principal con igualdad binaria completa. Los archivos temporales de la ejecución se eliminan al terminar.
+El documento ficticio debe existir previamente en el sitio raíz, biblioteca predeterminada, ruta A365Lab/documents/finance/Contoso_Finance_Policy.docx. El script verifica la identidad de Graph, prepara el grupo privado LAB2-Finance y espera su sitio asociado, verifica AB650-Finance-Review, y copia el documento a las dos bibliotecas predeterminadas sin sobrescribir. Si el grupo existe, comprueba privacidad, propietario y membresías; nunca cambia un grupo existente inesperado. La creación y las cargas solicitan confirmación. El script comprueba nombre, ID, descarga y SHA-256 del XML principal de Word. No confundir igualdad de XML principal con igualdad binaria completa. Los archivos temporales de la ejecución se eliminan al terminar.
+
+El resultado esperado son dos filas (LAB2-Finance y AB650-Finance-Review), ambas con XMLPrincipalIdentico=True. Si la aprovisionación todavía no termina, repite la misma operación sin crear grupos duplicados. En el centro de administración, Active sites debe mostrar ambos sitios. [Laboratorio oficial](https://microsoftlearning.github.io/AB-650T00_administer_microsoft_365_and_ai_services/Instructions/Labs/LP1/02-enable-collaboration-govern-content.html).
 
 ## Ventana A: demostración reversible
 
@@ -193,7 +195,7 @@ Abre el portal indicado con la identidad de laboratorio correspondiente. Las rut
 ### Paso 3 — Copiar documento (Acción alternativa)
 
 - **Ruta:** [SharePoint (desde Microsoft 365)](https://admin.cloud.microsoft/) → Sitio raíz → Documentos → A365Lab/documents/finance → Contoso_Finance_Policy.docx → Copiar a.
-- **En pantalla:** Selecciona el DOCX del curso y copia al sitio AB650-Finance-Review, biblioteca Documentos. Si Copiar a no permite el destino, descarga y carga solo esa copia en el sitio autorizado. No sobrescribir si existe; abrir ambas para comparar. La comprobación XML SHA-256 requiere el script.
+- **En pantalla:** En Active sites, crea Team site (Standard team) LAB2-Finance si no existe, Privacy Private, con tu administrador real como propietario. Descarga el DOCX del sitio raíz y carga una copia en Documentos de LAB2-Finance y otra en Documentos de AB650-Finance-Review. No agregues miembros de prueba al sitio privado. No sobrescribir si existe; abrir ambas para comparar. La comprobación XML SHA-256 requiere el script.
 - **Evidencia:** Documento visible en destino; comprobación visual no certifica identidad del XML.
 - [Documentación oficial: Uso compartido de archivos](https://support.microsoft.com/en-gb/sharepoint/sharepoint-sharing-and-permissions/share-sharepoint-files-or-folders).
 

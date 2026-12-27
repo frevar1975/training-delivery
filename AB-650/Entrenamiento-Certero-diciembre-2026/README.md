@@ -51,15 +51,9 @@ El modo predeterminado ofrece instalación interactiva solamente para resultados
 
 **Rutas de ejecución:** los comandos PowerShell visibles con scripts versionados se anclan automáticamente a la raíz real del curso (editable en Paso 0), incluso cuando se abren desde otra carpeta. Usa Copiar para obtener la preparación completa: si falta un archivo, lo descarga desde main sin reemplazar los archivos existentes. Los datos, variables y conexiones requeridos por un paso deben existir en la misma sesión.
 
-**Botones Copiar (Chrome/Edge):** usan primero y exclusivamente la API moderna de escritura del portapapeles durante el clic; solo muestran «Copiado» cuando el navegador confirma la escritura. Ya no se utiliza el resultado de `document.execCommand('copy')` como confirmación de éxito. Si no puede escribir (por ejemplo, por una política del navegador al abrir archivos locales), se abre el bloque completo seleccionado para Ctrl+C; la página nunca lee el portapapeles.
+**Inicio recomendado y copia nativa (Windows):** desde la carpeta raíz del curso, ejecuta `Start-AB650.cmd` (Python 3.8+). Abre el visor automáticamente mediante un servidor limitado a `127.0.0.1`; deja la consola abierta. Los botones Copiar escriben el texto directamente al portapapeles de Windows mediante la API Win32 y muestran confirmación solo cuando la llamada nativa tiene éxito. No ejecutan comandos, no leen el portapapeles y no exponen el servidor a la red; la solicitud requiere el origen local y un token de sesión. El perfil y las rutas se mantienen como antes. Si el puerto predeterminado está ocupado, el visor elige otro y muestra su URL. Ctrl+C detiene el servidor.
 
-**Alternativa local sin restricciones de archivos `file:` (opcional):** si Chrome bloquea la copia automática al abrir el HTML directamente, inicia un servidor local únicamente en tu computador. Desde la raíz de este curso, con Python 3:
-
-~~~powershell
-py -3 -m http.server 8765 --bind 127.0.0.1
-~~~
-
-Mantén esa consola abierta y abre `http://127.0.0.1:8765/index.html` en Chrome. Detén el servidor con Ctrl+C cuando termines. No requiere publicar el curso ni exponerlo en la red. El navegador sigue aplicando sus permisos de portapapeles.
+Si abres un archivo HTML directamente, se conserva el modo de copia del navegador. Si falla, el cuadro muestra el texto seleccionado y permite **Descargar bloque .txt** para abrirlo en el Bloc de notas y copiarlo manualmente. No es necesario ejecutar archivos descargados ni desactivar la seguridad del navegador.
 
 Para DNS en modo simulacion usa -Demo 01.02 -Simulacion. La autenticacion, licencias y permisos del tenant se comprueban al conectar en cada demo.
 
