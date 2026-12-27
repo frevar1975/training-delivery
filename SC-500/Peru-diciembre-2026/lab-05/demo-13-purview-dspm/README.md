@@ -11,7 +11,7 @@ Clase 5 · 4 ene 2027 · duración estimada 45 min. Adaptación docente; pendien
 ## Requisitos
 Tenant M365 dedicado, SharePoint y Purview con licencias apropiadas, usuarios test, Copilot si se desea generar señales reales. No usar datos personales reales ni Everyone except external users en producción.
 
-**Costo y alcance:** Licencias M365/Purview/Copilot; sin recursos Azure. Solo tenant y suscripción de laboratorio. No elijas dos rutas de escritura para el mismo recurso.
+**Costo y alcance:** Licencias M365/Purview/Copilot; sin recursos Azure. Solo tenant MCT de laboratorio; no requiere suscripción Azure. No elijas dos rutas de escritura para el mismo recurso.
 
 ## Abrir desde PowerShell 7
 
@@ -23,23 +23,24 @@ Invoke-Item .\lab-05\demo-13-purview-dspm\index.html
 .\Start-SC500.cmd
 ```
 
-Completa el inicio de sesión antes de pegar los bloques:
+Completa el [Lab 00](../../lab-00/index.html) y usa la cuenta administrativa del beneficio MCT. No se requiere Azure CLI ni suscripción. Los permisos que solicita Graph son de lectura; si tu tenant pide consentimiento, revísalo y acéptalo solo si está autorizado.
+
 ```powershell
-$tenant = Read-Host 'Tenant ID (GUID)'
-$subscription = Read-Host 'Subscription ID (GUID)'
-az login --tenant $tenant
-# Espera hasta terminar el selector y recuperar el prompt.
-az account set --subscription $subscription
-& .\Test-DemoRequisitos.ps1 -TenantId $tenant -SubscriptionId $subscription
-$testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demos 01 y 14)'
+$tenant = Read-Host 'Tenant ID MCT (GUID)'
+$admin = Read-Host 'UPN de la cuenta MCT'
+$testUser = Read-Host 'UPN de usuario test distinto al admin (si corresponde)'
+& .\Test-MCTTenant.ps1 -TenantId $tenant -ExpectedAccount $admin
 ```
+
+**Perfil MCT:** Reutiliza el entorno Copilot Studio existente. Crear solo un sitio/caso sintético de práctica si está permitido; nada de datos reales.
+
 
 ## 1. Comprobar identidad de directorio
 
 **Qué y por qué:** Solo lectura; verifica que la cuenta y tenant son los correctos.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 13 -Action Inspect -TenantId $tenant -SubscriptionId $subscription
+& .\Invoke-SC500MCT.ps1 -Demo 13 -Action Inspect -TenantId $tenant -ExpectedAccount $admin
 ```
 
 **Ruta gráfica:** Entra → Overview y Microsoft 365 admin center → Billing → Licenses.

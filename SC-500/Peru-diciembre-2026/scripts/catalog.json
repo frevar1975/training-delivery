@@ -31,7 +31,8 @@
       }
     ],
     "steps": 7,
-    "path": "lab-01/demo-01-azure-rbac"
+    "path": "lab-01/demo-01-azure-rbac",
+    "environment": "azure"
   },
   {
     "id": "02",
@@ -69,7 +70,8 @@
       }
     ],
     "steps": 7,
-    "path": "lab-01/demo-02-managed-identity"
+    "path": "lab-01/demo-02-managed-identity",
+    "environment": "azure"
   },
   {
     "id": "06",
@@ -107,7 +109,8 @@
       }
     ],
     "steps": 7,
-    "path": "lab-02/demo-06-key-vault-managed-identity"
+    "path": "lab-02/demo-06-key-vault-managed-identity",
+    "environment": "azure"
   },
   {
     "id": "03",
@@ -125,7 +128,8 @@
       }
     ],
     "steps": 5,
-    "path": "lab-01/demo-03-conditional-access"
+    "path": "lab-01/demo-03-conditional-access",
+    "environment": "mct"
   },
   {
     "id": "04",
@@ -139,7 +143,8 @@
       }
     ],
     "steps": 4,
-    "path": "lab-01/demo-04-app-registration-jwt"
+    "path": "lab-01/demo-04-app-registration-jwt",
+    "environment": "mct"
   },
   {
     "id": "05",
@@ -173,7 +178,8 @@
       }
     ],
     "steps": 8,
-    "path": "lab-02/demo-05-key-vault"
+    "path": "lab-02/demo-05-key-vault",
+    "environment": "azure"
   },
   {
     "id": "07",
@@ -215,7 +221,8 @@
       }
     ],
     "steps": 8,
-    "path": "lab-02/demo-07-key-vault-soft-delete"
+    "path": "lab-02/demo-07-key-vault-soft-delete",
+    "environment": "azure"
   },
   {
     "id": "08",
@@ -249,7 +256,8 @@
       }
     ],
     "steps": 7,
-    "path": "lab-02/demo-08-azure-policy-audit-deny"
+    "path": "lab-02/demo-08-azure-policy-audit-deny",
+    "environment": "azure"
   },
   {
     "id": "09",
@@ -283,7 +291,8 @@
       }
     ],
     "steps": 6,
-    "path": "lab-02/demo-09-resource-locks"
+    "path": "lab-02/demo-09-resource-locks",
+    "environment": "azure"
   },
   {
     "id": "10",
@@ -321,7 +330,8 @@
       }
     ],
     "steps": 11,
-    "path": "lab-03/demo-10-azure-storage"
+    "path": "lab-03/demo-10-azure-storage",
+    "environment": "azure"
   },
   {
     "id": "11",
@@ -351,7 +361,8 @@
       }
     ],
     "steps": 11,
-    "path": "lab-03/demo-11-azure-sql"
+    "path": "lab-03/demo-11-azure-sql",
+    "environment": "azure"
   },
   {
     "id": "12",
@@ -385,7 +396,8 @@
       }
     ],
     "steps": 7,
-    "path": "lab-04/demo-12-network-security"
+    "path": "lab-04/demo-12-network-security",
+    "environment": "azure"
   },
   {
     "id": "13",
@@ -399,7 +411,8 @@
       }
     ],
     "steps": 6,
-    "path": "lab-05/demo-13-purview-dspm"
+    "path": "lab-05/demo-13-purview-dspm",
+    "environment": "mct"
   },
   {
     "id": "14",
@@ -413,7 +426,8 @@
       }
     ],
     "steps": 5,
-    "path": "lab-01/demo-14-pim"
+    "path": "lab-01/demo-14-pim",
+    "environment": "mct"
   },
   {
     "id": "15",
@@ -427,7 +441,8 @@
       }
     ],
     "steps": 6,
-    "path": "lab-06/demo-15-foundry-ai-gateway"
+    "path": "lab-06/demo-15-foundry-ai-gateway",
+    "environment": "azure"
   },
   {
     "id": "16",
@@ -441,7 +456,8 @@
       }
     ],
     "steps": 4,
-    "path": "lab-06/demo-16-defender-ai"
+    "path": "lab-06/demo-16-defender-ai",
+    "environment": "azure"
   },
   {
     "id": "17",
@@ -455,7 +471,8 @@
       }
     ],
     "steps": 5,
-    "path": "lab-06/demo-17-aks-containers"
+    "path": "lab-06/demo-17-aks-containers",
+    "environment": "azure"
   },
   {
     "id": "18",
@@ -469,7 +486,8 @@
       }
     ],
     "steps": 6,
-    "path": "lab-07/demo-18-appservice-apim"
+    "path": "lab-07/demo-18-appservice-apim",
+    "environment": "azure"
   },
   {
     "id": "19",
@@ -483,7 +501,8 @@
       }
     ],
     "steps": 4,
-    "path": "lab-07/demo-19-defender-cspm"
+    "path": "lab-07/demo-19-defender-cspm",
+    "environment": "azure"
   },
   {
     "id": "20",
@@ -497,7 +516,8 @@
       }
     ],
     "steps": 5,
-    "path": "lab-07/demo-20-entra-agent-id"
+    "path": "lab-07/demo-20-entra-agent-id",
+    "environment": "mct"
   },
   {
     "id": "21",
@@ -511,7 +531,8 @@
       }
     ],
     "steps": 6,
-    "path": "lab-08/demo-21-sentinel"
+    "path": "lab-08/demo-21-sentinel",
+    "environment": "azure"
   },
   {
     "id": "22",
@@ -525,6 +546,7 @@
       }
     ],
     "steps": 5,
-    "path": "lab-08/demo-22-security-copilot"
+    "path": "lab-08/demo-22-security-copilot",
+    "environment": "mct"
   }
 ]

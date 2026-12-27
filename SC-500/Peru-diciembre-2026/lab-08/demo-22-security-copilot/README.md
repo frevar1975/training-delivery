@@ -11,7 +11,7 @@ Clase 8 · 13 ene 2027 · propuesta · duración estimada 40 min. Adaptación do
 ## Requisitos
 Capacidad provisionada y licencias Security Copilot, rol autorizado, plugins y datos autorizados. No crear capacidad de pago sin autorización.
 
-**Costo y alcance:** Capacidad Security Copilot puede facturar, no se provisiona automáticamente. Solo tenant y suscripción de laboratorio. No elijas dos rutas de escritura para el mismo recurso.
+**Costo y alcance:** Capacidad Security Copilot puede facturar, no se provisiona automáticamente. Solo tenant MCT de laboratorio; no requiere suscripción Azure. No elijas dos rutas de escritura para el mismo recurso.
 
 ## Abrir desde PowerShell 7
 
@@ -23,28 +23,29 @@ Invoke-Item .\lab-08\demo-22-security-copilot\index.html
 .\Start-SC500.cmd
 ```
 
-Completa el inicio de sesión antes de pegar los bloques:
-```powershell
-$tenant = Read-Host 'Tenant ID (GUID)'
-$subscription = Read-Host 'Subscription ID (GUID)'
-az login --tenant $tenant
-# Espera hasta terminar el selector y recuperar el prompt.
-az account set --subscription $subscription
-& .\Test-DemoRequisitos.ps1 -TenantId $tenant -SubscriptionId $subscription
-$testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demos 01 y 14)'
-```
-
-## 1. Inventariar capacidad Azure cuando esté presente
-
-**Qué y por qué:** Consulta solo recursos de capacity por tipo; existencia no demuestra acceso a workspace.
+Completa el [Lab 00](../../lab-00/index.html) y usa la cuenta administrativa del beneficio MCT. No se requiere Azure CLI ni suscripción. Los permisos que solicita Graph son de lectura; si tu tenant pide consentimiento, revísalo y acéptalo solo si está autorizado.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 22 -Action Inspect -TenantId $tenant -SubscriptionId $subscription
+$tenant = Read-Host 'Tenant ID MCT (GUID)'
+$admin = Read-Host 'UPN de la cuenta MCT'
+$testUser = Read-Host 'UPN de usuario test distinto al admin (si corresponde)'
+& .\Test-MCTTenant.ps1 -TenantId $tenant -ExpectedAccount $admin
 ```
 
-**Ruta gráfica:** Azure Portal → búsqueda Security Copilot capacity y Security Copilot portal.
+**Perfil MCT:** Clientes elegibles E5/E7 pueden recibir capacidad incluida; el tenant MCT temporal puede no estar habilitado. No contratar SCU ni crear capacidad de pago.
 
-**Resultado esperado:** Capacidad visible o ninguna; revisar workspace/licencias en portal.
+
+## 1. Verificar licencias y capacidad incluida
+
+**Qué y por qué:** Consulta SKU y planes del MCT; abre Security Copilot para comprobar capacidad incluida y acceso real al workspace.
+
+```powershell
+& .\Invoke-SC500MCT.ps1 -Demo 22 -Action Inspect -TenantId $tenant -ExpectedAccount $admin
+```
+
+**Ruta gráfica:** Security Copilot → Owner settings / Usage → Default Security Copilot Capacity, si está incluida. No crear capacidad de pago.
+
+**Resultado esperado:** Inventario de licencias mostrado; capacidad y workspace se confirman en el portal, no por Graph.
 
 ## 2. Preparar workspace y roles
 

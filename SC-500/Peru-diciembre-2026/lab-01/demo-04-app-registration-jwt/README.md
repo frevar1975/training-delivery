@@ -11,7 +11,7 @@ Clase 1 · 14 dic 2026 · duración estimada 25 min. Adaptación docente; pendie
 ## Requisitos
 Python 3, msal, cuenta de práctica. Device code solo si CA lo permite.
 
-**Costo y alcance:** Sin secretos ni recursos Azure. Solo tenant y suscripción de laboratorio. No elijas dos rutas de escritura para el mismo recurso.
+**Costo y alcance:** Sin secretos ni recursos Azure. Solo tenant MCT de laboratorio; no requiere suscripción Azure. No elijas dos rutas de escritura para el mismo recurso.
 
 ## Abrir desde PowerShell 7
 
@@ -23,23 +23,24 @@ Invoke-Item .\lab-01\demo-04-app-registration-jwt\index.html
 .\Start-SC500.cmd
 ```
 
-Completa el inicio de sesión antes de pegar los bloques:
+Completa el [Lab 00](../../lab-00/index.html) y usa la cuenta administrativa del beneficio MCT. No se requiere Azure CLI ni suscripción. Los permisos que solicita Graph son de lectura; si tu tenant pide consentimiento, revísalo y acéptalo solo si está autorizado.
+
 ```powershell
-$tenant = Read-Host 'Tenant ID (GUID)'
-$subscription = Read-Host 'Subscription ID (GUID)'
-az login --tenant $tenant
-# Espera hasta terminar el selector y recuperar el prompt.
-az account set --subscription $subscription
-& .\Test-DemoRequisitos.ps1 -TenantId $tenant -SubscriptionId $subscription
-$testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demos 01 y 14)'
+$tenant = Read-Host 'Tenant ID MCT (GUID)'
+$admin = Read-Host 'UPN de la cuenta MCT'
+$testUser = Read-Host 'UPN de usuario test distinto al admin (si corresponde)'
+& .\Test-MCTTenant.ps1 -TenantId $tenant -ExpectedAccount $admin
 ```
+
+**Perfil MCT:** Usa exactamente el nombre sc500-demo04-jwt para que Inspect encuentre el objeto. No autorices permisos amplios ni muestres tokens.
+
 
 ## 1. Listar aplicaciones de prueba
 
 **Qué y por qué:** Detectar duplicados sin registrar ni solicitar consentimiento.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 04 -Action Inspect -TenantId $tenant -SubscriptionId $subscription
+& .\Invoke-SC500MCT.ps1 -Demo 04 -Action Inspect -TenantId $tenant -ExpectedAccount $admin
 ```
 
 **Ruta gráfica:** Entra → App registrations → All applications.

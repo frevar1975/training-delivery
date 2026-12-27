@@ -51,3 +51,7 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{padding:10px 
 @media(max-width:850px){.cards,.config{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar{position:static}.step{scroll-margin-top:8px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){main{padding:12px 10px 35px}section,article{padding:13px}.theory-grid,.config,.cards{grid-template-columns:1fr}.architecture{flex-direction:column;align-items:stretch}.node{flex:initial;min-height:44px}.arrow{text-align:center;transform:rotate(90deg);line-height:1}.stephead{align-items:flex-start}.stephead label{font-size:16px}.pill{font-size:11px}th,td{padding:7px 5px;font-size:13px}}
 @media print{body{background:white;color:black}header{background:white;color:black}.toolbar,.copy,.config,.links button{display:none!important}.step[hidden]{display:block!important;break-inside:avoid}section,article{border-color:#999}}
+
+/* Perfiles SC-500: conservar dimensiones AB-650 y campos separados. */
+.profile-fields{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}.profile-fields[hidden]{display:none!important}.profile-message{grid-column:1/-1;margin:0}.profile-select{min-width:180px}.env-mct{background:#e5ddf9;color:#4e2881}.env-azure{background:#d9ebf9;color:#155284}.filters label:nth-child(3){flex:1 1 150px}.preparation-group{border-left:4px solid #8055bb}
+@media(max-width:850px){.profile-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.profile-fields{grid-template-columns:1fr}}

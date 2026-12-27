@@ -11,7 +11,7 @@ Clase 1 · 14 dic 2026 · duración estimada 35 min. Adaptación docente; pendie
 ## Requisitos
 Entra ID P1/P2, lector de políticas/registro o administrador CA; cuenta test sin roles administrativos ni de emergencia.
 
-**Costo y alcance:** Licencias Entra; sin recursos Azure. Solo tenant y suscripción de laboratorio. No elijas dos rutas de escritura para el mismo recurso.
+**Costo y alcance:** Licencias Entra; sin recursos Azure. Solo tenant MCT de laboratorio; no requiere suscripción Azure. No elijas dos rutas de escritura para el mismo recurso.
 
 ## Abrir desde PowerShell 7
 
@@ -23,23 +23,24 @@ Invoke-Item .\lab-01\demo-03-conditional-access\index.html
 .\Start-SC500.cmd
 ```
 
-Completa el inicio de sesión antes de pegar los bloques:
+Completa el [Lab 00](../../lab-00/index.html) y usa la cuenta administrativa del beneficio MCT. No se requiere Azure CLI ni suscripción. Los permisos que solicita Graph son de lectura; si tu tenant pide consentimiento, revísalo y acéptalo solo si está autorizado.
+
 ```powershell
-$tenant = Read-Host 'Tenant ID (GUID)'
-$subscription = Read-Host 'Subscription ID (GUID)'
-az login --tenant $tenant
-# Espera hasta terminar el selector y recuperar el prompt.
-az account set --subscription $subscription
-& .\Test-DemoRequisitos.ps1 -TenantId $tenant -SubscriptionId $subscription
-$testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demos 01 y 14)'
+$tenant = Read-Host 'Tenant ID MCT (GUID)'
+$admin = Read-Host 'UPN de la cuenta MCT'
+$testUser = Read-Host 'UPN de usuario test distinto al admin (si corresponde)'
+& .\Test-MCTTenant.ps1 -TenantId $tenant -ExpectedAccount $admin
 ```
+
+**Perfil MCT:** No aplicar políticas a All users ni al administrador; conservar Report-only y probar con usuario independiente.
+
 
 ## 1. Consultar políticas y estados
 
 **Qué y por qué:** Leer configuración actual antes de tocarla.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 03 -Action Inspect -TenantId $tenant -SubscriptionId $subscription
+& .\Invoke-SC500MCT.ps1 -Demo 03 -Action Inspect -TenantId $tenant -ExpectedAccount $admin
 ```
 
 **Ruta gráfica:** Entra → Protection → Conditional Access → Policies.
@@ -50,9 +51,9 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 
 **Qué y por qué:** Solo el usuario explícito de práctica; nunca All users. Deja Report-only.
 
-**Ruta gráfica:** Entra → Conditional Access → Policies → New policy; Users: usuario test; Target resources: Microsoft Azure Management; Grant: Require MFA; Report-only. Si ya existe, inspeccionar sin modificar política ajena.
+**Ruta gráfica:** Entra → Conditional Access → Policies → New policy; Users: usuario test; Target resources: Microsoft Azure Management si existe acceso test; alternativamente una aplicación M365 de práctica explícita; Grant: Require MFA; Report-only. Si ya existe, inspeccionar sin modificar política ajena.
 
-**Resultado esperado:** Nombre único SC500-PE-MFA, target Azure Management y Require MFA; verificar exclusiones antes de guardar.
+**Resultado esperado:** Nombre único SC500-PE-MFA, target explícito de prueba y Require MFA; verificar exclusiones antes de guardar.
 
 ## 3. Comparar What If y prueba real
 
@@ -67,7 +68,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Diferenciar resultado de CA y éxito de inicio de sesión.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 03 -Action Validate -TenantId $tenant -SubscriptionId $subscription
+& .\Invoke-SC500MCT.ps1 -Demo 03 -Action Validate -TenantId $tenant -ExpectedAccount $admin -TestUser $testUser
 ```
 
 **Ruta gráfica:** Entra → Monitoring & health → Sign-in logs → Conditional Access / Report-only.

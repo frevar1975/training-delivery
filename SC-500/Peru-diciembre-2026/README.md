@@ -1,6 +1,6 @@
 # SC-500 Perú · Centro de laboratorios
 
-22 demostraciones docentes sobre ocho clases; 13 demos existentes adaptados al formato AB-650 y nueve complementarios para cubrir los 16 ejercicios del índice oficial de Microsoft. Las adaptaciones no sustituyen un laboratorio preaprovisionado ni garantizan disponibilidad de licencias, SKU o funciones.
+22 demostraciones docentes sobre ocho clases y el [Lab 00 de preparación MCT](lab-00/index.html); 13 demos existentes adaptados al formato AB-650 y nueve complementarios para cubrir los 16 ejercicios del índice oficial de Microsoft. Las adaptaciones no sustituyen un laboratorio preaprovisionado ni garantizan disponibilidad de licencias, SKU o funciones.
 
 ## Abrir (Windows PowerShell 7)
 
@@ -11,11 +11,18 @@ cd .\SC-500\Peru-diciembre-2026
 .\Start-SC500.cmd
 ```
 
-Si no tienes Python, abre `Invoke-Item .\index.html`; la persistencia entre páginas puede variar para file://. Configura tenant ID (GUID), subscription ID, dominio, región y UPN de prueba una vez en el índice servido. No se guardan contraseñas ni tokens. Para obtener IDs, inicia sesión en una consola aparte: `az login`, espera el prompt, `az account show -o table`.
+Si no tienes Python, abre `Invoke-Item .\index.html`; la persistencia entre páginas puede variar para file://. Configura los perfiles por separado: Azure (Tenant ID, Subscription ID, dominio, región y UPN test) y MCT (Tenant ID, administrador UPN, dominio y UPN test; sin suscripción Azure). No se guardan contraseñas ni tokens. Para IDs de Azure, usa `az login` y luego `az account show -o table` en una consola aparte. Para MCT, copia el GUID en Entra Overview y usa el Lab 00, sin Azure CLI.
 
 Validación sintáctica sin Azure: `pwsh -NoProfile -File .\Test-LabScripts.ps1`. Si el puerto 8500 ya está en uso, cierra la ejecución anterior de Start-SC500.cmd antes de iniciar.
 
-**Seguridad:** los scripts verifican tenant y suscripción, detienen errores de CLI, no crean grupos hasta acciones de escritura confirmadas y solo limpian grupos con la etiqueta específica de la demo. Nunca uses producción. Los pasos manuales requieren anotación de los IDs exactos y restauración explícita. Los planes Defender, capacity de Security Copilot, APIM, Firewall y contenedores preaprovisionados no se activan/provisionan automáticamente. Los ejercicios exclusivamente de M365 pueden realizarse por portal sin suscripción Azure; los scripts comunes Azure CLI requieren un contexto Azure verificable. El demo 13 incluye una alternativa PnP separada. Ningún resultado en Azure ha sido certificado en esta entrega; valida cuota, licencia, permisos, API y propagación.
+**Seguridad:** los scripts verifican tenant y suscripción, detienen errores de CLI, no crean grupos hasta acciones de escritura confirmadas y solo limpian grupos con la etiqueta específica de la demo. Nunca uses producción. Los pasos manuales requieren anotación de los IDs exactos y restauración explícita. Los planes Defender, capacity de Security Copilot, APIM, Firewall y contenedores preaprovisionados no se activan/provisionan automáticamente. Los demos 03, 04, 13, 14, 20 y 22 usan el perfil MCT: Graph delegado de solo lectura, cuenta y tenant verificados, sin suscripción Azure. Los 16 restantes conservan el ejecutor Azure CLI y su contexto verificable. El demo 13 incluye una alternativa PnP separada. Ningún resultado en Azure ha sido certificado en esta entrega; valida cuota, licencia, permisos, API y propagación.
+
+## Lab 00 — Tenant MCT y perfiles
+- [Preparación MCT](lab-00/index.html) · [README](lab-00/README.md)
+- Validador: `Test-MCTTenant.ps1` (solo lectura; sin activar servicios ni asignar licencias). El selector de entorno y los botones de copia usan perfiles independientes.
+- Demo 03 CA; 04 App Registration; 13 Purview; 14 PIM; 20 Agent ID; 22 Security Copilot. El ejecutor `Invoke-SC500MCT.ps1` no utiliza Azure CLI.
+- Mantener el entorno Power Platform que ya existe. Agent 365 / Agent ID CA y Security Copilot requieren revisar licencia/acceso real; no contratar capacidad pagada.
+- Los scripts de PowerShell preparados requieren validación en tu tenant. No almacenar datos del tenant en Git ni contraseñas en la UI.
 
 ## Plan de clases
 

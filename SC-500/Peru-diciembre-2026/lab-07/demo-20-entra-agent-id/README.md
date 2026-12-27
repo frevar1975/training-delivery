@@ -11,7 +11,7 @@ Clase 7 · 11 ene 2027 · propuesta · duración estimada 45 min. Adaptación do
 ## Requisitos
 Agente preaprovisionado, licencias/feature disponibles para Agent ID y Copilot Studio, permisos explícitos. No crear políticas sobre todos los agentes.
 
-**Costo y alcance:** Licencias y capacidades M365/Entra dependientes del tenant. Solo tenant y suscripción de laboratorio. No elijas dos rutas de escritura para el mismo recurso.
+**Costo y alcance:** Licencias y capacidades M365/Entra dependientes del tenant. Solo tenant MCT de laboratorio; no requiere suscripción Azure. No elijas dos rutas de escritura para el mismo recurso.
 
 ## Abrir desde PowerShell 7
 
@@ -23,23 +23,24 @@ Invoke-Item .\lab-07\demo-20-entra-agent-id\index.html
 .\Start-SC500.cmd
 ```
 
-Completa el inicio de sesión antes de pegar los bloques:
+Completa el [Lab 00](../../lab-00/index.html) y usa la cuenta administrativa del beneficio MCT. No se requiere Azure CLI ni suscripción. Los permisos que solicita Graph son de lectura; si tu tenant pide consentimiento, revísalo y acéptalo solo si está autorizado.
+
 ```powershell
-$tenant = Read-Host 'Tenant ID (GUID)'
-$subscription = Read-Host 'Subscription ID (GUID)'
-az login --tenant $tenant
-# Espera hasta terminar el selector y recuperar el prompt.
-az account set --subscription $subscription
-& .\Test-DemoRequisitos.ps1 -TenantId $tenant -SubscriptionId $subscription
-$testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demos 01 y 14)'
+$tenant = Read-Host 'Tenant ID MCT (GUID)'
+$admin = Read-Host 'UPN de la cuenta MCT'
+$testUser = Read-Host 'UPN de usuario test distinto al admin (si corresponde)'
+& .\Test-MCTTenant.ps1 -TenantId $tenant -ExpectedAccount $admin
 ```
+
+**Perfil MCT:** Conditional Access para Agent ID requiere Agent 365 con licencias base elegibles o Microsoft 365 E7; E5 + Microsoft 365 Copilot no implica Agent 365. Sin licencia, realizar solo inspección.
+
 
 ## 1. Comprobar tenant e inventario de service principals
 
 **Qué y por qué:** Un principal genérico no prueba que sea Agent ID; identificar tipo en portal.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 20 -Action Inspect -TenantId $tenant -SubscriptionId $subscription
+& .\Invoke-SC500MCT.ps1 -Demo 20 -Action Inspect -TenantId $tenant -ExpectedAccount $admin
 ```
 
 **Ruta gráfica:** Entra → Agent ID / Enterprise applications (según experiencia disponible).
