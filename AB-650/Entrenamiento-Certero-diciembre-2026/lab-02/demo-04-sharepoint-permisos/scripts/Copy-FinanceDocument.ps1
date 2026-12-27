@@ -8,11 +8,37 @@ param(
     [string]$Admin
 )
 $ErrorActionPreference = 'Stop'
-$ctx = Get-MgContext
+if ($Admin -notmatch '^[^@]+@[^@]+$' -or $Admin.Split('@')[-1] -ne $Tenant) {
+    throw 'Administrator must belong to this lab domain.'
+}
+$moduleName = 'Microsoft.Graph.Authentication'
+if (-not (Get-Module -Name $moduleName)) {
+    $module = Get-Module -ListAvailable -Name $moduleName |
+        Sort-Object Version -Descending | Select-Object -First 1
+    if (-not $module) {
+        $validator = Join-Path $PSScriptRoot '..\..\..\Test-DemoRequisitos.ps1'
+        throw "Microsoft Graph Authentication module is missing. Run: & '$validator' -Demo '02.04'"
+    }
+    Import-Module -Name $module.Path -Global -ErrorAction Stop
+}
 $requiredScopes = @('User.Read','Group.ReadWrite.All','Sites.ReadWrite.All')
-if (!$ctx -or $ctx.Account -ne $Admin -or $Admin.Split('@')[-1] -ne $Tenant -or
-    @($requiredScopes | Where-Object { $_ -notin $ctx.Scopes }).Count -gt 0) {
-    throw 'Connect-MgGraph with the real lab administrator and scopes User.Read, Group.ReadWrite.All, Sites.ReadWrite.All first.'
+$ctx = Get-MgContext
+function Test-LabGraphContext($Context) {
+    return [bool]($Context -and $Context.AuthType -eq 'Delegated' -and $Context.Account -eq $Admin -and
+        @($requiredScopes | Where-Object { $_ -notin $Context.Scopes }).Count -eq 0)
+}
+if (-not (Test-LabGraphContext $ctx)) {
+    Write-Host "Connecting to Graph tenant $Tenant. Select the authorized account: $Admin" -ForegroundColor Cyan
+    if ($ctx) { Disconnect-MgGraph -ErrorAction Stop | Out-Null }
+    $graphConnection = @{ TenantId = $Tenant; Scopes = $requiredScopes; ContextScope = 'Process'; NoWelcome = $true; ErrorAction = 'Stop' }
+    if ((Get-Command Connect-MgGraph -ErrorAction Stop).Parameters.ContainsKey('LoginHint')) {
+        $graphConnection.LoginHint = $Admin
+    }
+    Connect-MgGraph @graphConnection | Out-Null
+    $ctx = Get-MgContext
+}
+if (-not (Test-LabGraphContext $ctx)) {
+    throw 'Graph context or consent does not match the configured administrator and required delegated scopes. No lab change was made.'
 }
 $prefix = $Tenant.Split('.')[0]
 $reviewName = 'AB650-Finance-Review'
@@ -120,7 +146,8 @@ function Get-FinanceTeamSite {
 $name = 'Contoso_Finance_Policy.docx'
 $sourcePath = "A365Lab/documents/finance/$name"
 $srcSite = Invoke-MgGraphRequest -Method GET -Uri "$base/sites/root" -ErrorAction Stop
-if ($srcSite.webUrl.TrimEnd('/') -ne "https://$prefix.sharepoint.com") { throw 'Unexpected source tenant.' }
+if (!$srcSite.id -or (([string]$srcSite.webUrl).TrimEnd('/') -ne "https://$prefix.sharepoint.com")) { throw 'Unexpected source tenant. No lab change was made.' }
+Write-Host "[OK] Graph account and SharePoint tenant verified: $Admin" -ForegroundColor Green
 $srcDrive = Invoke-MgGraphRequest -Method GET -Uri "$base/sites/root/drive" -ErrorAction Stop
 $src = Invoke-MgGraphRequest -Method GET -Uri "$base/drives/$($srcDrive.id)/root:/$sourcePath" -ErrorAction Stop
 if (!$src.id -or $src.name -ne $name -or $null -eq $src.file -or $src.size -le 0) { throw 'Invalid sample source.' }

@@ -7,8 +7,9 @@ param(
     [Parameter(Mandatory=$true)]
     [string]$Admin,
     [Parameter(Mandatory=$true)]
-    [ValidateSet('Inspect','Prepare','Begin','Remediate','Status')]
-    [string]$Action
+    [ValidateSet('Connect','Inspect','Prepare','Begin','Remediate','Status')]
+    [string]$Action,
+    [switch]$Reconnect
 )
 $ErrorActionPreference = 'Stop'
 $prefix = $Tenant.Split('.')[0]
@@ -23,6 +24,59 @@ $members = @{
 if ($Admin -notmatch '^[^@]+@[^@]+$' -or $Admin.Split('@')[-1] -ne $Tenant) {
     throw 'Administrator must belong to this lab domain.'
 }
+# Windows PowerShell 5.1: validate the real tenant in every invocation, including
+# a fresh console. Import an already loaded module instead of mixing versions.
+function Initialize-LabSharePointConnection {
+    $moduleName = 'Microsoft.Online.SharePoint.PowerShell'
+    if (-not (Get-Module -Name $moduleName)) {
+        $module = Get-Module -ListAvailable -Name $moduleName |
+            Sort-Object Version -Descending | Select-Object -First 1
+        if (-not $module) {
+            $validator = Join-Path $PSScriptRoot '..\..\..\Test-DemoRequisitos.ps1'
+            throw "SharePoint Online module is missing. Run: & '$validator' -Demo '02.04'"
+        }
+        Import-Module -Name $module.Path -Global -ErrorAction Stop
+    }
+
+    $adminUrl = "https://$prefix-admin.sharepoint.com"
+    $rootUrl = "https://$prefix.sharepoint.com"
+    # Get-SPOSite against the exact root is a read-only tenant check. A list
+    # from an unknown existing session is not sufficient to identify the tenant.
+    $connected = $false
+    if (-not $Reconnect) {
+        try {
+            $root = Get-SPOSite -Identity $rootUrl -ErrorAction Stop
+            $connected = $root -and (([string]$root.Url).TrimEnd('/') -eq $rootUrl)
+        } catch {
+            Write-Host '[INFO] No verified connection for the requested tenant. Interactive sign-in is required.' -ForegroundColor Yellow
+        }
+    }
+    if (-not $connected) {
+        Write-Host "Connecting to $adminUrl. Select the authorized account: $Admin" -ForegroundColor Cyan
+        $connection = @{ Url = $adminUrl; ErrorAction = 'Stop' }
+        if ((Get-Command Connect-SPOService -ErrorAction Stop).Parameters.ContainsKey('UseSystemBrowser')) {
+            $connection.UseSystemBrowser = $true
+        } else {
+            Write-Host '[INFO] This module version uses the interactive login without UseSystemBrowser.'
+        }
+        try {
+            Connect-SPOService @connection | Out-Null
+            $root = Get-SPOSite -Identity $rootUrl -ErrorAction Stop
+        } catch {
+            throw "SharePoint connection failed for $adminUrl. Sign in as $Admin with SharePoint administrator permission. No lab change was made. $($_.Exception.Message)"
+        }
+        if (!$root -or (([string]$root.Url).TrimEnd('/') -ne $rootUrl)) {
+            throw "SharePoint tenant could not be verified: $rootUrl. No lab change was made."
+        }
+    }
+    # Connect-SPOService has no supported account parameter for interactive
+    # sign-in. The root URL confirms the tenant, not the connected user's UPN.
+    Write-Host "[OK] SharePoint tenant verified: $rootUrl" -ForegroundColor Green
+    Write-Host "Configured administrator: $Admin. Use -Reconnect to select the correct account if needed."
+}
+Initialize-LabSharePointConnection
+if ($Action -eq 'Connect') { return }
+
 function Normalize-Login([string]$Login) {
     return ($Login -split '\|')[-1].Trim().ToLowerInvariant()
 }

@@ -104,23 +104,14 @@ if ($adminAlias -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$') { throw 'Introduc
 $admin = "$adminAlias@$tenant"
 $spoAdminUrl = "https://$($prefix)-admin.sharepoint.com"
 
-$spoModule = Get-Module -ListAvailable -Name Microsoft.Online.SharePoint.PowerShell | Sort-Object Version -Descending | Select-Object -First 1
-if (-not $spoModule) { throw 'Ejecuta el validador de requisitos primero.' }
-Import-Module -Name $spoModule.Path -ErrorAction Stop
-$spoConnection = @{ Url = $spoAdminUrl; ErrorAction = 'Stop' }
-if ((Get-Command Connect-SPOService -ErrorAction Stop).Parameters.ContainsKey('UseSystemBrowser')) {
-    $spoConnection.UseSystemBrowser = $true
-} else {
-    Write-Warning 'Esta version no admite UseSystemBrowser. Se usara el inicio de sesion interactivo.'
-}
-Connect-SPOService @spoConnection
+.\scripts\Invoke-SharePointPermissionsDemo.ps1 -Tenant $tenant -Admin $admin -Action Connect -Reconnect
 
 .\scripts\Invoke-SharePointPermissionsDemo.ps1 -Tenant $tenant -Admin $admin -Action Inspect
 .\scripts\Invoke-SharePointPermissionsDemo.ps1 -Tenant $tenant -Admin $admin -Action Prepare
 .\scripts\Invoke-SharePointPermissionsDemo.ps1 -Tenant $tenant -Admin $admin -Action Status
 ~~~
 
-Inspect muestra URL, plantilla y propietario sin modificar nada. Prepare verifica el UPN real y los grupos existentes antes de pedir confirmación; no cambia un propietario existente. Prepare solicita confirmación y crea o identifica solamente AB650-Finance-Review. Crea los dos grupos de SharePoint, verifica propiedad y membresías y deja Finance con Read e Internal sin Read. Para un sitio nuevo el grupo Internal se crea inicialmente con Read porque New-SPOSiteGroup requiere un nivel; se retira antes de incorporar sus miembros. Si hay grupos, propietarios, niveles o miembros inesperados, revisa manualmente; no cambies sitios ajenos al laboratorio.
+Cada acción del script importa el módulo si está instalado, comprueba la conexión mediante una lectura de la raíz exacta del tenant y, si falta, abre el inicio de sesión interactivo. Usa `UseSystemBrowser` solo si la versión del módulo lo admite. Selecciona la cuenta administradora indicada; la comprobación de la raíz verifica el tenant, no el UPN de la sesión SPO. Usa `-Reconnect` para seleccionar otra cuenta o forzar el inicio de sesión. No se modifica ningún recurso si no se verifica la conexión. `Connect` solo conecta; `Inspect` muestra URL, plantilla y propietario sin modificar nada. Prepare verifica el UPN real y los grupos existentes antes de pedir confirmación; no cambia un propietario existente. Prepare solicita confirmación y crea o identifica solamente AB650-Finance-Review. Crea los dos grupos de SharePoint, verifica propiedad y membresías y deja Finance con Read e Internal sin Read. Para un sitio nuevo el grupo Internal se crea inicialmente con Read porque New-SPOSiteGroup requiere un nivel; se retira antes de incorporar sus miembros. Si hay grupos, propietarios, niveles o miembros inesperados, revisa manualmente; no cambies sitios ajenos al laboratorio.
 
 ## Ventana B: crear el sitio de equipo privado y copiar el documento a ambos sitios con Graph
 
@@ -135,7 +126,7 @@ Connect-MgGraph -TenantId $tenant -Scopes 'User.Read','Group.ReadWrite.All','Sit
 .\scripts\Copy-FinanceDocument.ps1 -Tenant $tenant -Admin $admin
 ~~~
 
-El documento ficticio debe existir previamente en el sitio raíz, biblioteca predeterminada, ruta A365Lab/documents/finance/Contoso_Finance_Policy.docx. El script verifica la identidad de Graph, prepara el grupo privado LAB2-Finance y espera su sitio asociado, verifica AB650-Finance-Review, y copia el documento a las dos bibliotecas predeterminadas sin sobrescribir. Si el grupo existe, comprueba privacidad, propietario y membresías; nunca cambia un grupo existente inesperado. La creación y las cargas solicitan confirmación. El script comprueba nombre, ID, descarga y SHA-256 del XML principal de Word. No confundir igualdad de XML principal con igualdad binaria completa. Los archivos temporales de la ejecución se eliminan al terminar.
+El documento ficticio debe existir previamente en el sitio raíz, biblioteca predeterminada, ruta A365Lab/documents/finance/Contoso_Finance_Policy.docx. El script conecta a Graph si falta una sesión delegada con la cuenta y los ámbitos requeridos; comprueba /me y la raíz del tenant antes de cualquier cambio. Prepara el grupo privado LAB2-Finance y espera su sitio asociado, verifica AB650-Finance-Review, y copia el documento a las dos bibliotecas predeterminadas sin sobrescribir. Si el grupo existe, comprueba privacidad, propietario y membresías; nunca cambia un grupo existente inesperado. La creación y las cargas solicitan confirmación. El script comprueba nombre, ID, descarga y SHA-256 del XML principal de Word. No confundir igualdad de XML principal con igualdad binaria completa. Los archivos temporales de la ejecución se eliminan al terminar.
 
 El resultado esperado son dos filas (LAB2-Finance y AB650-Finance-Review), ambas con XMLPrincipalIdentico=True. Si la aprovisionación todavía no termina, repite la misma operación sin crear grupos duplicados. En el centro de administración, Active sites debe mostrar ambos sitios. [Laboratorio oficial](https://microsoftlearning.github.io/AB-650T00_administer_microsoft_365_and_ai_services/Instructions/Labs/LP1/02-enable-collaboration-govern-content.html).
 
