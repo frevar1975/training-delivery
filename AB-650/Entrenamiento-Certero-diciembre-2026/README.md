@@ -2,7 +2,9 @@
 
 ## Validar una demo antes de empezar
 
-Desde la página de la demo, selecciona **Descargar Test-DemoRequisitos.ps1** si lo necesitas por separado, o usa **Copiar preparación** para descargarlo junto a los archivos del curso y el comando que muestra esa página. El archivo es autónomo y comprueba las dependencias locales de esa demo, incluida la importación de módulos y la disponibilidad de comandos.
+Desde la página de la demo, selecciona **Descargar Test-DemoRequisitos.ps1** si lo necesitas por separado, o usa **Copiar preparación** para descargarlo junto a los archivos del curso y el comando que muestra esa página. El archivo es autónomo y comprueba las dependencias locales de esa demo, incluida la importación de módulos y la disponibilidad de comandos. Los enlaces de descarga de PowerShell guardan directamente el archivo .ps1 en la carpeta de descargas configurada en el navegador (también desde el visor local y sin conexión); no abren el código dentro de la demo. Para ubicar todos los recursos en la carpeta del curso, utiliza **Copiar preparación**.
+
+**Mantenimiento del repositorio:** si editas un script .ps1 enlazado desde un HTML, ejecuta `.\scripts\Build-WebDownloads.ps1` desde la raíz y publica también `lab-download.js`. Puedes validar la correspondencia con `.\scripts\Build-WebDownloads.ps1 -Check`.
 
 Desde la raíz AB-650 de esta edición, también puedes ejecutar el archivo directamente en Windows PowerShell 5.1 de 64 bits:
 
@@ -237,6 +239,7 @@ $ab650Files = @(
     'lab-interface.css',
     'lab-interface.js',
     'requirements.psd1',
+    'scripts/Build-WebDownloads.ps1',
     'scripts/Install-Requisitos.ps1',
     'scripts/Test-Requisitos.ps1'
 )
