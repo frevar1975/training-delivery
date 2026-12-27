@@ -83,7 +83,7 @@ $titles = @{
 }
 function Show-DemoMenu {
     Write-Host ''
-    Write-Host 'AB-650 | Validacion de requisitos locales v2.3.0' -ForegroundColor Cyan
+    Write-Host 'AB-650 | Validacion de requisitos locales v2.3.1' -ForegroundColor Cyan
     foreach ($key in ($demos.Keys | Sort-Object)) {
         Write-Host ('  {0}  {1}' -f $key, $titles[$key])
     }
@@ -364,31 +364,132 @@ function Install-RequiredModule {
                     [pscustomobject]@{ Ok = $true; Detail = 'Ya disponible por otra instalacion; se omite descarga.' }
                     return
                 }
-                Import-Module PowerShellGet -ErrorAction Stop
-                $gallery = Get-PSRepository -Name PSGallery -ErrorAction Stop
-                $source = [uri]$gallery.SourceLocation
-                if ($source.Scheme -ne 'https' -or $source.Host -notin @('www.powershellgallery.com','powershellgallery.com')) {
-                    throw "La fuente PSGallery no coincide con la galeria oficial: $($gallery.SourceLocation)"
+                # No cargar PowerShellGet beta/preview por nombre: sus proxies
+                # pueden fallar con GetSteppablePipeline si PSResourceGet no esta accesible.
+                function Assert-OfficialGallery {
+                    param([string]$Uri)
+                    $source = [uri]$Uri
+                    if (-not $source.IsAbsoluteUri -or $source.Scheme -ne 'https' -or
+                        $source.Host -notin @('www.powershellgallery.com','powershellgallery.com')) {
+                        throw "La fuente PSGallery no coincide con la galeria oficial: $Uri"
+                    }
                 }
-                $provider = @(Get-PackageProvider -Name NuGet -ListAvailable -ErrorAction SilentlyContinue |
-                    Where-Object { $_.Version -ge [version]'2.8.5.201' })
-                if (-not $provider.Count) {
-                    $null = Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Scope CurrentUser -Force -ErrorAction Stop
+                try {
+                    $pm = Get-Module -ListAvailable -Name PackageManagement | Where-Object {
+                        $_.Version -ge [version]'1.4.4' -and $_.Version -lt [version]'2.0' -and
+                        -not $_.PrivateData.PSData.Prerelease
+                    } | Sort-Object Version -Descending | Select-Object -First 1
+                    $psget = Get-Module -ListAvailable -Name PowerShellGet | Where-Object {
+                        $_.Version -ge [version]'2.2.5' -and $_.Version -lt [version]'2.9.0' -and
+                        -not $_.PrivateData.PSData.Prerelease
+                    } | Sort-Object Version -Descending | Select-Object -First 1
+                    if (-not $pm -or -not $psget) { throw 'No se encontro PowerShellGet 2.2.x estable y PackageManagement 1.4.x.' }
+                    Import-Module -Name ($pm.Path) -ErrorAction Stop
+                    Import-Module -Name ($psget.Path) -ErrorAction Stop
+                    Write-Warning "[INSTALADOR] PowerShellGet $($psget.Version) / PackageManagement $($pm.Version)"
+                    $gallery = PowerShellGet\Get-PSRepository -Name PSGallery -ErrorAction Stop
+                    Assert-OfficialGallery -Uri $gallery.SourceLocation
+                    $provider = @(PackageManagement\Get-PackageProvider -Name NuGet -ListAvailable -ErrorAction SilentlyContinue |
+                        Where-Object { $_.Version -ge [version]'2.8.5.201' })
+                    if (-not $provider.Count) {
+                        $null = PackageManagement\Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Scope CurrentUser -Force -ErrorAction Stop
+                    }
+                    if ($exact) {
+                        $targetVersion = $minimum
+                    } else {
+                        $latest = PowerShellGet\Find-Module -Name $name -Repository PSGallery -MinimumVersion $minimum -ErrorAction Stop | Sort-Object Version -Descending | Select-Object -First 1
+                        $targetVersion = $latest.Version.ToString()
+                        if ([version]$targetVersion -lt [version]$minimum) { throw 'No hay version estable que cumpla el minimo.' }
+                    }
+                    $argsToInstall = @{
+                        Name = $name; Scope = 'CurrentUser'; Repository = 'PSGallery'
+                        RequiredVersion = $targetVersion; Force = $true; AllowClobber = $true; ErrorAction = 'Stop'
+                    }
+                    PowerShellGet\Install-Module @argsToInstall
+                    [pscustomobject]@{ Ok = $true; Detail = "PowerShellGet: instalacion de $targetVersion finalizada. Pendiente de revalidacion." }
+                    return
+                } catch {
+                    Write-Warning "[ALTERNATIVA] PowerShellGet estable: $($_.Exception.Message)"
                 }
-                $argsToInstall = @{
-                    Name = $name; Scope = 'CurrentUser'; Repository = 'PSGallery'
-                    Force = $true; AllowClobber = $true; ErrorAction = 'Stop'
-                }
-                if ($exact) {
-                    $targetVersion = $minimum
-                } else {
-                    $latest = Find-Module -Name $name -Repository PSGallery -MinimumVersion $minimum -ErrorAction Stop
-                    $targetVersion = $latest.Version.ToString()
+
+                # Alternativa 1: PSResourceGet nativo en Windows PowerShell 5.1, si existe.
+                try {
+                    $resource = Get-Module -ListAvailable -Name Microsoft.PowerShell.PSResourceGet | Where-Object {
+                        -not $_.PrivateData.PSData.Prerelease -and $_.Version -ge [version]'1.0.0'
+                    } | Sort-Object Version -Descending | Select-Object -First 1
+                    if (-not $resource) { throw 'PSResourceGet no esta instalado para Windows PowerShell.' }
+                    Import-Module -Name ($resource.Path) -ErrorAction Stop
+                    $repo = Microsoft.PowerShell.PSResourceGet\Get-PSResourceRepository -Name PSGallery -ErrorAction Stop
+                    Assert-OfficialGallery -Uri $repo.Uri
+                    if ($exact) { $targetVersion = $minimum } else {
+                        $latest = Microsoft.PowerShell.PSResourceGet\Find-PSResource -Name $name -Repository PSGallery -ErrorAction Stop | Select-Object -First 1
+                        $targetVersion = $latest.Version.ToString()
+                    }
                     if ([version]$targetVersion -lt [version]$minimum) { throw 'No hay version estable que cumpla el minimo.' }
+                    $resourceArgs = @{
+                        Name = $name; Version = $targetVersion; Scope = 'CurrentUser'
+                        Repository = 'PSGallery'; TrustRepository = $true; ErrorAction = 'Stop'
+                    }
+                    if ($repair) { $resourceArgs.Reinstall = $true }
+                    Microsoft.PowerShell.PSResourceGet\Install-PSResource @resourceArgs
+                    [pscustomobject]@{ Ok = $true; Detail = "PSResourceGet Desktop: instalacion de $targetVersion finalizada. Pendiente de revalidacion." }
+                    return
+                } catch {
+                    Write-Warning "[ALTERNATIVA] PSResourceGet Desktop: $($_.Exception.Message)"
                 }
-                $argsToInstall.RequiredVersion = $targetVersion
-                Install-Module @argsToInstall
-                [pscustomobject]@{ Ok = $true; Detail = "Instalacion de $targetVersion finalizada. Pendiente de revalidacion." }
+
+                # Alternativa 2: usar PSResourceGet incluido en PowerShell 7.4+ como
+                # descargador, pero guardar dentro de WindowsPowerShell, no en PowerShell 7.
+                $pwsh = Get-Command pwsh.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+                if (-not $pwsh) { throw 'PowerShellGet no funciona y no hay PSResourceGet ni pwsh.exe disponibles.' }
+                $documents = [Environment]::GetFolderPath('MyDocuments')
+                if ([string]::IsNullOrWhiteSpace($documents)) { throw 'No se pudo identificar la carpeta Documents de CurrentUser.' }
+                $destination = Join-Path $documents 'WindowsPowerShell\Modules'
+                [IO.Directory]::CreateDirectory($destination) | Out-Null
+                # Las variables existen solo en este proceso aislado y su hijo.
+                $env:AB650_RESOURCE_NAME = $name
+                $env:AB650_RESOURCE_MIN = $minimum
+                $env:AB650_RESOURCE_EXACT = if ($exact) { '1' } else { '0' }
+                $env:AB650_RESOURCE_DEST = $destination
+                $downloadScript = {
+                    $ErrorActionPreference = 'Stop'
+                    try {
+                        if ($PSVersionTable.PSVersion -lt [version]'7.4') { throw 'Se requiere PowerShell 7.4 o posterior para esta alternativa.' }
+                        $builtIn = Join-Path $PSHOME 'Modules\Microsoft.PowerShell.PSResourceGet\Microsoft.PowerShell.PSResourceGet.psd1'
+                        if (-not (Test-Path -LiteralPath $builtIn -PathType Leaf)) { throw 'No se encontro el PSResourceGet incluido en PowerShell 7.' }
+                        Import-Module -Name $builtIn -ErrorAction Stop
+                        $repo = Microsoft.PowerShell.PSResourceGet\Get-PSResourceRepository -Name PSGallery -ErrorAction Stop
+                        $uri = [uri]$repo.Uri
+                        if (-not $uri.IsAbsoluteUri -or $uri.Scheme -ne 'https' -or
+                            $uri.Host -notin @('www.powershellgallery.com','powershellgallery.com')) { throw 'PSGallery no apunta a la galeria oficial.' }
+                        $name = $env:AB650_RESOURCE_NAME
+                        $minimum = $env:AB650_RESOURCE_MIN
+                        if ($env:AB650_RESOURCE_EXACT -eq '1') { $version = $minimum } else {
+                            $latest = Microsoft.PowerShell.PSResourceGet\Find-PSResource -Name $name -Repository PSGallery -ErrorAction Stop | Select-Object -First 1
+                            $version = $latest.Version.ToString()
+                        }
+                        if ([version]$version -lt [version]$minimum) { throw 'No hay version estable que cumpla el minimo.' }
+                        Microsoft.PowerShell.PSResourceGet\Save-PSResource -Name $name -Version $version -Repository PSGallery -Path $env:AB650_RESOURCE_DEST -TrustRepository -IncludeXml -ErrorAction Stop
+                        Write-Output "PSResourceGet guardo $name $version en $env:AB650_RESOURCE_DEST."
+                        exit 0
+                    } catch {
+                        Write-Output $_.Exception.Message
+                        exit 1
+                    }
+                }
+                $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($downloadScript.ToString()))
+                Write-Warning "[INSTALADOR] Usando PowerShell 7 + PSResourceGet como descargador para $destination"
+                $oldPreference = $ErrorActionPreference
+                try {
+                    $ErrorActionPreference = 'Continue'
+                    $nativeOutput = @(& $pwsh.Source -NoLogo -NoProfile -NonInteractive -EncodedCommand $encoded 2>&1)
+                    $nativeExit = $LASTEXITCODE
+                } finally {
+                    $ErrorActionPreference = $oldPreference
+                }
+                $detail = ($nativeOutput | ForEach-Object { $_.ToString() }) -join ' | '
+                if ($nativeExit -ne 0) { throw "PSResourceGet (PowerShell 7): $detail" }
+                [pscustomobject]@{ Ok = $true; Detail = "$detail Pendiente de revalidacion en Windows PowerShell 5.1." }
             } catch {
                 [pscustomobject]@{ Ok = $false; Detail = $_.Exception.Message }
             }
@@ -402,8 +503,8 @@ function Install-RequiredModule {
     } catch {
         Write-Host "[ERROR DE INSTALACION] $($Name): $($_.Exception.Message)" -ForegroundColor Red
         Write-Host '  Revisa Internet, PSGallery, PowerShellGet, PackageManagement y permisos locales.'
-        Write-Host '  Diagnostico: Get-Module -ListAvailable PowerShellGet,PackageManagement | Select Name,Version,Path'
-        Write-Host '  Guia de reparacion: https://learn.microsoft.com/powershell/gallery/powershellget/install-powershellget'
+        Write-Host '  Diagnostico: Get-Module -ListAvailable PowerShellGet,PackageManagement,Microsoft.PowerShell.PSResourceGet | Select Name,Version,Path'
+        Write-Host '  Guia de reparacion: https://learn.microsoft.com/powershell/gallery/powershellget/update-powershell-51'
     } finally {
         if ($job) { Remove-Job $job -Force -ErrorAction SilentlyContinue }
     }
@@ -427,7 +528,7 @@ function Confirm-ModuleInstallation {
 }
 
 Write-Host ''
-Write-Host "AB-650 v2.3.0 | Validando: $Demo" -ForegroundColor Cyan
+Write-Host "AB-650 v2.3.1 | Validando: $Demo" -ForegroundColor Cyan
 $allResults = @()
 foreach ($service in $services) {
     $results = @(Get-ServiceResults -Service $service -Checks $checks)
