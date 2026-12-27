@@ -21,7 +21,8 @@ function Assert-Context {
     if ($account.tenantId -ne $TenantId -or $account.id -ne $SubscriptionId) {
         throw "Contexto incorrecto. Ejecuta por separado: az login --tenant $TenantId; luego az account set --subscription $SubscriptionId. No pegues otros comandos durante el login."
     }
-    Write-Info "Tenant: $($account.tenantId) | Suscripción: $($account.id) | Cuenta: $($account.user.name)"
+    if ($ExpectedAccount -and $account.user.name -ne $ExpectedAccount) { throw "Cuenta Azure incorrecta. Selecciona la cuenta autorizada del perfil Azure y verifica az account show; no uses la del MCT." }
+    Write-Info "Perfil Azure actual | Tenant: $($account.tenantId) | Suscripción: $($account.id) | Cuenta: $($account.user.name)"
 }
 function Confirm-LabChange {
     if (-not $Apply) { throw 'Acción de escritura. Revisa alcance/costo; vuelve a ejecutar con -Apply.' }

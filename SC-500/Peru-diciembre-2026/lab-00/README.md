@@ -2,6 +2,10 @@
 
 20–30 minutos de preparación independiente. No inicia sesión en Azure CLI ni necesita Subscription ID. No asigna licencias, crea usuarios ni otros entornos de Power Platform, ni compra capacidad.
 
+**Perfil obligatorio: MCT NUEVO (Copilot for MCTs).** Usa exclusivamente el directorio del beneficio, su administrador y sus usuarios de prueba; Microsoft Graph delegado + portales M365, sin suscripción Azure. Verifica Tenant ID y cuenta en Entra antes de cada paso manual. No uses el tenant anterior de AB-650.
+
+[Matriz de entornos](../ENTORNOS.md). Valida ambos usuarios existentes; no crees nuevos ni reasignes licencias para forzar resultados.
+
 ## Abrir
 ```powershell
 cd C:\clases\training-delivery\SC-500\Peru-diciembre-2026
@@ -25,8 +29,8 @@ $adminMct = Read-Host 'UPN cuenta administrativa MCT'
 
 Para verificar licencias de un usuario test existente (no administrador, no emergencia), usa:
 ```powershell
-$testMct = Read-Host 'UPN usuario de prueba MCT'
-& .\Test-MCTTenant.ps1 -TenantId $tenantMct -ExpectedAccount $adminMct -TestUser $testMct -AllServicePlans
+$testUserMct = Read-Host 'UPN usuario de prueba MCT'
+& .\Test-MCTTenant.ps1 -TenantId $tenantMct -ExpectedAccount $adminMct -TestUser $testUserMct -AllServicePlans
 ```
 El script comprueba TenantId, cuenta, tipo de autenticación y contexto Process, solicita LicenseAssignment.Read.All y muestra SKU, licencias habilitadas/asignadas y planes. Si falla la autenticación interactiva WAM, puedes usar -UseDeviceCode solo si CA y política del tenant lo permiten; de lo contrario usa el portal. No deshabilitar CA ni aceptar permisos de escritura. El consentimiento inicial a un ámbito de lectura se debe revisar antes de aceptarlo.
 
@@ -61,4 +65,4 @@ El script comprueba TenantId, cuenta, tipo de autenticación y contexto Process,
 - [Graph subscribedSkus](https://learn.microsoft.com/en-us/graph/api/subscribedsku-list)
 - [Graph PowerShell Authentication](https://learn.microsoft.com/en-us/powershell/microsoftgraph/authentication-commands)
 
-Consulta de lectura preparada y pendiente de prueba real en tu tenant MCT.
+Registra localmente evidencia del tenant, licencias, roles directos, roles heredados y acceso real al portal. Una inspección correcta no certifica toda la función.

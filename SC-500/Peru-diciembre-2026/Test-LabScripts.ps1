@@ -13,7 +13,11 @@ foreach($file in $paths){
 }
 if($failures){$failures|Write-Host;throw 'Hay errores de sintaxis.'}
 $catalog=Get-Content (Join-Path $root 'scripts/catalog.json') -Raw|ConvertFrom-Json
+if (@($catalog | Where-Object environment -eq 'azure').Count -ne 16 -or @($catalog | Where-Object environment -eq 'mct').Count -ne 6 -or $catalog.Count -ne 22) { throw 'Matriz Azure/MCT no coincide (16 Azure, 6 MCT).' }
 foreach($lab in $catalog){
+    $html = Get-Content -LiteralPath (Join-Path $root "$($lab.path)/index.html") -Raw
+    if ($html -notmatch ('data-environment="' + $lab.environment + '"')) { throw "Perfil inconsistente en Demo $($lab.id)" }
+    if ($html -notmatch 'data-active-context') { throw "Falta contexto visible en Demo $($lab.id)" }
     $path=Join-Path $root $lab.script
     if(-not(Test-Path -LiteralPath $path)){throw "Sin script: $path"}
 }

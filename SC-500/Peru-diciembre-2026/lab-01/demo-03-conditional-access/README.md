@@ -2,6 +2,12 @@
 
 Clase 1 · 14 dic 2026 · duración estimada 35 min. Adaptación docente; pendiente de prueba integral en tenant real.
 
+**Perfil obligatorio: MCT NUEVO (Copilot for MCTs).** Usa exclusivamente el directorio del beneficio, su administrador y sus usuarios de prueba; Microsoft Graph delegado + portales M365, sin suscripción Azure. Verifica Tenant ID y cuenta en Entra antes de cada paso manual. No uses el tenant anterior de AB-650.
+
+**Aplicación a este demo:** Crear SC500-PE-MFA en modo Report-only, incluir solo usuario principal de prueba MCT, excluir administrador y cuentas de emergencia; usuario de comparación fuera del alcance. Target: Office 365. No cambiar la política existente.
+
+[Matriz de entornos y configuración](../../ENTORNOS.md).
+
 ## Problema → solución
 - **Problema:** Exigir MFA sin bloquear a toda la empresa por error.
 - **Solución:** Evaluar una política Report-only limitada a un usuario.
@@ -26,10 +32,10 @@ Invoke-Item .\lab-01\demo-03-conditional-access\index.html
 Completa el [Lab 00](../../lab-00/index.html) y usa la cuenta administrativa del beneficio MCT. No se requiere Azure CLI ni suscripción. Los permisos que solicita Graph son de lectura; si tu tenant pide consentimiento, revísalo y acéptalo solo si está autorizado.
 
 ```powershell
-$tenant = Read-Host 'Tenant ID MCT (GUID)'
-$admin = Read-Host 'UPN de la cuenta MCT'
-$testUser = Read-Host 'UPN de usuario test distinto al admin (si corresponde)'
-& .\Test-MCTTenant.ps1 -TenantId $tenant -ExpectedAccount $admin
+$tenantMct = Read-Host 'Tenant ID MCT (GUID)'
+$adminMct = Read-Host 'UPN de la cuenta MCT'
+$testUserMct = Read-Host 'UPN de usuario de prueba MCT distinto al admin (si corresponde)'
+& .\Test-MCTTenant.ps1 -TenantId $tenantMct -ExpectedAccount $adminMct
 ```
 
 **Perfil MCT:** No aplicar políticas a All users ni al administrador; conservar Report-only y probar con usuario independiente.
@@ -40,7 +46,7 @@ $testUser = Read-Host 'UPN de usuario test distinto al admin (si corresponde)'
 **Qué y por qué:** Leer configuración actual antes de tocarla.
 
 ```powershell
-& .\Invoke-SC500MCT.ps1 -Demo 03 -Action Inspect -TenantId $tenant -ExpectedAccount $admin
+& .\Invoke-SC500MCT.ps1 -Demo 03 -Action Inspect -TenantId $tenantMct -ExpectedAccount $adminMct
 ```
 
 **Ruta gráfica:** Entra → Protection → Conditional Access → Policies.
@@ -51,7 +57,7 @@ $testUser = Read-Host 'UPN de usuario test distinto al admin (si corresponde)'
 
 **Qué y por qué:** Solo el usuario explícito de práctica; nunca All users. Deja Report-only.
 
-**Ruta gráfica:** Entra → Conditional Access → Policies → New policy; Users: usuario test; Target resources: Microsoft Azure Management si existe acceso test; alternativamente una aplicación M365 de práctica explícita; Grant: Require MFA; Report-only. Si ya existe, inspeccionar sin modificar política ajena.
+**Ruta gráfica:** Entra → Conditional Access → Policies → New policy; Users: incluir solo usuario principal MCT; excluir administrador y cuentas de emergencia; Target resources: Office 365; Grant: Require MFA; Report-only. El usuario de comparación queda fuera del alcance. Si ya existe, inspeccionar sin modificar política ajena.
 
 **Resultado esperado:** Nombre único SC500-PE-MFA, target explícito de prueba y Require MFA; verificar exclusiones antes de guardar.
 
@@ -59,7 +65,7 @@ $testUser = Read-Host 'UPN de usuario test distinto al admin (si corresponde)'
 
 **Qué y por qué:** What If predice condiciones; no ejecuta MFA. Comparar incluido y excluido.
 
-**Ruta gráfica:** What If → usuario, recurso, ubicación/plataforma representativa → What If. Inicia sesión en InPrivate como test; revisar Sign-in logs → Report-only.
+**Ruta gráfica:** What If → usuario, recurso, ubicación/plataforma representativa → What If. Inicia sesión en ventanas InPrivate separadas como usuario principal y usuario de comparación en Office 365; revisar Sign-in logs → Report-only. La política de demo no exige MFA en este estado; otras políticas sí pueden exigirlo.
 
 **Resultado esperado:** La política aplica solo al usuario y recurso objetivo; registrar resultado.
 
@@ -68,16 +74,18 @@ $testUser = Read-Host 'UPN de usuario test distinto al admin (si corresponde)'
 **Qué y por qué:** Diferenciar resultado de CA y éxito de inicio de sesión.
 
 ```powershell
-& .\Invoke-SC500MCT.ps1 -Demo 03 -Action Validate -TenantId $tenant -ExpectedAccount $admin -TestUser $testUser
+& .\Invoke-SC500MCT.ps1 -Demo 03 -Action Validate -TenantId $tenantMct -ExpectedAccount $adminMct -TestUser $testUserMct
 ```
 
 **Ruta gráfica:** Entra → Monitoring & health → Sign-in logs → Conditional Access / Report-only.
 
 **Resultado esperado:** Eventos y resultados por política cuando permisos/ingestión lo permiten.
 
-## 5. Enforcement opcional y restaurar
+Para comparar ambos usuarios repite Validate con el UPN de comparación. La ausencia de MFA o eventos no demuestra ausencia de una política.
 
-**Qué y por qué:** Solo si la cuenta test y el método MFA están preparados y tienes autorización; no bloquear administradores.
+## 5. Restaurar (sin activar On)
+
+**Qué y por qué:** Mantén Report-only durante el laboratorio; no actives On ni modifiques políticas ajenas.
 
 **Ruta gráfica:** Entra → política exacta → estado; registra el Object ID y retira la política de demo si fue creada. No tocar políticas existentes.
 

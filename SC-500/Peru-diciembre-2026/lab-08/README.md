@@ -9,9 +9,14 @@ Set-Location C:\clases\training-delivery\SC-500\Peru-diciembre-2026
 .\Start-SC500.cmd
 ```
 
+## Entornos de esta clase
+- **Nuevo MCT:** demos 22. Graph y portales M365.
+- **Azure actual:** demos 21. CLI y suscripción verificada.
+- El tenant anterior AB-650 queda conservado. [Matriz completa](../ENTORNOS.md).
+
 ## Demos
-- [21 — Microsoft Sentinel: recolección y automatización](demo-21-sentinel/index.html) · 45 min · [README](demo-21-sentinel/README.md)
-- [22 — Microsoft Security Copilot: investigación con evidencia](demo-22-security-copilot/index.html) · 40 min · [README](demo-22-security-copilot/README.md)
+- [21 — Microsoft Sentinel: recolección y automatización](demo-21-sentinel/index.html) · 45 min · [README](demo-21-sentinel/README.md) · **Suscripción Azure actual**
+- [22 — Microsoft Security Copilot: investigación con evidencia](demo-22-security-copilot/index.html) · 40 min · [README](demo-22-security-copilot/README.md) · **Nuevo tenant MCT**
 
 ## Práctica individual
 Elige un demo, identifica el riesgo empresarial y el control, reproduce una validación en el entorno aprobado o documenta limitaciones, compara antes/después y entrega evidencia sin secretos. Retira únicamente objetos creados para la práctica.

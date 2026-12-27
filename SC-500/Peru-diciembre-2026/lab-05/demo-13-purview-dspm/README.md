@@ -2,6 +2,12 @@
 
 Clase 5 · 4 ene 2027 · duración estimada 45 min. Adaptación docente; pendiente de prueba integral en tenant real.
 
+**Perfil obligatorio: MCT NUEVO (Copilot for MCTs).** Usa exclusivamente el directorio del beneficio, su administrador y sus usuarios de prueba; Microsoft Graph delegado + portales M365, sin suscripción Azure. Verifica Tenant ID y cuenta en Entra antes de cada paso manual. No uses el tenant anterior de AB-650.
+
+**Aplicación a este demo:** SharePoint, Purview, etiquetas, DLP y Microsoft 365 Copilot se investigan en el MCT; usa dos usuarios existentes con licencias y datos sintéticos. No crear entornos Power Platform.
+
+[Matriz de entornos y configuración](../../ENTORNOS.md).
+
 ## Problema → solución
 - **Problema:** Copilot puede amplificar acceso excesivo que ya existe.
 - **Solución:** Inspeccionar permisos, sensibilidad e interacciones; asignar responsables y remediar.
@@ -26,10 +32,10 @@ Invoke-Item .\lab-05\demo-13-purview-dspm\index.html
 Completa el [Lab 00](../../lab-00/index.html) y usa la cuenta administrativa del beneficio MCT. No se requiere Azure CLI ni suscripción. Los permisos que solicita Graph son de lectura; si tu tenant pide consentimiento, revísalo y acéptalo solo si está autorizado.
 
 ```powershell
-$tenant = Read-Host 'Tenant ID MCT (GUID)'
-$admin = Read-Host 'UPN de la cuenta MCT'
-$testUser = Read-Host 'UPN de usuario test distinto al admin (si corresponde)'
-& .\Test-MCTTenant.ps1 -TenantId $tenant -ExpectedAccount $admin
+$tenantMct = Read-Host 'Tenant ID MCT (GUID)'
+$adminMct = Read-Host 'UPN de la cuenta MCT'
+$testUserMct = Read-Host 'UPN de usuario de prueba MCT distinto al admin (si corresponde)'
+& .\Test-MCTTenant.ps1 -TenantId $tenantMct -ExpectedAccount $adminMct
 ```
 
 **Perfil MCT:** Reutiliza el entorno Copilot Studio existente. Crear solo un sitio/caso sintético de práctica si está permitido; nada de datos reales.
@@ -40,7 +46,7 @@ $testUser = Read-Host 'UPN de usuario test distinto al admin (si corresponde)'
 **Qué y por qué:** Solo lectura; verifica que la cuenta y tenant son los correctos.
 
 ```powershell
-& .\Invoke-SC500MCT.ps1 -Demo 13 -Action Inspect -TenantId $tenant -ExpectedAccount $admin
+& .\Invoke-SC500MCT.ps1 -Demo 13 -Action Inspect -TenantId $tenantMct -ExpectedAccount $adminMct
 ```
 
 **Ruta gráfica:** Entra → Overview y Microsoft 365 admin center → Billing → Licenses.
@@ -103,13 +109,14 @@ $testUser = Read-Host 'UPN de usuario test distinto al admin (si corresponde)'
 - [HR_Benefits_Guide_2026.txt](../../data/lab-13/HR_Benefits_Guide_2026.txt)
 
 ## Alternativa PnP (sin suscripción de Azure)
-Crea el sitio **SC500 AI Data Store PE** en la URL exacta /sites/SC500-AI-DataStore-PE. Usa una app PnP propia autorizada y selecciona la cuenta del tenant correcto; no uses el ID de otra organización.
+Crea el sitio **SC500 AI Data Store PE** en la URL exacta /sites/SC500-AI-DataStore-PE. Usa una app PnP propia autorizada del nuevo MCT. Confirma el dominio real de SharePoint desde el centro de administración del nuevo MCT antes de introducir la URL; el script exige ese host exacto y tú debes seleccionar la cuenta MCT en el login. Si no puedes comprobar estas condiciones, usa el portal. No uses el ID de otra organización.
 
 ```powershell
-$site = Read-Host 'URL HTTPS exacta del sitio'
+$mctSharePointHost = Read-Host 'Host SharePoint verificado del NUEVO MCT (sin https://)'
+$site = Read-Host 'URL HTTPS exacta del sitio MCT'
 $clientId = Read-Host 'Client ID PnP aprobado'
-& .\lab-05\demo-13-purview-dspm\scripts\Invoke-PurviewSite.ps1 -SiteUrl $site -ClientId $clientId -Action Inspect
-& .\lab-05\demo-13-purview-dspm\scripts\Invoke-PurviewSite.ps1 -SiteUrl $site -ClientId $clientId -Action Seed -Apply
-& .\lab-05\demo-13-purview-dspm\scripts\Invoke-PurviewSite.ps1 -SiteUrl $site -ClientId $clientId -Action Validate
+& .\lab-05\demo-13-purview-dspm\scripts\Invoke-PurviewSite.ps1 -SiteUrl $site -ExpectedMctHost $mctSharePointHost -ClientId $clientId -Action Inspect
+& .\lab-05\demo-13-purview-dspm\scripts\Invoke-PurviewSite.ps1 -SiteUrl $site -ExpectedMctHost $mctSharePointHost -ClientId $clientId -Action Seed -Apply
+& .\lab-05\demo-13-purview-dspm\scripts\Invoke-PurviewSite.ps1 -SiteUrl $site -ExpectedMctHost $mctSharePointHost -ClientId $clientId -Action Validate
 ```
 Si la biblioteca no usa la ruta Shared Documents, comprueba su URL en SharePoint y usa la carga manual del portal. Para permisos excesivos, usa exclusivamente el grupo reducido de prueba y restáuralo al terminar.

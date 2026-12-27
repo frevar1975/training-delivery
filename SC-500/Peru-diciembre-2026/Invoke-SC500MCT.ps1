@@ -22,7 +22,7 @@ $scopes = switch ($Demo) {
     '20' { 'Application.Read.All' }
     '22' { 'LicenseAssignment.Read.All' }
 }
-Write-Host "=== SC-500 MCT | DEMO $Demo | $Action | SOLO LECTURA ===" -ForegroundColor Cyan
+Write-Host "=== SC-500 | NUEVO TENANT MCT | DEMO $Demo | $Action | SOLO LECTURA ===" -ForegroundColor Cyan
 Connect-SC500Mct -TenantId $TenantId -ExpectedAccount $ExpectedAccount -Scopes $scopes -UseDeviceCode:$UseDeviceCode
 try {
     switch ($Demo) {

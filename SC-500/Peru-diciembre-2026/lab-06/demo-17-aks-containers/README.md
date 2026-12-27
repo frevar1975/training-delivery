@@ -2,6 +2,10 @@
 
 Clase 6 · 6 ene 2027 · propuesta · duración estimada 45 min. Adaptación docente; pendiente de prueba integral en tenant real.
 
+**Perfil obligatorio: SUSCRIPCIÓN AZURE ACTUAL.** Usa el Tenant ID del directorio asociado a la suscripción autorizada (verifícalo con Azure CLI y el filtro Directorio + suscripción del portal). No uses los UPN, el Tenant ID ni los permisos del nuevo MCT como sustitutos. El tenant anterior de AB-650 se conserva; solo se usa su directorio para ARM si realmente es el de la suscripción autorizada.
+
+[Matriz de entornos y configuración](../../ENTORNOS.md).
+
 ## Problema → solución
 - **Problema:** Una carga de contenedor depende de imágenes y configuraciones expuestas.
 - **Solución:** Inspeccionar clúster, registro, acceso y Defender; corregir alcance de red y credenciales.
@@ -23,15 +27,15 @@ Invoke-Item .\lab-06\demo-17-aks-containers\index.html
 .\Start-SC500.cmd
 ```
 
-Completa el inicio de sesión antes de pegar los bloques:
+Abre una consola PowerShell 7 dedicada a Azure. Completa el inicio de sesión y comprueba el contexto antes de pegar los bloques:
 ```powershell
-$tenant = Read-Host 'Tenant ID (GUID)'
-$subscription = Read-Host 'Subscription ID (GUID)'
-az login --tenant $tenant
+$tenantAzure = Read-Host 'Tenant ID de la suscripción Azure (GUID)'
+$subscriptionAzure = Read-Host 'Subscription ID Azure actual (GUID)'
+az login --tenant $tenantAzure
 # Espera hasta terminar el selector y recuperar el prompt.
-az account set --subscription $subscription
-& .\Test-DemoRequisitos.ps1 -TenantId $tenant -SubscriptionId $subscription
-$testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demos 01 y 14)'
+az account set --subscription $subscriptionAzure
+& .\Test-DemoRequisitos.ps1 -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
+$testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligatorio para Demo 01, opcional en otros demos)'
 ```
 
 ## 1. Inspeccionar recursos y contexto
@@ -39,7 +43,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Solo lectura en la suscripción seleccionada; identifica exclusivamente recursos de laboratorio.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 17 -Action Inspect -TenantId $tenant -SubscriptionId $subscription
+& .\Invoke-SC500Demo.ps1 -Demo 17 -Action Inspect -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
 ```
 
 **Ruta gráfica:** Azure → All resources → filtrar tipo y grupo de práctica.

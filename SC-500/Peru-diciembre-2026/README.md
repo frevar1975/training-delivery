@@ -2,6 +2,14 @@
 
 22 demostraciones docentes sobre ocho clases y el [Lab 00 de preparación MCT](lab-00/index.html); 13 demos existentes adaptados al formato AB-650 y nueve complementarios para cubrir los 16 ejercicios del índice oficial de Microsoft. Las adaptaciones no sustituyen un laboratorio preaprovisionado ni garantizan disponibilidad de licencias, SKU o funciones.
 
+## Arquitectura obligatoria de trabajo
+
+- **Nuevo tenant MCT:** 03, 04, 13, 14, 20, 22 y Lab 00. CA, PIM, App Registration, Purview, Microsoft 365 Copilot, Defender XDR, Agent ID, Copilot Studio y Security Copilot según disponibilidad. Solo Graph/portales M365; sin suscripción Azure.
+- **Suscripción Azure actual:** 01, 02, 05–12, 15–19 y 21. Azure CLI/ARM, recursos y costos de esa suscripción; no asumir que pertenece al tenant anterior o al MCT.
+- **Tenant anterior AB-650:** conservar configuraciones existentes. No migrar, no reutilizar sus UPN ni entornos en MCT. No conectar XDR/Sentinel ni mover datos entre directorios sin un diseño autorizado.
+
+Consulta [ENTORNOS.md](ENTORNOS.md) para la matriz de los 22 demos, inicio de sesión y validación. El perfil de cada demo es fijo; el selector de inicio solo edita los perfiles.
+
 ## Abrir (Windows PowerShell 7)
 
 ```powershell

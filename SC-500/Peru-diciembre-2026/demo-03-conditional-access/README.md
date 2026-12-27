@@ -1,5 +1,7 @@
 # SC-500 — DEMO 03: Conditional Access + What If
 
+> **Material histórico, no ejecutar los comandos Azure CLI de identidad.** La ruta vigente usa exclusivamente el nuevo tenant MCT, sin Azure CLI. Abre la [guía actualizada](../lab-01/demo-03-conditional-access/README.md) y el [demo actual](../lab-01/demo-03-conditional-access/index.html).
+
 Clase 1, slide 15. Bolivia 22:00–22:10 / Perú 21:00–21:10.
 Objetivo: evaluar la política existente sc500-require-mfa-portal sin activarla.
 Requisitos: tenant de laboratorio, licencias CA adecuadas (P1; P2 para políticas basadas en riesgo), permisos de lectura de políticas y auditoría, usuario de prueba. Microsoft Graph puede requerir Policy.Read.All y AuditLog.Read.All y roles de directorio adecuados. No conceder permisos adicionales sin autorización.

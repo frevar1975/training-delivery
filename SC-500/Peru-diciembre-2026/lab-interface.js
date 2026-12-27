@@ -5,8 +5,8 @@
   const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
   // Separate configuration keys; migrate existing Azure-only data without copying it into MCT.
   const key='sc500-pe-profiles-v2', form=q('#config');
-  const azureFields=['tenant','subscription','domain','testUser','location'];
-  const mctFields=['mctTenant','mctDomain','mctAdmin','mctTestUser'];
+  const azureFields=['tenant','subscription','domain','azureAdmin','testUser','location'];
+  const mctFields=['mctTenant','mctDomain','mctAdmin','mctTestUser','mctComparisonUser'];
   let defaults={};
   if(form) defaults=Object.fromEntries(new FormData(form));
   const old=read('sc500-pe-config-v1',{});
@@ -20,23 +20,43 @@
   const arg=(value,label,regex)=>value&&regex.test(value)?quote(value):"(Read-Host "+quote(label)+")";
   const demo=document.body.dataset.demo, env=document.body.dataset.environment||'azure';
   const selector=q('#configProfile');
-  const last=read('sc500-pe-config-profile','azure');
-  let profile=selector&&last==='mct'?'mct':env;
+  const last=read('sc500-pe-config-profile','mct');
+  let profile=selector?(last==='azure'?'azure':'mct'):env;
+  const summary=which=>which==='mct' ? `Tenant MCT: ${config.mctTenant||'sin configurar'} | Admin: ${config.mctAdmin||'sin configurar'} | Test: ${config.mctTestUser||'sin configurar'} | Comparación: ${config.mctComparisonUser||'opcional'}` : `Tenant Azure: ${config.tenant||'sin configurar'} | Suscripción: ${config.subscription||'sin configurar'} | Cuenta: ${config.azureAdmin||'verificar al iniciar sesión'}`;
+  const sameTenant=()=>guid.test(config.tenant||'')&&guid.test(config.mctTenant||'')&&config.tenant.toLowerCase()===config.mctTenant.toLowerCase();
+  const renderContext=()=>{
+    const warning=sameTenant()?' · ATENCIÓN: ambos Tenant ID coinciden; confirma el directorio de la suscripción antes de continuar. No se ha verificado autenticación.':' · Configuración local, no autenticación verificada.';
+    qa('[data-active-context]').forEach(el=>el.textContent=summary(env)+warning);
+    qa('[data-profile-summary]').forEach(el=>el.textContent=summary(el.dataset.profileSummary)+warning);
+  };
   const command=(action,write)=>{
     const root=config.rootFolder||defaults.rootFolder;
     const prefix="Set-Location -LiteralPath "+quote(root)+"\n";
     if(env==='mct'){
       const tenant=arg(config.mctTenant,'Tenant ID MCT (GUID)',guid);
       const admin=arg(config.mctAdmin,'UPN administrador MCT',upn);
-      let result=prefix+(action==='preflight'?"& .\\Test-MCTTenant.ps1":"& .\\Invoke-SC500MCT.ps1 -Demo "+demo+" -Action "+action)+" -TenantId "+tenant+" -ExpectedAccount "+admin;
-      if(demo==='14'&&action==='Inspect'||demo==='03'&&action==='Validate')result+=" -TestUser "+arg(config.mctTestUser,'UPN usuario test MCT',upn);
-      else if(config.mctTestUser&&upn.test(config.mctTestUser)&&(['00','13','22'].includes(demo)||action==='preflight'))result+=" -TestUser "+quote(config.mctTestUser);
+      if(action==='jwt-local'){
+        return prefix+"Set-Location -LiteralPath .\\demo-04-app-registration-jwt\npython -m venv .venv\n.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt\n$env:TENANT_ID = "+tenant+"\n$env:APP_ID = (Read-Host 'Client ID de la app del NUEVO MCT')\n.\\.venv\\Scripts\\python.exe demo_jwt.py";
+      }
+      let result=prefix+(action==='preflight'?"& .\\Test-MCTTenant.ps1":"& .\\Invoke-SC500MCT.ps1 -Demo "+quote(demo)+" -Action "+action)+" -TenantId "+tenant+" -ExpectedAccount "+admin;
+      const testRequired=(demo==='14'&&action==='Inspect')||(demo==='03'&&action==='Validate');
+      const withTest=testRequired||(config.mctTestUser&&upn.test(config.mctTestUser)&&(['00','13','22'].includes(demo)||action==='preflight'));
+      if(withTest){
+        const base=result;
+        result+=" -TestUser "+arg(config.mctTestUser,'UPN usuario test MCT',upn);
+        if((testRequired||demo==='00'&&action==='preflight')&&config.mctComparisonUser&&upn.test(config.mctComparisonUser)){
+          result+="\n"+base.slice(prefix.length)+" -TestUser "+quote(config.mctComparisonUser);
+        }
+      }
       return result;
     }
     const tenant=arg(config.tenant,'Tenant ID Azure (GUID)',guid);
     const sub=arg(config.subscription,'Subscription ID Azure (GUID)',guid);
-    if(action==='preflight')return prefix+"& .\\Test-DemoRequisitos.ps1 -TenantId "+tenant+" -SubscriptionId "+sub;
-    let result=prefix+"& .\\Invoke-SC500Demo.ps1 -Demo "+demo+" -Action "+action+" -TenantId "+tenant+" -SubscriptionId "+sub;
+    if(action==='login')return "az login --tenant "+tenant;
+    if(action==='select-subscription')return "az account set --subscription "+sub;
+    const expectedAzure=config.azureAdmin&&upn.test(config.azureAdmin)?" -ExpectedAccount "+quote(config.azureAdmin):"";
+    if(action==='preflight')return prefix+"& .\\Test-DemoRequisitos.ps1 -TenantId "+tenant+" -SubscriptionId "+sub+expectedAzure;
+    let result=prefix+"& .\\Invoke-SC500Demo.ps1 -Demo "+quote(demo)+" -Action "+action+" -TenantId "+tenant+" -SubscriptionId "+sub+expectedAzure;
     if(config.location&&/^[a-z0-9]+$/.test(config.location))result+=" -Location "+quote(config.location);
     if(demo==='01')result+=" -TestUser "+arg(config.testUser,'UPN usuario de prueba Azure',upn);
     else if(config.testUser&&upn.test(config.testUser))result+=" -TestUser "+quote(config.testUser);
@@ -46,7 +66,7 @@
   };
   const renderCommands=()=>qa('pre[data-action]').forEach(pre=>pre.textContent=command(pre.dataset.action,pre.dataset.write==='true'));
   const showProfile=()=>{qa('[data-config-profile]').forEach(el=>el.hidden=el.dataset.configProfile!==profile);if(selector)selector.value=profile;};
-  const populate=()=>{if(form)for(const [k,v]of Object.entries(config))if(form.elements.namedItem(k))form.elements.namedItem(k).value=v;showProfile();renderCommands()};
+  const populate=()=>{if(form)for(const [k,v]of Object.entries(config))if(form.elements.namedItem(k))form.elements.namedItem(k).value=v;showProfile();renderCommands();renderContext()};
   populate();
   if(form){
     if(selector)selector.addEventListener('change',()=>{
@@ -63,11 +83,14 @@
         if(values.location&&!/^[a-z0-9]+$/.test(values.location)){status.textContent='La región debe ser el nombre CLI (p. ej. eastus2).';return}
         if(values.domain&&!domain.test(values.domain)){status.textContent='Dominio .onmicrosoft.com incorrecto.';return}
         if(values.testUser&&!upn.test(values.testUser)){status.textContent='UPN de prueba Azure inválido.';return}
+        if(values.azureAdmin&&!upn.test(values.azureAdmin)){status.textContent='UPN de cuenta Azure inválido.';return}
       }else{
         if(values.mctTenant&&!guid.test(values.mctTenant)){status.textContent='Tenant ID MCT debe ser GUID.';return}
         if(values.mctDomain&&!domain.test(values.mctDomain)){status.textContent='Dominio MCT .onmicrosoft.com incorrecto.';return}
         if((values.mctAdmin&&!upn.test(values.mctAdmin))||(values.mctTestUser&&!upn.test(values.mctTestUser))){status.textContent='UPN MCT inválido.';return}
-        if(values.mctAdmin&&values.mctTestUser&&values.mctAdmin.toLowerCase()===values.mctTestUser.toLowerCase()){status.textContent='Usuario de prueba MCT debe ser distinto del administrador.';return}
+        if(values.mctComparisonUser&&!upn.test(values.mctComparisonUser)){status.textContent='UPN de comparación MCT inválido.';return}
+        const users=[values.mctAdmin,values.mctTestUser,values.mctComparisonUser].filter(Boolean).map(x=>x.toLowerCase());
+        if(new Set(users).size!==users.length){status.textContent='Administrador y usuarios de prueba MCT deben ser cuentas distintas.';return}
       }
       if(!values.rootFolder){status.textContent='Indica la carpeta local del curso.';return}
       for(const k of profile==='mct'?mctFields:azureFields)config[k]=values[k]||'';

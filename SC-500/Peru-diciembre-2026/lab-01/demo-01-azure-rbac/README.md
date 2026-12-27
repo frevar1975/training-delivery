@@ -2,6 +2,12 @@
 
 Clase 1 · 14 dic 2026 · duración estimada 25 min. Adaptación docente; pendiente de prueba integral en tenant real.
 
+**Perfil obligatorio: SUSCRIPCIÓN AZURE ACTUAL.** Usa el Tenant ID del directorio asociado a la suscripción autorizada (verifícalo con Azure CLI y el filtro Directorio + suscripción del portal). No uses los UPN, el Tenant ID ni los permisos del nuevo MCT como sustitutos. El tenant anterior de AB-650 se conserva; solo se usa su directorio para ARM si realmente es el de la suscripción autorizada.
+
+**Aplicación a este demo:** El usuario Reader/Contributor debe pertenecer o estar autorizado en el directorio de la suscripción Azure, no al MCT por defecto.
+
+[Matriz de entornos y configuración](../../ENTORNOS.md).
+
 ## Problema → solución
 - **Problema:** Un desarrollador necesita consultar recursos sin escribir.
 - **Solución:** Limitar Reader al grupo, comprobar la denegación y comparar con Contributor.
@@ -23,15 +29,15 @@ Invoke-Item .\lab-01\demo-01-azure-rbac\index.html
 .\Start-SC500.cmd
 ```
 
-Completa el inicio de sesión antes de pegar los bloques:
+Abre una consola PowerShell 7 dedicada a Azure. Completa el inicio de sesión y comprueba el contexto antes de pegar los bloques:
 ```powershell
-$tenant = Read-Host 'Tenant ID (GUID)'
-$subscription = Read-Host 'Subscription ID (GUID)'
-az login --tenant $tenant
+$tenantAzure = Read-Host 'Tenant ID de la suscripción Azure (GUID)'
+$subscriptionAzure = Read-Host 'Subscription ID Azure actual (GUID)'
+az login --tenant $tenantAzure
 # Espera hasta terminar el selector y recuperar el prompt.
-az account set --subscription $subscription
-& .\Test-DemoRequisitos.ps1 -TenantId $tenant -SubscriptionId $subscription
-$testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demos 01 y 14)'
+az account set --subscription $subscriptionAzure
+& .\Test-DemoRequisitos.ps1 -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
+$testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligatorio para Demo 01, opcional en otros demos)'
 ```
 
 ## 1. Inspeccionar el entorno
@@ -39,7 +45,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Comprueba el contexto; no crea nada.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 01 -Action Inspect -TenantId $tenant -SubscriptionId $subscription -TestUser $testUser
+& .\Invoke-SC500Demo.ps1 -Demo 01 -Action Inspect -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -TestUser $testUserAzure
 ```
 
 **Ruta gráfica:** Azure → Resource groups → grupo de la demo.
@@ -51,7 +57,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Se asigna únicamente al grupo nuevo.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 01 -Action Prepare -TenantId $tenant -SubscriptionId $subscription -TestUser $testUser -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 01 -Action Prepare -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -TestUser $testUserAzure -Apply
 ```
 
 **Ruta gráfica:** RG → Access control (IAM) → Add role assignment → Reader → usuario de prueba.
@@ -71,7 +77,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** La autenticación funciona, pero Reader no permite editar etiquetas.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 01 -Action TestReader -TenantId $tenant -SubscriptionId $subscription -TestUser $testUser -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 01 -Action TestReader -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -TestUser $testUserAzure -Apply
 ```
 
 **Ruta gráfica:** En sesión privada del usuario: RG → Tags → intenta cambiar solo SC500Demo. Si permite guardar, revisar roles efectivos.
@@ -83,7 +89,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** La misma identidad recibe permiso de edición, no de asignación RBAC.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 01 -Action Remediate -TenantId $tenant -SubscriptionId $subscription -TestUser $testUser -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 01 -Action Remediate -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -TestUser $testUserAzure -Apply
 ```
 
 **Ruta gráfica:** En consola de administrador, IAM del grupo → Add Contributor → retirar Reader directo de este usuario.
@@ -95,7 +101,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Comparar exactamente el mismo tipo de operación.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 01 -Action Validate -TenantId $tenant -SubscriptionId $subscription -TestUser $testUser -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 01 -Action Validate -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -TestUser $testUserAzure -Apply
 ```
 
 **Ruta gráfica:** RG → Tags → editar SC500Demo; comparar definición Contributor frente a Owner.
@@ -107,7 +113,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Elimina únicamente el grupo marcado de esta práctica. Guarda primero la evidencia.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 01 -Action Cleanup -TenantId $tenant -SubscriptionId $subscription -TestUser $testUser -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 01 -Action Cleanup -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -TestUser $testUserAzure -Apply
 ```
 
 **Ruta gráfica:** Azure → Resource groups → verifica la marca SC500Lab → Delete resource group. No borres grupos ajenos.

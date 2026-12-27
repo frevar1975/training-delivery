@@ -1,6 +1,7 @@
 #requires -Version 7.0
 [CmdletBinding()]param(
   [Parameter(Mandatory)][uri]$SiteUrl,
+  [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9.-]+\.sharepoint\.com$')][string]$ExpectedMctHost,
   [Parameter(Mandatory)][guid]$ClientId,
   [ValidateSet('Inspect','Seed','Validate')][string]$Action='Inspect',
   [switch]$Apply
@@ -9,6 +10,8 @@ $ErrorActionPreference='Stop'
 if ($SiteUrl.Scheme -ne 'https' -or $SiteUrl.Host -notlike '*.sharepoint.com' -or $SiteUrl.AbsolutePath.TrimEnd('/') -ine '/sites/SC500-AI-DataStore-PE' -or $SiteUrl.Query -or $SiteUrl.Fragment -or $SiteUrl.UserInfo) {
   throw 'Indica la URL HTTPS exacta del sitio dedicado /sites/SC500-AI-DataStore-PE; no se admiten sitios ajenos.'
 }
+if ($SiteUrl.Host -ine $ExpectedMctHost) { throw 'La URL no corresponde al host SharePoint verificado del NUEVO tenant MCT. No uses el sitio del tenant anterior.' }
+Write-Host "[INFO] Perfil MCT: el host coincide. Comprueba la cuenta MCT en el selector interactivo; no uses otra cuenta." -ForegroundColor Cyan
 if (-not (Get-Module -ListAvailable PnP.PowerShell)) { throw 'PnP.PowerShell no está instalado. Usa el portal o instala la versión compatible autorizada.' }
 Import-Module PnP.PowerShell -ErrorAction Stop
 $conn=Connect-PnPOnline -Url $SiteUrl.AbsoluteUri -ClientId $ClientId.ToString() -Interactive -ReturnConnection

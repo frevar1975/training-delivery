@@ -2,6 +2,12 @@
 
 Clase 3 · 21 dic 2026 · duración estimada 55 min. Adaptación docente; pendiente de prueba integral en tenant real.
 
+**Perfil obligatorio: SUSCRIPCIÓN AZURE ACTUAL.** Usa el Tenant ID del directorio asociado a la suscripción autorizada (verifícalo con Azure CLI y el filtro Directorio + suscripción del portal). No uses los UPN, el Tenant ID ni los permisos del nuevo MCT como sustitutos. El tenant anterior de AB-650 se conserva; solo se usa su directorio para ARM si realmente es el de la suscripción autorizada.
+
+**Aplicación a este demo:** El administrador Entra de SQL y usuarios de prueba deben ser del directorio asociado a Azure. No usar el administrador MCT por defecto.
+
+[Matriz de entornos y configuración](../../ENTORNOS.md).
+
 ## Problema → solución
 - **Problema:** Una base con datos de IA necesita administrador grupal, trazabilidad y red privada.
 - **Solución:** Habilitar auditoría y probar antes de aislar la base.
@@ -23,15 +29,15 @@ Invoke-Item .\lab-03\demo-11-azure-sql\index.html
 .\Start-SC500.cmd
 ```
 
-Completa el inicio de sesión antes de pegar los bloques:
+Abre una consola PowerShell 7 dedicada a Azure. Completa el inicio de sesión y comprueba el contexto antes de pegar los bloques:
 ```powershell
-$tenant = Read-Host 'Tenant ID (GUID)'
-$subscription = Read-Host 'Subscription ID (GUID)'
-az login --tenant $tenant
+$tenantAzure = Read-Host 'Tenant ID de la suscripción Azure (GUID)'
+$subscriptionAzure = Read-Host 'Subscription ID Azure actual (GUID)'
+az login --tenant $tenantAzure
 # Espera hasta terminar el selector y recuperar el prompt.
-az account set --subscription $subscription
-& .\Test-DemoRequisitos.ps1 -TenantId $tenant -SubscriptionId $subscription
-$testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demos 01 y 14)'
+az account set --subscription $subscriptionAzure
+& .\Test-DemoRequisitos.ps1 -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
+$testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligatorio para Demo 01, opcional en otros demos)'
 ```
 
 ## 1. Inspeccionar el entorno
@@ -39,7 +45,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Comprueba el contexto; no crea nada.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 11 -Action Inspect -TenantId $tenant -SubscriptionId $subscription
+& .\Invoke-SC500Demo.ps1 -Demo 11 -Action Inspect -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
 ```
 
 **Ruta gráfica:** Azure → Resource groups → grupo de la demo.
@@ -51,7 +57,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Construir el entorno reproducible antes de crear el servidor.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 11 -Action Prepare -TenantId $tenant -SubscriptionId $subscription -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 11 -Action Prepare -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
 ```
 
 **Ruta gráfica:** Azure → RG → VNet y Log Analytics.
@@ -101,7 +107,7 @@ SELECT * FROM dbo.AiModelMetadata;
 **Qué y por qué:** Reutilizar zona, vínculo y endpoint si existen; esperar conexión Approved antes de aislar.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 11 -Action PrivateLink -TenantId $tenant -SubscriptionId $subscription -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 11 -Action PrivateLink -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
 ```
 
 **Ruta gráfica:** SQL server → Networking → Private access → Create endpoint sqlServer; DNS privatelink.database.windows.net.
@@ -158,7 +164,7 @@ AzureDiagnostics
 **Qué y por qué:** Mostrar estado sin credenciales; Defender se revisa en portal, no se activa a nivel de suscripción automáticamente.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 11 -Action Validate -TenantId $tenant -SubscriptionId $subscription
+& .\Invoke-SC500Demo.ps1 -Demo 11 -Action Validate -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
 ```
 
 **Ruta gráfica:** SQL → Networking, Microsoft Entra ID, Auditing y Defender for Cloud → Databases.
@@ -170,7 +176,7 @@ AzureDiagnostics
 **Qué y por qué:** Elimina únicamente el grupo marcado de esta práctica. Guarda primero la evidencia.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 11 -Action Cleanup -TenantId $tenant -SubscriptionId $subscription -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 11 -Action Cleanup -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
 ```
 
 **Ruta gráfica:** Azure → Resource groups → verifica la marca SC500Lab → Delete resource group. No borres grupos ajenos.

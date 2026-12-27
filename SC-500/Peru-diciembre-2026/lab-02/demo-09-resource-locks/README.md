@@ -2,6 +2,10 @@
 
 Clase 2 · 16 dic 2026 · duración estimada 25 min. Adaptación docente; pendiente de prueba integral en tenant real.
 
+**Perfil obligatorio: SUSCRIPCIÓN AZURE ACTUAL.** Usa el Tenant ID del directorio asociado a la suscripción autorizada (verifícalo con Azure CLI y el filtro Directorio + suscripción del portal). No uses los UPN, el Tenant ID ni los permisos del nuevo MCT como sustitutos. El tenant anterior de AB-650 se conserva; solo se usa su directorio para ARM si realmente es el de la suscripción autorizada.
+
+[Matriz de entornos y configuración](../../ENTORNOS.md).
+
 ## Problema → solución
 - **Problema:** Un equipo necesita editar etiquetas sin borrar el NSG por accidente.
 - **Solución:** Comparar bloqueo de eliminación y bloqueo de solo lectura.
@@ -23,15 +27,15 @@ Invoke-Item .\lab-02\demo-09-resource-locks\index.html
 .\Start-SC500.cmd
 ```
 
-Completa el inicio de sesión antes de pegar los bloques:
+Abre una consola PowerShell 7 dedicada a Azure. Completa el inicio de sesión y comprueba el contexto antes de pegar los bloques:
 ```powershell
-$tenant = Read-Host 'Tenant ID (GUID)'
-$subscription = Read-Host 'Subscription ID (GUID)'
-az login --tenant $tenant
+$tenantAzure = Read-Host 'Tenant ID de la suscripción Azure (GUID)'
+$subscriptionAzure = Read-Host 'Subscription ID Azure actual (GUID)'
+az login --tenant $tenantAzure
 # Espera hasta terminar el selector y recuperar el prompt.
-az account set --subscription $subscription
-& .\Test-DemoRequisitos.ps1 -TenantId $tenant -SubscriptionId $subscription
-$testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demos 01 y 14)'
+az account set --subscription $subscriptionAzure
+& .\Test-DemoRequisitos.ps1 -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
+$testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligatorio para Demo 01, opcional en otros demos)'
 ```
 
 ## 1. Inspeccionar el entorno
@@ -39,7 +43,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Comprueba el contexto; no crea nada.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 09 -Action Inspect -TenantId $tenant -SubscriptionId $subscription
+& .\Invoke-SC500Demo.ps1 -Demo 09 -Action Inspect -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
 ```
 
 **Ruta gráfica:** Azure → Resource groups → grupo de la demo.
@@ -51,7 +55,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** El lock se aplica solo al NSG de práctica.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 09 -Action Prepare -TenantId $tenant -SubscriptionId $subscription -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 09 -Action Prepare -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
 ```
 
 **Ruta gráfica:** RG → NSG nuevo → Locks → Add Delete.
@@ -63,7 +67,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Verifica lock exacto y NSG sin asociaciones antes del DELETE.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 09 -Action TestDelete -TenantId $tenant -SubscriptionId $subscription -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 09 -Action TestDelete -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
 ```
 
 **Ruta gráfica:** NSG → Locks, comprueba lock; intento Delete; Tags → Fase=Revisado.
@@ -75,7 +79,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** El bloqueo más restrictivo prevalece.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 09 -Action ReadOnly -TenantId $tenant -SubscriptionId $subscription -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 09 -Action ReadOnly -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
 ```
 
 **Ruta gráfica:** NSG → Locks → Add Read-only; intentar editar Tags.
@@ -87,7 +91,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** CanNotDelete permanece; vuelve a editar etiqueta.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 09 -Action Remediate -TenantId $tenant -SubscriptionId $subscription -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 09 -Action Remediate -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
 ```
 
 **Ruta gráfica:** NSG → Locks → borrar solo sc500-read; Tags → editar.
@@ -99,7 +103,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Eliminar exclusivamente locks creados por esta demo.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 09 -Action Cleanup -TenantId $tenant -SubscriptionId $subscription -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 09 -Action Cleanup -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
 ```
 
 **Ruta gráfica:** NSG → Locks → eliminar sc500-read y sc500-delete propios, si existen; borrar RG marcado.

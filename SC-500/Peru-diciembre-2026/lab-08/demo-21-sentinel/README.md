@@ -2,6 +2,12 @@
 
 Clase 8 · 13 ene 2027 · propuesta · duración estimada 45 min. Adaptación docente; pendiente de prueba integral en tenant real.
 
+**Perfil obligatorio: SUSCRIPCIÓN AZURE ACTUAL.** Usa el Tenant ID del directorio asociado a la suscripción autorizada (verifícalo con Azure CLI y el filtro Directorio + suscripción del portal). No uses los UPN, el Tenant ID ni los permisos del nuevo MCT como sustitutos. El tenant anterior de AB-650 se conserva; solo se usa su directorio para ARM si realmente es el de la suscripción autorizada.
+
+**Aplicación a este demo:** Sentinel y Azure Activity se mantienen en Azure. No conectar Defender XDR del MCT a un workspace Azure de otro directorio ni reenviar datos entre tenants; solo conectar fuentes autorizadas compatibles del mismo contexto.
+
+[Matriz de entornos y configuración](../../ENTORNOS.md).
+
 ## Problema → solución
 - **Problema:** El equipo SOC recibe señales dispersas y no puede clasificarlas.
 - **Solución:** Conectar fuentes autorizadas, verificar KQL y automatizar con playbook de prueba.
@@ -23,15 +29,15 @@ Invoke-Item .\lab-08\demo-21-sentinel\index.html
 .\Start-SC500.cmd
 ```
 
-Completa el inicio de sesión antes de pegar los bloques:
+Abre una consola PowerShell 7 dedicada a Azure. Completa el inicio de sesión y comprueba el contexto antes de pegar los bloques:
 ```powershell
-$tenant = Read-Host 'Tenant ID (GUID)'
-$subscription = Read-Host 'Subscription ID (GUID)'
-az login --tenant $tenant
+$tenantAzure = Read-Host 'Tenant ID de la suscripción Azure (GUID)'
+$subscriptionAzure = Read-Host 'Subscription ID Azure actual (GUID)'
+az login --tenant $tenantAzure
 # Espera hasta terminar el selector y recuperar el prompt.
-az account set --subscription $subscription
-& .\Test-DemoRequisitos.ps1 -TenantId $tenant -SubscriptionId $subscription
-$testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demos 01 y 14)'
+az account set --subscription $subscriptionAzure
+& .\Test-DemoRequisitos.ps1 -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
+$testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligatorio para Demo 01, opcional en otros demos)'
 ```
 
 ## 1. Inspeccionar recursos y contexto
@@ -39,7 +45,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Solo lectura en la suscripción seleccionada; identifica exclusivamente recursos de laboratorio.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 21 -Action Inspect -TenantId $tenant -SubscriptionId $subscription
+& .\Invoke-SC500Demo.ps1 -Demo 21 -Action Inspect -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
 ```
 
 **Ruta gráfica:** Azure → All resources → filtrar tipo y grupo de práctica.
@@ -48,9 +54,9 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 
 ## 2. Conectar fuentes
 
-**Qué y por qué:** Conectar Azure Activity al workspace de demo y Defender XDR si autorizado. No redirigir conectores productivos ni duplicar ingestión.
+**Qué y por qué:** Conectar Azure Activity al workspace Azure de demo; Defender XDR solo si la fuente está autorizada y es compatible con ese mismo contexto. No conectar el XDR de otro tenant. No redirigir conectores productivos ni duplicar ingestión.
 
-**Ruta gráfica:** Microsoft Sentinel (portal Defender/Azure según experiencia) → Data connectors → Azure Activity y Defender XDR → conectar conforme a instrucciones del conector.
+**Ruta gráfica:** Microsoft Sentinel (portal Defender/Azure según experiencia) → Data connectors → Azure Activity → conectar conforme a instrucciones del conector; Defender XDR solo en el mismo contexto autorizado, nunca el MCT si es otro directorio.
 
 **Resultado esperado:** Estado Connected y workspace correcto; eventos llegan tras retraso.
 

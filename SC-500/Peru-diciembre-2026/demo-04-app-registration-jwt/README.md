@@ -1,5 +1,7 @@
 # SC-500 — DEMO 04: App Registration y JWT
 
+> **Material histórico, no ejecutar los comandos Azure CLI de identidad.** La ruta vigente usa exclusivamente el nuevo tenant MCT, sin Azure CLI. Abre la [guía actualizada](../lab-01/demo-04-app-registration-jwt/README.md) y el [demo actual](../lab-01/demo-04-app-registration-jwt/index.html).
+
 Clase 1, slide 16. Bolivia 22:15–22:25 / Perú 21:15–21:25. Preparar antes de clase.
 Objetivo: distinguir autenticación, autorización, ID Token y Access Token.
 Requisitos: Azure CLI Bash, Python 3, permisos para registrar aplicaciones y consentimiento delegado User.Read cuando corresponda. Device Code Flow debe estar permitido por las políticas del tenant. No desactivar controles para realizar la demo.

@@ -9,10 +9,15 @@ Set-Location C:\clases\training-delivery\SC-500\Peru-diciembre-2026
 .\Start-SC500.cmd
 ```
 
+## Entornos de esta clase
+- **Nuevo MCT:** demos 20. Graph y portales M365.
+- **Azure actual:** demos 18, 19. CLI y suscripción verificada.
+- El tenant anterior AB-650 queda conservado. [Matriz completa](../ENTORNOS.md).
+
 ## Demos
-- [18 — App Services, WAF y API Management](demo-18-appservice-apim/index.html) · 50 min · [README](demo-18-appservice-apim/README.md)
-- [19 — Defender CSPM: postura, cumplimiento y rutas de ataque](demo-19-defender-cspm/index.html) · 45 min · [README](demo-19-defender-cspm/README.md)
-- [20 — Seguridad de identidades de agente con Entra y Defender XDR](demo-20-entra-agent-id/index.html) · 45 min · [README](demo-20-entra-agent-id/README.md)
+- [18 — App Services, WAF y API Management](demo-18-appservice-apim/index.html) · 50 min · [README](demo-18-appservice-apim/README.md) · **Suscripción Azure actual**
+- [19 — Defender CSPM: postura, cumplimiento y rutas de ataque](demo-19-defender-cspm/index.html) · 45 min · [README](demo-19-defender-cspm/README.md) · **Suscripción Azure actual**
+- [20 — Seguridad de identidades de agente con Entra y Defender XDR](demo-20-entra-agent-id/index.html) · 45 min · [README](demo-20-entra-agent-id/README.md) · **Nuevo tenant MCT**
 
 ## Práctica individual
 Elige un demo, identifica el riesgo empresarial y el control, reproduce una validación en el entorno aprobado o documenta limitaciones, compara antes/después y entrega evidencia sin secretos. Retira únicamente objetos creados para la práctica.

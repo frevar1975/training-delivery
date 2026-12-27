@@ -9,10 +9,14 @@ Set-Location C:\clases\training-delivery\SC-500\Peru-diciembre-2026
 .\Start-SC500.cmd
 ```
 
+## Entornos de esta clase
+- **Azure actual:** demos 15, 16, 17. CLI y suscripción verificada.
+- El tenant anterior AB-650 queda conservado. [Matriz completa](../ENTORNOS.md).
+
 ## Demos
-- [15 — AI Gateway y seguridad de Foundry](demo-15-foundry-ai-gateway/index.html) · 60 min · [README](demo-15-foundry-ai-gateway/README.md)
-- [16 — Monitorear seguridad de IA con Defender for Cloud](demo-16-defender-ai/index.html) · 20 min · [README](demo-16-defender-ai/README.md)
-- [17 — AKS, ACR y Defender for Containers](demo-17-aks-containers/index.html) · 45 min · [README](demo-17-aks-containers/README.md)
+- [15 — AI Gateway y seguridad de Foundry](demo-15-foundry-ai-gateway/index.html) · 60 min · [README](demo-15-foundry-ai-gateway/README.md) · **Suscripción Azure actual**
+- [16 — Monitorear seguridad de IA con Defender for Cloud](demo-16-defender-ai/index.html) · 20 min · [README](demo-16-defender-ai/README.md) · **Suscripción Azure actual**
+- [17 — AKS, ACR y Defender for Containers](demo-17-aks-containers/index.html) · 45 min · [README](demo-17-aks-containers/README.md) · **Suscripción Azure actual**
 
 ## Práctica individual
 Elige un demo, identifica el riesgo empresarial y el control, reproduce una validación en el entorno aprobado o documenta limitaciones, compara antes/después y entrega evidencia sin secretos. Retira únicamente objetos creados para la práctica.

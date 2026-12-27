@@ -2,6 +2,12 @@
 
 Clase 1 · 14 dic 2026 · duración estimada 40 min. Adaptación docente; pendiente de prueba integral en tenant real.
 
+**Perfil obligatorio: SUSCRIPCIÓN AZURE ACTUAL.** Usa el Tenant ID del directorio asociado a la suscripción autorizada (verifícalo con Azure CLI y el filtro Directorio + suscripción del portal). No uses los UPN, el Tenant ID ni los permisos del nuevo MCT como sustitutos. El tenant anterior de AB-650 se conserva; solo se usa su directorio para ARM si realmente es el de la suscripción autorizada.
+
+**Aplicación a este demo:** Identidad administrada y Key Vault en la misma suscripción de Azure; no crear la identidad en el MCT.
+
+[Matriz de entornos y configuración](../../ENTORNOS.md).
+
 ## Problema → solución
 - **Problema:** Una aplicación necesita un secreto sin guardarlo en su código.
 - **Solución:** Identidad de servicio y roles de datos en Key Vault.
@@ -23,15 +29,15 @@ Invoke-Item .\lab-01\demo-02-managed-identity\index.html
 .\Start-SC500.cmd
 ```
 
-Completa el inicio de sesión antes de pegar los bloques:
+Abre una consola PowerShell 7 dedicada a Azure. Completa el inicio de sesión y comprueba el contexto antes de pegar los bloques:
 ```powershell
-$tenant = Read-Host 'Tenant ID (GUID)'
-$subscription = Read-Host 'Subscription ID (GUID)'
-az login --tenant $tenant
+$tenantAzure = Read-Host 'Tenant ID de la suscripción Azure (GUID)'
+$subscriptionAzure = Read-Host 'Subscription ID Azure actual (GUID)'
+az login --tenant $tenantAzure
 # Espera hasta terminar el selector y recuperar el prompt.
-az account set --subscription $subscription
-& .\Test-DemoRequisitos.ps1 -TenantId $tenant -SubscriptionId $subscription
-$testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demos 01 y 14)'
+az account set --subscription $subscriptionAzure
+& .\Test-DemoRequisitos.ps1 -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
+$testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligatorio para Demo 01, opcional en otros demos)'
 ```
 
 ## 1. Inspeccionar el entorno
@@ -39,7 +45,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Comprueba el contexto; no crea nada.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 02 -Action Inspect -TenantId $tenant -SubscriptionId $subscription
+& .\Invoke-SC500Demo.ps1 -Demo 02 -Action Inspect -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
 ```
 
 **Ruta gráfica:** Azure → Resource groups → grupo de la demo.
@@ -51,7 +57,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Se crea infraestructura aislada; B1 factura mientras exista.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 02 -Action Prepare -TenantId $tenant -SubscriptionId $subscription -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 02 -Action Prepare -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
 ```
 
 **Ruta gráfica:** Portal → Key Vault, App Service plan Linux, Web App → Identity → System assigned On.
@@ -63,7 +69,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** El backend usa ManagedIdentityCredential, nunca claves ni valores impresos.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 02 -Action Deploy -TenantId $tenant -SubscriptionId $subscription -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 02 -Action Deploy -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
 ```
 
 **Ruta gráfica:** Vault → Secrets → demo-secret. Web App → Configuration y Deployment Center. Mantener HTTPS.
@@ -75,7 +81,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Un 403 de RBAC es diferente de un error de red o un 500 de la aplicación.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 02 -Action Probe -TenantId $tenant -SubscriptionId $subscription
+& .\Invoke-SC500Demo.ps1 -Demo 02 -Action Probe -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
 ```
 
 **Ruta gráfica:** Web App → Overview → Default domain; inspeccionar solo status JSON.
@@ -87,7 +93,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Secrets User permite lectura, no administración de secretos ni de roles.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 02 -Action Grant -TenantId $tenant -SubscriptionId $subscription -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 02 -Action Grant -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
 ```
 
 **Ruta gráfica:** Vault → IAM → Key Vault Secrets User → Managed identity → Web App.
@@ -99,7 +105,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Retirar solo la asignación directa del ejercicio.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 02 -Action Revoke -TenantId $tenant -SubscriptionId $subscription -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 02 -Action Revoke -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
 ```
 
 **Ruta gráfica:** Vault → IAM → Role assignments → retirar solo Secrets User de la identidad de demo.
@@ -111,7 +117,7 @@ $testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demo
 **Qué y por qué:** Elimina únicamente el grupo marcado de esta práctica. Guarda primero la evidencia.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 02 -Action Cleanup -TenantId $tenant -SubscriptionId $subscription -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 02 -Action Cleanup -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
 ```
 
 **Ruta gráfica:** Azure → Resource groups → verifica la marca SC500Lab → Delete resource group. No borres grupos ajenos.
