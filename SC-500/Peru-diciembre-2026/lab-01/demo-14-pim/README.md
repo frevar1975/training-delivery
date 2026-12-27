@@ -1,0 +1,88 @@
+# SC-500 · Demo 14 — Privileged Identity Management: acceso Just-in-Time
+
+Clase 1 · 14 dic 2026 · duración estimada 35 min. Adaptación docente; pendiente de prueba integral en tenant real.
+
+## Problema → solución
+- **Problema:** Un operador conserva un rol privilegiado las 24 horas.
+- **Solución:** Convertir una asignación de laboratorio en elegible, activar y verificar vencimiento.
+- **Analogía:** Recibir una llave durante una ventana autorizada, devolverla al terminar.
+- **Arquitectura:** Usuario de prueba → PIM eligible → Activación MFA / aprobación → Expiración / auditoría
+
+## Requisitos
+Entra ID P2 o Identity Governance; Privileged Role Administrator autorizado; usuario test, no cuentas de emergencia ni administrativas reales.
+
+**Costo y alcance:** Licencia P2/Identity Governance; no recursos Azure. Solo tenant y suscripción de laboratorio. No elijas dos rutas de escritura para el mismo recurso.
+
+## Abrir desde PowerShell 7
+
+Desde la raíz del repositorio:
+```powershell
+Set-Location .\SC-500\Peru-diciembre-2026
+Invoke-Item .\lab-01\demo-14-pim\index.html
+# Alternativa recomendada: servidor local para compartir configuración
+.\Start-SC500.cmd
+```
+
+Completa el inicio de sesión antes de pegar los bloques:
+```powershell
+$tenant = Read-Host 'Tenant ID (GUID)'
+$subscription = Read-Host 'Subscription ID (GUID)'
+az login --tenant $tenant
+# Espera hasta terminar el selector y recuperar el prompt.
+az account set --subscription $subscription
+& .\Test-DemoRequisitos.ps1 -TenantId $tenant -SubscriptionId $subscription
+$testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demos 01 y 14)'
+```
+
+## 1. Identificar usuario y asignaciones activas
+
+**Qué y por qué:** No cambiar roles existentes; leer usuario y contexto.
+
+```powershell
+& .\Invoke-SC500Demo.ps1 -Demo 14 -Action Inspect -TenantId $tenant -SubscriptionId $subscription -TestUser $testUser
+```
+
+**Ruta gráfica:** Entra → Roles and administrators / PIM → My roles, Assignments.
+
+**Resultado esperado:** Usuario de prueba distinto al instructor, sin privilegios administrativos permanentes.
+
+## 2. Crear asignación elegible y settings
+
+**Qué y por qué:** Escoger rol lector poco privilegiado del laboratorio; política de activación de duración corta, MFA y justificación. No editar configuración global de rol en tenant compartido.
+
+**Ruta gráfica:** Entra → ID Governance → Privileged Identity Management → Microsoft Entra roles → Assignments → Add assignments → Eligible, usuario exacto; Roles → Settings solo si tenant exclusivo.
+
+**Resultado esperado:** Eligible, no Active permanente; configuración de activación registrada.
+
+## 3. Activar como usuario test
+
+**Qué y por qué:** Cambiar a InPrivate, solicitar activación con justificación ficticia y aprobación si configurada.
+
+**Ruta gráfica:** PIM → My roles → Eligible assignments → Activate.
+
+**Resultado esperado:** Active temporal con inicio/fin, sin necesidad de rol permanente.
+
+## 4. Validar expiración y auditoría
+
+**Qué y por qué:** Comprobar activación y después desactivar o esperar.
+
+**Ruta gráfica:** PIM → Audit history; usuario test → My roles → Active assignments → Deactivate.
+
+**Resultado esperado:** Historial con usuario, rol y razón; rol deja de estar activo al expirar.
+
+## 5. Retirar asignación de práctica
+
+**Qué y por qué:** Eliminar solo asignación elegible que acabas de crear. Restaurar configuración de rol si se cambió y existe respaldo.
+
+**Ruta gráfica:** PIM → Assignments → Eligible → seleccionar ID exacto → Remove.
+
+**Resultado esperado:** Sin asignación nueva ni privilegios residuales.
+
+## Errores y corrección
+
+- **PIM no aparece**: Licencia/rol insuficiente. Utiliza entorno preaprovisionado o caso de análisis, no acceso permanente.
+- **Activación Pending**: Verifica proceso de aprobación y usuario aprobador.
+- **Permiso no inmediato**: Esperar propagación y renovar sesión.
+
+## Fuente oficial
+- [Configure Privileged Identity Management – índice oficial Microsoft](https://microsoftlearning.github.io/mslearn-sec-identity/)

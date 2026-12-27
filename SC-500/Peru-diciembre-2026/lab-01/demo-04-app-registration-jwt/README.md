@@ -1,0 +1,92 @@
+# SC-500 · Demo 04 — App Registration y JWT
+
+Clase 1 · 14 dic 2026 · duración estimada 25 min. Adaptación docente; pendiente de prueba integral en tenant real.
+
+## Problema → solución
+- **Problema:** Una app confunde ID token con autorización de API.
+- **Solución:** Inspeccionar identidad, audiencia, consentimiento y claims sin exponer tokens.
+- **Analogía:** La identificación acredita quién eres; la entrada autoriza una actividad.
+- **Arquitectura:** App registration → Token de identidad → Audiencia / claims → API autorizada
+
+## Requisitos
+Python 3, msal, cuenta de práctica. Device code solo si CA lo permite.
+
+**Costo y alcance:** Sin secretos ni recursos Azure. Solo tenant y suscripción de laboratorio. No elijas dos rutas de escritura para el mismo recurso.
+
+## Abrir desde PowerShell 7
+
+Desde la raíz del repositorio:
+```powershell
+Set-Location .\SC-500\Peru-diciembre-2026
+Invoke-Item .\lab-01\demo-04-app-registration-jwt\index.html
+# Alternativa recomendada: servidor local para compartir configuración
+.\Start-SC500.cmd
+```
+
+Completa el inicio de sesión antes de pegar los bloques:
+```powershell
+$tenant = Read-Host 'Tenant ID (GUID)'
+$subscription = Read-Host 'Subscription ID (GUID)'
+az login --tenant $tenant
+# Espera hasta terminar el selector y recuperar el prompt.
+az account set --subscription $subscription
+& .\Test-DemoRequisitos.ps1 -TenantId $tenant -SubscriptionId $subscription
+$testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demos 01 y 14)'
+```
+
+## 1. Listar aplicaciones de prueba
+
+**Qué y por qué:** Detectar duplicados sin registrar ni solicitar consentimiento.
+
+```powershell
+& .\Invoke-SC500Demo.ps1 -Demo 04 -Action Inspect -TenantId $tenant -SubscriptionId $subscription
+```
+
+**Ruta gráfica:** Entra → App registrations → All applications.
+
+**Resultado esperado:** Aplicaciones con nombre de demo, ID y audiencia.
+
+## 2. Registrar cliente público de laboratorio
+
+**Qué y por qué:** Single tenant; sin client secret. Permiso delegado User.Read solo si está autorizado.
+
+**Ruta gráfica:** Entra → App registrations → New registration → Single tenant → Authentication → Allow public client flows; API permissions → Graph User.Read delegado.
+
+**Resultado esperado:** Client ID, tenant ID y public client habilitado; ningún secreto.
+
+## 3. Ejecutar Python en local
+
+**Qué y por qué:** Solo dispositivo y cuenta de práctica, no mostrar código de dispositivo en una grabación.
+
+**Ejecutar exclusivamente en PowerShell local**
+
+```powershell
+Set-Location .\demo-04-app-registration-jwt
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:TENANT_ID = Read-Host 'Tenant ID'
+$env:APP_ID = Read-Host 'Client ID de la aplicación de laboratorio'
+.\.venv\Scripts\python.exe demo_jwt.py
+```
+
+**Ruta gráfica:** Si el flujo bloqueado, explica la política sin desactivarla.
+
+**Resultado esperado:** Claims seleccionados del ID token; decodificación no valida firma.
+
+## 4. Validar y retirar registro
+
+**Qué y por qué:** Comparar aud, iss, exp; ID token no sirve para llamar a Graph.
+
+**Ruta gráfica:** Entra → App registrations → app exacta → Delete; revisar Enterprise applications. No borrar apps existentes.
+
+**Resultado esperado:** Se retira exclusivamente aplicación creada en la práctica y sus permisos.
+
+## Errores y corrección
+
+- **AADSTS / Device code bloqueado**: No desactivar CA; usar ejemplo sintético de claims.
+- **Consent required**: Solicitar autorización mediante el flujo institucional; no agregar permisos amplios.
+- **Token no es JWT visible**: No depender del formato de tokens para APIs ajenas.
+
+## Fuente oficial
+- [Conditional Access y App Registration – índice oficial Microsoft](https://microsoftlearning.github.io/mslearn-sec-identity/)
+- [Material anterior](../../demo-04-app-registration-jwt/README.md)

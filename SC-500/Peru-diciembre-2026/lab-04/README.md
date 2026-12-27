@@ -1,0 +1,16 @@
+# Clase 4 · Seguridad de red
+
+28 dic 2026 · 19:30–22:30 Perú. Se conserva la planificación previa de clases 1–5; clases 6–8 son propuesta a confirmar según diapositivas. Prepara recursos antes de clase y selecciona los demos según el tiempo disponible.
+
+## Abrir el índice
+
+```powershell
+Set-Location C:\clases\training-delivery\SC-500\Peru-diciembre-2026
+.\Start-SC500.cmd
+```
+
+## Demos
+- [12 — Red: hub-spoke, ASG, NSG, Private Link y Network Watcher](demo-12-network-security/index.html) · 65 min · [README](demo-12-network-security/README.md)
+
+## Práctica individual
+Elige un demo, identifica el riesgo empresarial y el control, reproduce una validación en el entorno aprobado o documenta limitaciones, compara antes/después y entrega evidencia sin secretos. Retira únicamente objetos creados para la práctica.

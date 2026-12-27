@@ -1,0 +1,88 @@
+# SC-500 · Demo 17 — AKS, ACR y Defender for Containers
+
+Clase 6 · 6 ene 2027 · propuesta · duración estimada 45 min. Adaptación docente; pendiente de prueba integral en tenant real.
+
+## Problema → solución
+- **Problema:** Una carga de contenedor depende de imágenes y configuraciones expuestas.
+- **Solución:** Inspeccionar clúster, registro, acceso y Defender; corregir alcance de red y credenciales.
+- **Analogía:** El contenedor es un paquete; su registro es el almacén que también necesita control.
+- **Arquitectura:** AKS workload → ACR registry → Identidad / red → Defender for Containers
+
+## Requisitos
+AKS/ACR de laboratorio preaprovisionados; permisos de lectura y administración controlada. Defender y SKU ACR premium pueden facturar.
+
+**Costo y alcance:** Usar clúster preaprovisionado; AKS/ACR/Defender pueden facturar. Solo tenant y suscripción de laboratorio. No elijas dos rutas de escritura para el mismo recurso.
+
+## Abrir desde PowerShell 7
+
+Desde la raíz del repositorio:
+```powershell
+Set-Location .\SC-500\Peru-diciembre-2026
+Invoke-Item .\lab-06\demo-17-aks-containers\index.html
+# Alternativa recomendada: servidor local para compartir configuración
+.\Start-SC500.cmd
+```
+
+Completa el inicio de sesión antes de pegar los bloques:
+```powershell
+$tenant = Read-Host 'Tenant ID (GUID)'
+$subscription = Read-Host 'Subscription ID (GUID)'
+az login --tenant $tenant
+# Espera hasta terminar el selector y recuperar el prompt.
+az account set --subscription $subscription
+& .\Test-DemoRequisitos.ps1 -TenantId $tenant -SubscriptionId $subscription
+$testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demos 01 y 14)'
+```
+
+## 1. Inspeccionar recursos y contexto
+
+**Qué y por qué:** Solo lectura en la suscripción seleccionada; identifica exclusivamente recursos de laboratorio.
+
+```powershell
+& .\Invoke-SC500Demo.ps1 -Demo 17 -Action Inspect -TenantId $tenant -SubscriptionId $subscription
+```
+
+**Ruta gráfica:** Azure → All resources → filtrar tipo y grupo de práctica.
+
+**Resultado esperado:** Inventario de recursos candidatos y sus RG; no se crea ni cambia ninguno.
+
+## 2. Revisar identidad y ACR
+
+**Qué y por qué:** Distinguir credencial de administrador de identidad con permiso AcrPull.
+
+**Ruta gráfica:** ACR → Access keys e IAM; AKS → Properties / identity; revisar roles y dependencias antes de cambiar.
+
+**Resultado esperado:** Admin user Disabled si aplicación no lo necesita, identidad de kubelet autorizada para pull.
+
+## 3. Corregir acceso del registro
+
+**Qué y por qué:** Nunca cerrar red hasta comprobar conectividad AKS→ACR y SKU adecuado.
+
+**Ruta gráfica:** ACR → Networking; Access keys → Admin user Disabled; AKS → revisar estado de workloads e imágenes.
+
+**Resultado esperado:** Private endpoint/Selected networks revisado y pull legítimo comprobado; admin user deshabilitado solo en registro dedicado.
+
+## 4. Defender for Containers
+
+**Qué y por qué:** Revisar sensor/agentless, cobertura de Kubernetes y evaluación de vulnerabilidades del registro. Activar únicamente con autorización de costo.
+
+**Ruta gráfica:** Defender for Cloud → Environment settings → Containers; Inventory / Recommendations → filtrar AKS y ACR.
+
+**Resultado esperado:** Plan y cobertura visibles; findings solo si existen.
+
+## 5. Validación y restauración
+
+**Qué y por qué:** Si falla ImagePullBackOff, revisar roles, red, DNS y tags/imagen antes de revertir.
+
+**Ruta gráfica:** AKS → Workloads, Events; ACR → Repositories; restaurar línea base autorizada.
+
+**Resultado esperado:** Pods saludables o causa registrada; revertir únicamente configuración de práctica, no borrar clúster preaprovisionado.
+
+## Errores y corrección
+
+- **ImagePullBackOff**: Comprueba identidad AcrPull, DNS red privada, nombre/tag de imagen y permisos.
+- **No aparecen findings**: Escaneo asíncrono; plan/cobertura y artefactos soportados.
+- **ACR Private Endpoint no disponible**: SKU/política no compatible; no ampliar red automáticamente.
+
+## Fuente oficial
+- [Secure Container Workloads with AKS and Defender – índice oficial Microsoft](https://microsoftlearning.github.io/mslearn-sec-identity/)

@@ -1,0 +1,88 @@
+# SC-500 · Demo 20 — Seguridad de identidades de agente con Entra y Defender XDR
+
+Clase 7 · 11 ene 2027 · propuesta · duración estimada 45 min. Adaptación docente; pendiente de prueba integral en tenant real.
+
+## Problema → solución
+- **Problema:** Un agente autónomo tiene permisos que exceden su tarea.
+- **Solución:** Identificar Agent ID, evaluar acceso, CA de agentes y alcance del impacto.
+- **Analogía:** Una credencial de robot debe tener la misma disciplina de mínimo privilegio que una humana.
+- **Arquitectura:** Agente Copilot Studio → Entra Agent ID / CA → Defender XDR → Administración y protección
+
+## Requisitos
+Agente preaprovisionado, licencias/feature disponibles para Agent ID y Copilot Studio, permisos explícitos. No crear políticas sobre todos los agentes.
+
+**Costo y alcance:** Licencias y capacidades M365/Entra dependientes del tenant. Solo tenant y suscripción de laboratorio. No elijas dos rutas de escritura para el mismo recurso.
+
+## Abrir desde PowerShell 7
+
+Desde la raíz del repositorio:
+```powershell
+Set-Location .\SC-500\Peru-diciembre-2026
+Invoke-Item .\lab-07\demo-20-entra-agent-id\index.html
+# Alternativa recomendada: servidor local para compartir configuración
+.\Start-SC500.cmd
+```
+
+Completa el inicio de sesión antes de pegar los bloques:
+```powershell
+$tenant = Read-Host 'Tenant ID (GUID)'
+$subscription = Read-Host 'Subscription ID (GUID)'
+az login --tenant $tenant
+# Espera hasta terminar el selector y recuperar el prompt.
+az account set --subscription $subscription
+& .\Test-DemoRequisitos.ps1 -TenantId $tenant -SubscriptionId $subscription
+$testUser = Read-Host 'UPN opcional del usuario de prueba (obligatorio para demos 01 y 14)'
+```
+
+## 1. Comprobar tenant e inventario de service principals
+
+**Qué y por qué:** Un principal genérico no prueba que sea Agent ID; identificar tipo en portal.
+
+```powershell
+& .\Invoke-SC500Demo.ps1 -Demo 20 -Action Inspect -TenantId $tenant -SubscriptionId $subscription
+```
+
+**Ruta gráfica:** Entra → Agent ID / Enterprise applications (según experiencia disponible).
+
+**Resultado esperado:** Tenant confirmado e inventario limitado, sin exponer credenciales.
+
+## 2. Identificar un agente preaprovisionado
+
+**Qué y por qué:** Localizar Agent identity, blueprint y agent user cuando aplique; revisar permisos y propietario.
+
+**Ruta gráfica:** Entra → Agent ID → agente de laboratorio; Copilot Studio → agente → Settings / Channels / Security.
+
+**Resultado esperado:** Identificadores exactos y alcance del agente; no confundir identidad con usuario interactivo.
+
+## 3. Evaluar CA específica
+
+**Qué y por qué:** En entorno exclusivo, política que apunta únicamente a identidad de agente o agent user test; usar Report-only si soportado.
+
+**Ruta gráfica:** Entra → Conditional Access → New policy → seleccionar tipo de identidad y prueba exacta. Evitar All agents; no aplicar si la interfaz no admite limitar alcance.
+
+**Resultado esperado:** Scope exacto registrado y sin afectar usuarios/otros agentes.
+
+## 4. Analizar blast radius
+
+**Qué y por qué:** Defender XDR puede evidenciar permisos, activos alcanzables y señales cuando la función esté disponible.
+
+**Ruta gráfica:** Defender portal → Assets/Identities/Agent inventory o experiencia de agente disponible → investigar agente.
+
+**Resultado esperado:** Lista de activos/permiso efectivo o pendiente por falta de señal.
+
+## 5. Controlar y restaurar
+
+**Qué y por qué:** En M365 admin y Copilot Studio revisar gestión y real-time protection; habilitar solo para agente test. Retirar política test tras evidencia.
+
+**Ruta gráfica:** Microsoft 365 admin center → Agents; Copilot Studio → Security/real-time protection según disponibilidad.
+
+**Resultado esperado:** Política y protección registradas; cambios de práctica retirados según autorización.
+
+## Errores y corrección
+
+- **Agent ID no aparece**: Revisar licencias, disponibilidad y provisioning; usar entorno del proveedor.
+- **CA no permite scope de agente**: No sustituir por All users ni All workload identities; usar análisis de solo lectura.
+- **XDR sin señales**: No afirmar detección; registrar limitación.
+
+## Fuente oficial
+- [Secure Microsoft Entra Agent Identities – índice oficial Microsoft](https://microsoftlearning.github.io/mslearn-sec-identity/)

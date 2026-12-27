@@ -1,0 +1,530 @@
+[
+  {
+    "id": "01",
+    "cl": 1,
+    "title": "Azure RBAC y mínimo privilegio",
+    "script": "lab-01/demo-01-azure-rbac/scripts/Invoke-Demo01.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      },
+      {
+        "name": "Prepare",
+        "write": true
+      },
+      {
+        "name": "TestReader",
+        "write": true
+      },
+      {
+        "name": "Remediate",
+        "write": true
+      },
+      {
+        "name": "Validate",
+        "write": true
+      },
+      {
+        "name": "Cleanup",
+        "write": true
+      }
+    ],
+    "steps": 7,
+    "path": "lab-01/demo-01-azure-rbac"
+  },
+  {
+    "id": "02",
+    "cl": 1,
+    "title": "Managed Identity + Key Vault",
+    "script": "lab-01/demo-02-managed-identity/scripts/Invoke-Demo02.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      },
+      {
+        "name": "Prepare",
+        "write": true
+      },
+      {
+        "name": "Deploy",
+        "write": true
+      },
+      {
+        "name": "Probe",
+        "write": false
+      },
+      {
+        "name": "Grant",
+        "write": true
+      },
+      {
+        "name": "Revoke",
+        "write": true
+      },
+      {
+        "name": "Cleanup",
+        "write": true
+      }
+    ],
+    "steps": 7,
+    "path": "lab-01/demo-02-managed-identity"
+  },
+  {
+    "id": "06",
+    "cl": 2,
+    "title": "Key Vault con identidad administrada: 403 → 200",
+    "script": "lab-02/demo-06-key-vault-managed-identity/scripts/Invoke-Demo06.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      },
+      {
+        "name": "Prepare",
+        "write": true
+      },
+      {
+        "name": "Deploy",
+        "write": true
+      },
+      {
+        "name": "Probe",
+        "write": false
+      },
+      {
+        "name": "Grant",
+        "write": true
+      },
+      {
+        "name": "Revoke",
+        "write": true
+      },
+      {
+        "name": "Cleanup",
+        "write": true
+      }
+    ],
+    "steps": 7,
+    "path": "lab-02/demo-06-key-vault-managed-identity"
+  },
+  {
+    "id": "03",
+    "cl": 1,
+    "title": "Conditional Access y What If",
+    "script": "lab-01/demo-03-conditional-access/scripts/Invoke-Demo03.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      },
+      {
+        "name": "Validate",
+        "write": false
+      }
+    ],
+    "steps": 5,
+    "path": "lab-01/demo-03-conditional-access"
+  },
+  {
+    "id": "04",
+    "cl": 1,
+    "title": "App Registration y JWT",
+    "script": "lab-01/demo-04-app-registration-jwt/scripts/Invoke-Demo04.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      }
+    ],
+    "steps": 4,
+    "path": "lab-01/demo-04-app-registration-jwt"
+  },
+  {
+    "id": "05",
+    "cl": 2,
+    "title": "Guardar y recuperar un secreto",
+    "script": "lab-02/demo-05-key-vault/scripts/Invoke-Demo05.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      },
+      {
+        "name": "Prepare",
+        "write": true
+      },
+      {
+        "name": "Grant",
+        "write": true
+      },
+      {
+        "name": "Seed",
+        "write": true
+      },
+      {
+        "name": "Validate",
+        "write": false
+      },
+      {
+        "name": "Cleanup",
+        "write": true
+      }
+    ],
+    "steps": 8,
+    "path": "lab-02/demo-05-key-vault"
+  },
+  {
+    "id": "07",
+    "cl": 2,
+    "title": "Soft Delete y Purge Protection",
+    "script": "lab-02/demo-07-key-vault-soft-delete/scripts/Invoke-Demo07.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      },
+      {
+        "name": "Prepare",
+        "write": true
+      },
+      {
+        "name": "Grant",
+        "write": true
+      },
+      {
+        "name": "Seed",
+        "write": true
+      },
+      {
+        "name": "DeleteSecret",
+        "write": true
+      },
+      {
+        "name": "Recover",
+        "write": true
+      },
+      {
+        "name": "Validate",
+        "write": false
+      },
+      {
+        "name": "Cleanup",
+        "write": true
+      }
+    ],
+    "steps": 8,
+    "path": "lab-02/demo-07-key-vault-soft-delete"
+  },
+  {
+    "id": "08",
+    "cl": 2,
+    "title": "Azure Policy: Audit frente a Deny",
+    "script": "lab-02/demo-08-azure-policy-audit-deny/scripts/Invoke-Demo08.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      },
+      {
+        "name": "Prepare",
+        "write": true
+      },
+      {
+        "name": "TestAudit",
+        "write": true
+      },
+      {
+        "name": "EnableDeny",
+        "write": true
+      },
+      {
+        "name": "TestDeny",
+        "write": true
+      },
+      {
+        "name": "Cleanup",
+        "write": true
+      }
+    ],
+    "steps": 7,
+    "path": "lab-02/demo-08-azure-policy-audit-deny"
+  },
+  {
+    "id": "09",
+    "cl": 2,
+    "title": "Resource Locks: CanNotDelete / ReadOnly",
+    "script": "lab-02/demo-09-resource-locks/scripts/Invoke-Demo09.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      },
+      {
+        "name": "Prepare",
+        "write": true
+      },
+      {
+        "name": "TestDelete",
+        "write": true
+      },
+      {
+        "name": "ReadOnly",
+        "write": true
+      },
+      {
+        "name": "Remediate",
+        "write": true
+      },
+      {
+        "name": "Cleanup",
+        "write": true
+      }
+    ],
+    "steps": 6,
+    "path": "lab-02/demo-09-resource-locks"
+  },
+  {
+    "id": "10",
+    "cl": 3,
+    "title": "Proteger Azure Storage: SAS, firewall y Defender",
+    "script": "lab-03/demo-10-azure-storage/scripts/Invoke-Demo10.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      },
+      {
+        "name": "Prepare",
+        "write": true
+      },
+      {
+        "name": "Network",
+        "write": true
+      },
+      {
+        "name": "Diagnostics",
+        "write": true
+      },
+      {
+        "name": "TestFirewall",
+        "write": true
+      },
+      {
+        "name": "Validate",
+        "write": false
+      },
+      {
+        "name": "Cleanup",
+        "write": true
+      }
+    ],
+    "steps": 11,
+    "path": "lab-03/demo-10-azure-storage"
+  },
+  {
+    "id": "11",
+    "cl": 3,
+    "title": "Proteger Azure SQL: Entra, auditoría y Private Endpoint",
+    "script": "lab-03/demo-11-azure-sql/scripts/Invoke-Demo11.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      },
+      {
+        "name": "Prepare",
+        "write": true
+      },
+      {
+        "name": "PrivateLink",
+        "write": true
+      },
+      {
+        "name": "Validate",
+        "write": false
+      },
+      {
+        "name": "Cleanup",
+        "write": true
+      }
+    ],
+    "steps": 11,
+    "path": "lab-03/demo-11-azure-sql"
+  },
+  {
+    "id": "12",
+    "cl": 4,
+    "title": "Red: hub-spoke, ASG, NSG, Private Link y Network Watcher",
+    "script": "lab-04/demo-12-network-security/scripts/Invoke-Demo12.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      },
+      {
+        "name": "Prepare",
+        "write": true
+      },
+      {
+        "name": "ApplyNSG",
+        "write": true
+      },
+      {
+        "name": "PrivateLink",
+        "write": true
+      },
+      {
+        "name": "Validate",
+        "write": false
+      },
+      {
+        "name": "Cleanup",
+        "write": true
+      }
+    ],
+    "steps": 7,
+    "path": "lab-04/demo-12-network-security"
+  },
+  {
+    "id": "13",
+    "cl": 5,
+    "title": "Identificar riesgos de datos para IA con Purview",
+    "script": "lab-05/demo-13-purview-dspm/scripts/Invoke-Demo13.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      }
+    ],
+    "steps": 6,
+    "path": "lab-05/demo-13-purview-dspm"
+  },
+  {
+    "id": "14",
+    "cl": 1,
+    "title": "Privileged Identity Management: acceso Just-in-Time",
+    "script": "lab-01/demo-14-pim/scripts/Invoke-Demo14.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      }
+    ],
+    "steps": 5,
+    "path": "lab-01/demo-14-pim"
+  },
+  {
+    "id": "15",
+    "cl": 6,
+    "title": "AI Gateway y seguridad de Foundry",
+    "script": "lab-06/demo-15-foundry-ai-gateway/scripts/Invoke-Demo15.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      }
+    ],
+    "steps": 6,
+    "path": "lab-06/demo-15-foundry-ai-gateway"
+  },
+  {
+    "id": "16",
+    "cl": 6,
+    "title": "Monitorear seguridad de IA con Defender for Cloud",
+    "script": "lab-06/demo-16-defender-ai/scripts/Invoke-Demo16.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      }
+    ],
+    "steps": 4,
+    "path": "lab-06/demo-16-defender-ai"
+  },
+  {
+    "id": "17",
+    "cl": 6,
+    "title": "AKS, ACR y Defender for Containers",
+    "script": "lab-06/demo-17-aks-containers/scripts/Invoke-Demo17.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      }
+    ],
+    "steps": 5,
+    "path": "lab-06/demo-17-aks-containers"
+  },
+  {
+    "id": "18",
+    "cl": 7,
+    "title": "App Services, WAF y API Management",
+    "script": "lab-07/demo-18-appservice-apim/scripts/Invoke-Demo18.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      }
+    ],
+    "steps": 6,
+    "path": "lab-07/demo-18-appservice-apim"
+  },
+  {
+    "id": "19",
+    "cl": 7,
+    "title": "Defender CSPM: postura, cumplimiento y rutas de ataque",
+    "script": "lab-07/demo-19-defender-cspm/scripts/Invoke-Demo19.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      }
+    ],
+    "steps": 4,
+    "path": "lab-07/demo-19-defender-cspm"
+  },
+  {
+    "id": "20",
+    "cl": 7,
+    "title": "Seguridad de identidades de agente con Entra y Defender XDR",
+    "script": "lab-07/demo-20-entra-agent-id/scripts/Invoke-Demo20.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      }
+    ],
+    "steps": 5,
+    "path": "lab-07/demo-20-entra-agent-id"
+  },
+  {
+    "id": "21",
+    "cl": 8,
+    "title": "Microsoft Sentinel: recolección y automatización",
+    "script": "lab-08/demo-21-sentinel/scripts/Invoke-Demo21.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      }
+    ],
+    "steps": 6,
+    "path": "lab-08/demo-21-sentinel"
+  },
+  {
+    "id": "22",
+    "cl": 8,
+    "title": "Microsoft Security Copilot: investigación con evidencia",
+    "script": "lab-08/demo-22-security-copilot/scripts/Invoke-Demo22.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      }
+    ],
+    "steps": 5,
+    "path": "lab-08/demo-22-security-copilot"
+  }
+]

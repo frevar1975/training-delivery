@@ -1,0 +1,4 @@
+DATOS SINTÉTICOS — CONFIDENTIAL HR
+Employee: Training Person 01
+Synthetic ID: DEMO-HR-001
+Salary: 145000 (fictitious)
