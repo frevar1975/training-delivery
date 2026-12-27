@@ -95,7 +95,7 @@ Introduce el dominio y alias del administrador. Los comandos se actualizan sin a
 
 ## Libreto docente: problema → solución → demo
 
-Usa el botón **Vista de clase** (activo al abrir) para proyectar el contenido con tipografía grande, diagramas, objetivos de negocio y preguntas. Cada paso contiene **Comandos y procedimiento técnico**, inicialmente plegado; ábrelo para ejecutar el bloque manualmente. **Vista técnica** despliega los comandos y oculta las tarjetas teóricas. La navegación paso a paso y el progreso son los originales.
+Usa el botón **Vista de clase** (activo al abrir) para proyectar el contenido con tipografía del curso, diagramas, objetivos de negocio y preguntas. Cada paso contiene **Comandos y procedimiento técnico**, inicialmente plegado; ábrelo para ejecutar el bloque manualmente. **Vista técnica** despliega los comandos y oculta las tarjetas teóricas. La navegación paso a paso y el progreso son los originales.
 
 - Paso 1: autenticación frente a autorización; verifica la raíz del tenant.
 - Paso 2: mínimo privilegio; interpreta la línea base real de Finance e Internal.
