@@ -36,7 +36,7 @@ function refresh(){
 }
 for(const pre of commands){
   const area=pre.nextElementSibling,btn=area?.querySelector('.copy'),msg=area?.querySelector('.copy-status');
-  if(btn)btn.addEventListener('click',()=>AB650Clipboard.copy(pre.textContent,btn,msg));
+  if(btn)btn.addEventListener('click',()=>AB650Manual.show(pre.textContent,btn,msg));
 }
 [tenant,root,alias,...extras.map(by)].filter(Boolean).forEach(el=>el.addEventListener('input',refresh));
 const toggle=by('toggleVisual');

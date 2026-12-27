@@ -2,7 +2,7 @@
 
 ## Paso 0 — Ubicación y comprobación previa (obligatorio)
 
-**Carpeta relativa a la raíz del curso:** `lab-02\demo-05-rcd`. No importa en qué carpeta se instaló el repositorio; no copies rutas de otra máquina. Abre Windows PowerShell 5.1 con `powershell.exe -NoProfile` (salvo que el demo indique otra versión). Ejecuta el siguiente bloque completo desde cualquier carpeta. Escribe la ruta absoluta de la raíz del curso (Enter usa la predeterminada). Si falta, se crea; los scripts y datos faltantes se descargan sin reemplazar archivos locales. Alternativamente, desde el panel local, usa **Copiar preparación**; detecta la raíz y los botones de los pasos incluyen descarga y comprobación.
+**Carpeta relativa a la raíz del curso:** `lab-02\demo-05-rcd`. No importa en qué carpeta se instaló el repositorio; no copies rutas de otra máquina. Abre Windows PowerShell 5.1 con `powershell.exe -NoProfile` (salvo que el demo indique otra versión). Ejecuta el siguiente bloque completo desde cualquier carpeta. Escribe la ruta absoluta de la raíz del curso (Enter usa la predeterminada). Si falta, se crea; los scripts y datos faltantes se descargan sin reemplazar archivos locales. Alternativamente, desde el panel local, usa **Ver preparación completa**; detecta la raíz y los botones de los pasos incluyen descarga y comprobación.
 
 ```powershell
 . {
@@ -89,7 +89,7 @@ Desde la carpeta de esta demo:
 Start-Process .\index.html
 ~~~
 
-Introduce el dominio real en la página y pulsa Aplicar; los botones de copiar quedan bloqueados hasta hacerlo. Cada botón copia la preparación de la carpeta del demo. Selecciona la identidad, el permiso de Internal y el estado ficticio de RCD. Puedes incluir una segunda copia hipotética en otro sitio con acceso y sin restricción para discutir el alcance por sitio.
+Introduce el dominio real en la página y pulsa Aplicar; los botones Ver bloque completo quedan bloqueados hasta hacerlo. Cada botón muestra la preparación de la carpeta del demo. Selecciona la identidad, el permiso de Internal y el estado ficticio de RCD. Puedes incluir una segunda copia hipotética en otro sitio con acceso y sin restricción para discutir el alcance por sitio.
 
 ## 1. Diagnóstico de SharePoint (ventana A)
 

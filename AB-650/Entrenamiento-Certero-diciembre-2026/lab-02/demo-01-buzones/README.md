@@ -21,7 +21,7 @@ Abre el `index.html` principal del curso y selecciona **Lab 2 → Demo 02.01 —
 
 - **Alternativa gráfica: portal.** Los pasos de Microsoft 365 admin center, Exchange admin center y Outlook Web bastan para realizar y repetir el ejercicio sin scripts. Algunas propiedades técnicas (GUID, ItemCount) se ven con PowerShell si deseas evidencia adicional.
 - **Ruta principal: PowerShell.** Usa Windows PowerShell 5.1 x64 y una consola limpia exclusivamente para Exchange Online. Las pruebas finales de acceso, envío y recepción se hacen como los usuarios en Outlook Web, no como administrador.
-- En la página HTML los comandos nativos de Exchange aparecen siempre visibles, con explicación de parámetros, y el botón Copiar incluye las variables de esta ejecución. Al final de cada paso abre **Alternativa gráfica** para ver la misma operación en el portal. **Automatización opcional** muestra los atajos del script auxiliar para repetir la demo. Ejecuta solo una alternativa de escritura.
+- En la página HTML los comandos nativos de Exchange aparecen siempre visibles, con explicación de parámetros, y el botón Ver bloque completo muestra las variables de esta ejecución. Al final de cada paso abre **Alternativa gráfica** para ver la misma operación en el portal. **Automatización opcional** muestra los atajos del script auxiliar para repetir la demo. Ejecuta solo una alternativa de escritura.
 - No uses usuarios de producción, destinatarios externos ni mensajes reales. No almacenes contraseñas. El buzón compartido debe permanecer bloqueado para inicio directo.
 - Las escrituras con PowerShell verifican un buzón marcado de la demo. El script auxiliar trabaja exclusivamente con alias y SMTP exactos, tipo SharedMailbox y marca CustomAttribute15=AB650-Lab2-Demo02.1. No adopta otros buzones automáticamente. Si creaste por portal y quieres migrar después a los scripts, usa RegisterPortal solo para el objeto dedicado, atributo vacío y confirmación explícita; si prefieres portal, no necesitas registrar la marca.
 - Los estados de progreso de la página se guardan localmente si el navegador permite almacenamiento. Son marcas del instructor, no confirmación automática del tenant.
@@ -37,7 +37,7 @@ Abre el `index.html` principal del curso y selecciona **Lab 2 → Demo 02.01 —
 
 En el HTML aplica el dominio y, si usas PowerShell, la carpeta raíz local del curso. Se crean comandos personalizados. El asunto AB650-0201-<RunId> debe ser único por ejecución y coincidir exactamente en Outlook y Message Trace.
 
-En la ruta manual de PowerShell, copia primero **Copiar preparación y descarga** (o ejecuta el bloque siguiente). Crea la raíz del curso y recupera los archivos faltantes sin sobrescribir. Después queda ubicada en la carpeta de la demo.
+En la ruta manual de PowerShell, abre primero **Ver preparación completa** y copia manualmente el texto (o ejecuta el bloque siguiente). Crea la raíz del curso y recupera los archivos faltantes sin sobrescribir. Después queda ubicada en la carpeta de la demo.
 
 ~~~powershell
 . {
