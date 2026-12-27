@@ -213,6 +213,73 @@ function lines(folder,lab='',relative=''){
 }
 /* Descargas web: copias binarias de los scripts enlazados. No dependen de fetch(file:).
    Regenerar con scripts/Build-WebDownloads.ps1 después de editar un .ps1 enlazado. */
+
+/* AB-650: anclar los scripts autorizados mostrados en la página a la raíz real.
+   Cambiar de carpeta en PowerShell ya no rompe una invocación visible. */
+function anchorPowerShell(text,folder,relative=''){
+  if(!absolute(folder))return text;
+  const root=folder.replace(/[\\/]+$/,'');
+  const resolve=ref=>{
+    const clean=ref.replace(/\\/g,'/').replace(/^(?:\.{1,2}\/)+/,'');
+    const candidates=[relative?relative+'/'+clean:'',clean];
+    const match=candidates.find(c=>manifest.includes(c)&&/\.ps1$/i.test(c));
+    return match?root+'\\'+match.replace(/\//g,'\\'):'';
+  };
+  let out=String(text);
+  // El validador se usa desde el repositorio, no desde Downloads (posible copia antigua).
+  out=out.replace(/&\s*\(Join-Path\s+\$env:USERPROFILE\s+['"]Downloads[\\/]Test-DemoRequisitos\.ps1['"]\)/gi,()=> '& '+q(root+'\\Test-DemoRequisitos.ps1'));
+  // Referencias relativas entre comillas (incluye & y Test-Path -LiteralPath).
+  out=out.replace(/(['"])((?:\.{1,2}[\\/])+[A-Za-z0-9_.\\/-]+\.ps1)\1/gi,(m,quote,ref)=>{const path=resolve(ref);return path?q(path):m;});
+  // Invocación directa de script al principio de línea, con o sin operador &.
+  out=out.replace(/^([ \t]*)(?:&[ \t]+)?((?:\.{1,2}[\\/])+[A-Za-z0-9_.\\/-]+\.ps1)(?=\s|$)/gim,(m,indent,ref)=>{const path=resolve(ref);return path?indent+'& '+q(path):m;});
+  return out;
+}
+function inheritAdminProfile(doc){
+  const params=new URLSearchParams(location.hash.slice(1));
+  const alias=(params.get('adminAlias')||'').trim(),tenant=(params.get('tenant')||'').trim();
+  if(params.get('course')!=='1'||! /^[a-z0-9][a-z0-9._-]{0,63}$/i.test(alias)||! /^[a-z0-9][a-z0-9-]*\.onmicrosoft\.com$/i.test(tenant))return;
+  for(const field of [doc.getElementById('admin'),doc.getElementById('alias')]){
+    if(!field)continue;
+    const label=doc.querySelector('label[for="'+field.id+'"]');
+    const name=label?.textContent||'';
+    if(!/administrador/i.test(name)||/no administrador/i.test(name))continue;
+    field.value=/\bUPN\b/i.test(name)?alias+'@'+tenant:alias;
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+    field.dispatchEvent(new Event('change',{bubbles:true}));
+    const form=doc.getElementById('tenantForm');
+    if(form)form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+    else if(doc.getElementById('apply')&&doc.getElementById('configStatus'))doc.getElementById('apply').click();
+    field.readOnly=true;field.setAttribute('aria-readonly','true');
+    field.title='Administrador heredado del perfil del curso. Usa Cambiar tenant / admin en el índice.';
+  }
+}
+function bindAbsoluteCommands(doc){
+  const rel=(decodeURIComponent(location.pathname).match(/(?:^|\/)(lab-0[0-7]\/demo-[a-z0-9-]+)\/index\.html$/i)||[])[1];
+  if(!rel)return;
+  const field=doc.getElementById('ab650-folder')||doc.getElementById('rootFolder');
+  const getRoot=()=>{const value=(field?.value||'').trim().replace(/^"|"$/g,'');return value||localRoot(false)||defaultPath;};
+  const seen=new WeakMap();
+  let queued=false;
+  const rewrite=()=>{
+    queued=false;const folder=getRoot();if(!absolute(folder))return;
+    for(const pre of doc.querySelectorAll('pre')){
+      if(pre.id==='ab650-preview')continue;
+      const node=pre.querySelector('code')||pre;
+      const current=node.textContent||'',previous=seen.get(node);
+      const original=previous&&current===previous.output?previous.original:current;
+      const output=anchorPowerShell(original,folder,rel);
+      seen.set(node,{original,output});
+      if(output!==current)node.textContent=output;
+    }
+  };
+  const schedule=()=>{if(!queued){queued=true;queueMicrotask(rewrite);}};
+  if(field&&!field.value.trim()){field.value=localRoot(false)||defaultPath;field.dispatchEvent(new Event('input',{bubbles:true}));}
+  rewrite();
+  field?.addEventListener('input',schedule);
+  // Preserve the original template after tenant/alias changes and dynamically rendered steps.
+  new MutationObserver(schedule).observe(doc.body,{childList:true,characterData:true,subtree:true});
+}
+
 /* BEGIN AB650 WEB FILES */
 const webFiles = {
   "Get-AgentIdentityEvidence.ps1": "I1JlcXVpcmVzIC1WZXJzaW9uIDUuMQpbQ21kbGV0QmluZGluZygpXQpwYXJhbSgKIFtWYWxpZGF0ZVNldCgnUmVhZCcsJ1NpbXVsYXRlJyldW3N0cmluZ10kTW9kZT0nU2ltdWxhdGUnLAogW1ZhbGlkYXRlUGF0dGVybignXlthLXpBLVowLTldW2EtekEtWjAtOS1dezAsNjJ9XC5vbm1pY3Jvc29mdFwuY29tJCcpXVtzdHJpbmddJFRlbmFudCwKIFtndWlkXSRPYmplY3RJZAopCiRFcnJvckFjdGlvblByZWZlcmVuY2U9J1N0b3AnCmlmICgkTW9kZSAtZXEgJ1NpbXVsYXRlJykgewogJGRhdGE9Sm9pbi1QYXRoIChTcGxpdC1QYXRoIChTcGxpdC1QYXRoICRQU1NjcmlwdFJvb3QgLVBhcmVudCkgLVBhcmVudCkgJ2RhdGEnCiAkYz1HZXQtQ29udGVudCAtTGl0ZXJhbFBhdGggKEpvaW4tUGF0aCAkZGF0YSAnYWdlbnRzLWNhc2UuanNvbicpIC1SYXcgfCBDb252ZXJ0RnJvbS1Kc29uCiBpZiAoJGMuc291cmNlIC1ub3RsaWtlICdTWU5USEVUSUMqJykgeyB0aHJvdyAnRXhwZWN0ZWQgc3ludGhldGljIGZpeHR1cmUuJyB9CiBXcml0ZS1Ib3N0ICRjLnNvdXJjZSAtRm9yZWdyb3VuZENvbG9yIFllbGxvdwogJGMuaWRlbnRpdHkgfCBGb3JtYXQtTGlzdAogV3JpdGUtSG9zdCAnSWYgc3BvbnNvciBjaGFuZ2VzIHJvbGUsIHRyYW5zZmVyIHRvIGFuIGFjY291bnRhYmxlIGFwcHJvdmVkIHN1Y2Nlc3Nvcjsgbm8gcmVhbCB3b3JrZmxvdyBydW4uJwogcmV0dXJuCn0KaWYgKCEkVGVuYW50IC1vciAkVGVuYW50IC1tYXRjaCAnXih0dS10ZW5hbnR8eW91cnRlbmFudHx0ZW5hbnQtZXhhbXBsZSlcLicgLW9yICEkT2JqZWN0SWQgLW9yICRPYmplY3RJZCAtZXEgW2d1aWRdOjpFbXB0eSkgeyB0aHJvdyAnUmVhZCByZXF1aXJlcyB0aGUgYXV0aG9yaXplZCBsYWIgdGVuYW50IGFuZCBleGFjdCBBZ2VudCBpZGVudGl0eSBPYmplY3QgSUQgKG5vdCByZWdpc3RyeSBJRCkuJyB9CkltcG9ydC1Nb2R1bGUgTWljcm9zb2Z0LkdyYXBoLkF1dGhlbnRpY2F0aW9uIC1SZXF1aXJlZFZlcnNpb24gMi40MS4yCkNvbm5lY3QtTWdHcmFwaCAtVGVuYW50SWQgJFRlbmFudCAtU2NvcGVzICdBZ2VudElkZW50aXR5LlJlYWQuQWxsJyAtQ29udGV4dFNjb3BlIFByb2Nlc3MgLU5vV2VsY29tZQokY3R4PUdldC1NZ0NvbnRleHQKaWYgKCEkY3R4IC1vciAkY3R4LkF1dGhUeXBlIC1uZSAnRGVsZWdhdGVkJyAtb3IgJGN0eC5BY2NvdW50IC1ub3RsaWtlICIqQCRUZW5hbnQiKSB7IHRocm93ICdXcm9uZyBhY2NvdW50L3RlbmFudC4nIH0KJHVyaT0naHR0cHM6Ly9ncmFwaC5taWNyb3NvZnQuY29tL3YxLjAvc2VydmljZVByaW5jaXBhbHMvezB9L21pY3Jvc29mdC5ncmFwaC5hZ2VudElkZW50aXR5JyAtZiAkT2JqZWN0SWQKJGE9SW52b2tlLU1nR3JhcGhSZXF1ZXN0IC1NZXRob2QgR0VUIC1VcmkgJHVyaQppZiAoJGEuaWQgLW5lICRPYmplY3RJZC5Ub1N0cmluZygpKSB7IHRocm93ICdVbmV4cGVjdGVkIG9iamVjdCByZXR1cm5lZC4nIH0KW3BzY3VzdG9tb2JqZWN0XUB7T2JqZWN0SWQ9JGEuaWQ7IERpc3BsYXlOYW1lPSRhLmRpc3BsYXlOYW1lOyBTZXJ2aWNlUHJpbmNpcGFsVHlwZT0kYS5zZXJ2aWNlUHJpbmNpcGFsVHlwZTsgQmx1ZXByaW50SWQ9JGEuYWdlbnRJZGVudGl0eUJsdWVwcmludElkOyBBY2NvdW50RW5hYmxlZD0kYS5hY2NvdW50RW5hYmxlZH0gfCBGb3JtYXQtTGlzdApXcml0ZS1Ib3N0ICdSZWFkLW9ubHk6IGNvbmZpcm0gb3duZXJzaGlwLCBzcG9uc29yLCBtYW5hZ2VyLCBlbnRpdGxlbWVudCBncmFudCBhbmQgQ0Egc2NvcGUgaW4gRW50cmEuIEJsYW5rIHByb3BlcnRpZXMgYXJlIG5vdCBwcm9vZiBvZiBhYnNlbmNlLicK",
@@ -261,7 +328,7 @@ function bindWebDownloads(doc){
   }
 }
 if(typeof document!=='undefined'){
-  const setup=()=>bindWebDownloads(document);
+  const setup=()=>{bindWebDownloads(document);inheritAdminProfile(document);bindAbsoluteCommands(document);};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});
   else setup();
 }
@@ -340,5 +407,5 @@ async function copyText(value,trigger,status){
 }
 global.AB650Clipboard={write:writeClipboard,manual:manualClipboard,copy:copyText,notice:clipboardNotice};
 
-global.AB650Download={lines,localRoot,absolute,defaultPath,filesFor,bindWebDownloads};
+global.AB650Download={lines,localRoot,absolute,defaultPath,filesFor,bindWebDownloads,anchorPowerShell};
 })(typeof window!=='undefined'?window:globalThis);

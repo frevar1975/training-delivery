@@ -103,7 +103,9 @@ En sesión independiente (powershell.exe -NoProfile), instala MicrosoftTeams si 
 ```powershell
 $tenant = (Read-Host 'Dominio real del tenant autorizado').Trim()
 if ($tenant -notmatch '^[A-Za-z0-9][A-Za-z0-9-]*(?:\.[A-Za-z0-9][A-Za-z0-9-]*)+$' -or $tenant -match '^(tu-tenant|yourtenant|your-tenant)\.') { throw 'Dominio no valido o de ejemplo.' }
-$admin = "admin@$tenant"
+$adminAlias = (Read-Host 'Alias REAL del administrador (sin @)').Trim()
+if ($adminAlias -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$') { throw 'Introduce el alias real de tu cuenta administradora.' }
+$admin = "$adminAlias@$tenant"
 $tenantId = Read-Host "Id del tenant (GUID)"
 Import-Module MicrosoftTeams -ErrorAction Stop
 Connect-MicrosoftTeams -TenantId $tenantId -AccountId $admin -ErrorAction Stop

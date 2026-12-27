@@ -7,7 +7,7 @@ param(
     [Parameter(Mandatory=$true)]
     [string]$Admin,
     [Parameter(Mandatory=$true)]
-    [ValidateSet('Prepare','Begin','Remediate','Status')]
+    [ValidateSet('Inspect','Prepare','Begin','Remediate','Status')]
     [string]$Action
 )
 $ErrorActionPreference = 'Stop'
@@ -26,19 +26,42 @@ if ($Admin -notmatch '^[^@]+@[^@]+$' -or $Admin.Split('@')[-1] -ne $Tenant) {
 function Normalize-Login([string]$Login) {
     return ($Login -split '\|')[-1].Trim().ToLowerInvariant()
 }
+function Get-SiteDifferences($Site) {
+    if (!$Site) { return 'Site not found.' }
+    if (([string]$Site.Url).TrimEnd('/') -ne $siteUrl) { "URL: expected $siteUrl; actual $($Site.Url)" }
+    if ($Site.Title -ne $siteName) { "Title: expected $siteName; actual $($Site.Title)" }
+    if ($Site.Template -ne 'SITEPAGEPUBLISHING#0') { "Template: expected SITEPAGEPUBLISHING#0; actual $($Site.Template)" }
+    if ((Normalize-Login $Site.Owner) -ne (Normalize-Login $Admin)) {
+        "Owner: expected $Admin; actual $($Site.Owner). Correct the configured admin alias; do not change the site owner."
+    }
+}
 function Assert-Site {
     $s = Get-SPOSite -Identity $siteUrl -ErrorAction Stop
-    if (!$s -or $s.Url -ne $siteUrl -or $s.Title -ne $siteName -or
-        $s.Template -ne 'SITEPAGEPUBLISHING#0' -or
-        (Normalize-Login $s.Owner) -ne (Normalize-Login $Admin)) {
-        throw 'Site identity, template or owner does not match the lab. Stop.'
+    $differences = @(Get-SiteDifferences $s)
+    if ($differences.Count) {
+        throw ("Lab site preflight failed. No permission changes authorized. " + ($differences -join ' | '))
     }
+}
+if ($Action -eq 'Inspect') {
+    $sites = @(Get-SPOSite -Limit All -ErrorAction Stop | Where-Object { $_.Url -eq $siteUrl })
+    if ($sites.Count -eq 0) {
+        Write-Host "[INFO] Lab site does not exist. Prepare can create it after confirmation. Configured administrator: $Admin"
+        return
+    }
+    if ($sites.Count -gt 1) { throw 'Multiple matching lab sites. Stop.' }
+    $s = Get-SPOSite -Identity $siteUrl -ErrorAction Stop
+    $s | Select-Object Url,Title,Template,Owner
+    Write-Host "Configured administrator: $Admin"
+    $differences = @(Get-SiteDifferences $s)
+    if ($differences.Count) { $differences | ForEach-Object { Write-Warning $_ } }
+    else { Write-Host '[OK] Lab site identity and owner match.' -ForegroundColor Green }
+    return
 }
 function Get-CheckedGroup([string]$Name) {
     $g = Get-SPOSiteGroup -Site $siteUrl -Group $Name -ErrorAction Stop
     if (!$g -or $g.LoginName -ne $Name -or
         (Normalize-Login $g.OwnerLoginName) -ne (Normalize-Login $Admin)) {
-        throw "Group identity or owner does not match: $Name"
+        throw "Group identity or owner mismatch: $Name. Expected owner: $Admin; actual: $($g.OwnerLoginName). Review existing group; no automatic takeover."
     }
     $roles = @($g.Roles | Where-Object { $_ })
     if (@($roles | Where-Object { [string]$_ -ne 'Read' }).Count -gt 0) {
@@ -53,13 +76,25 @@ function Get-CheckedGroup([string]$Name) {
     return $g
 }
 if ($Action -eq 'Prepare') {
-    if ((Read-Host 'Prepare ONLY the dedicated site and sample groups (YES)') -ne 'YES') { throw 'Canceled.' }
+    Write-Host "Lab site: $siteUrl | Configured administrator: $Admin"
     $sites = @(Get-SPOSite -Limit All -ErrorAction Stop |
         Where-Object { $_.Url -eq $siteUrl })
+    if ($sites.Count -gt 1) { throw 'Multiple matching lab sites. Stop.' }
+    if ($sites.Count -eq 1) {
+        Assert-Site
+        # Validate both existing groups before asking to change any permissions.
+        $existing = @(Get-SPOSiteGroup -Site $siteUrl -Limit 1000 -ErrorAction Stop)
+        foreach ($name in @($finance,$internal)) {
+            if ($name -in $existing.LoginName) { $null = Get-CheckedGroup $name }
+        }
+    }
     if ($sites.Count -eq 0) {
         $deleted = @(Get-SPODeletedSite -Limit All -ErrorAction Stop |
             Where-Object { $_.Url -eq $siteUrl })
         if ($deleted.Count -gt 0) { throw 'URL reserved in recycle bin; do not delete existing site.' }
+    }
+    if ((Read-Host 'Prepare ONLY the dedicated site and sample groups (YES)') -ne 'YES') { throw 'Canceled.' }
+    if ($sites.Count -eq 0) {
         New-SPOSite -Title $siteName -Url $siteUrl -Owner $Admin -Template 'SITEPAGEPUBLISHING#0' -StorageQuota 1024 -ErrorAction Stop | Out-Null
     }
     Assert-Site
@@ -67,6 +102,11 @@ if ($Action -eq 'Prepare') {
     foreach ($name in @($finance,$internal)) {
         if ($name -notin $existing.LoginName) {
             New-SPOSiteGroup -Site $siteUrl -Group $name -PermissionLevels 'Read' -ErrorAction Stop | Out-Null
+            # This group was just created by this run, so assigning the confirmed lab admin is safe.
+            $created = Get-SPOSiteGroup -Site $siteUrl -Group $name -ErrorAction Stop
+            if ((Normalize-Login $created.OwnerLoginName) -ne (Normalize-Login $Admin)) {
+                Set-SPOSiteGroup -Site $siteUrl -Identity $name -Owner $Admin -ErrorAction Stop | Out-Null
+            }
         }
         $g = Get-CheckedGroup $name
         # Prepare starts from a safe baseline, before adding any missing users.

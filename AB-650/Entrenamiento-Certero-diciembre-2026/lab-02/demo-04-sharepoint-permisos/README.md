@@ -99,7 +99,9 @@ Introduce el dominio y alias del administrador. Los comandos se actualizan sin a
 $tenant = (Read-Host 'Dominio real del tenant autorizado').Trim()
 if ($tenant -notmatch '^[A-Za-z0-9][A-Za-z0-9-]*(?:\.[A-Za-z0-9][A-Za-z0-9-]*)+$' -or $tenant -match '^(tu-tenant|yourtenant|your-tenant)\.') { throw 'Dominio no valido o de ejemplo.' }
 $prefix = $tenant.Split(".")[0]
-$admin = "admin@$tenant"
+$adminAlias = (Read-Host 'Alias REAL del administrador (sin @)').Trim()
+if ($adminAlias -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$') { throw 'Introduce el alias real de tu cuenta administradora.' }
+$admin = "$adminAlias@$tenant"
 $spoAdminUrl = "https://$($prefix)-admin.sharepoint.com"
 
 $spoModule = Get-Module -ListAvailable -Name Microsoft.Online.SharePoint.PowerShell | Sort-Object Version -Descending | Select-Object -First 1
@@ -113,18 +115,21 @@ if ((Get-Command Connect-SPOService -ErrorAction Stop).Parameters.ContainsKey('U
 }
 Connect-SPOService @spoConnection
 
+.\scripts\Invoke-SharePointPermissionsDemo.ps1 -Tenant $tenant -Admin $admin -Action Inspect
 .\scripts\Invoke-SharePointPermissionsDemo.ps1 -Tenant $tenant -Admin $admin -Action Prepare
 .\scripts\Invoke-SharePointPermissionsDemo.ps1 -Tenant $tenant -Admin $admin -Action Status
 ~~~
 
-Prepare solicita confirmación y crea o identifica solamente AB650-Finance-Review. Crea los dos grupos de SharePoint, verifica propiedad y membresías y deja Finance con Read e Internal sin Read. Para un sitio nuevo el grupo Internal se crea inicialmente con Read porque New-SPOSiteGroup requiere un nivel; se retira antes de incorporar sus miembros. Si hay grupos, propietarios, niveles o miembros inesperados, revisa manualmente; no cambies sitios ajenos al laboratorio.
+Inspect muestra URL, plantilla y propietario sin modificar nada. Prepare verifica el UPN real y los grupos existentes antes de pedir confirmación; no cambia un propietario existente. Prepare solicita confirmación y crea o identifica solamente AB650-Finance-Review. Crea los dos grupos de SharePoint, verifica propiedad y membresías y deja Finance con Read e Internal sin Read. Para un sitio nuevo el grupo Internal se crea inicialmente con Read porque New-SPOSiteGroup requiere un nivel; se retira antes de incorporar sus miembros. Si hay grupos, propietarios, niveles o miembros inesperados, revisa manualmente; no cambies sitios ajenos al laboratorio.
 
 ## Ventana B: copiar documento con Graph
 
 ~~~powershell
 $tenant = (Read-Host 'Dominio real del tenant autorizado').Trim()
 if ($tenant -notmatch '^[A-Za-z0-9][A-Za-z0-9-]*(?:\.[A-Za-z0-9][A-Za-z0-9-]*)+$' -or $tenant -match '^(tu-tenant|yourtenant|your-tenant)\.') { throw 'Dominio no valido o de ejemplo.' }
-$admin = "admin@$tenant"
+$adminAlias = (Read-Host 'Alias REAL del administrador (sin @)').Trim()
+if ($adminAlias -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$') { throw 'Introduce el alias real de tu cuenta administradora.' }
+$admin = "$adminAlias@$tenant"
 Connect-MgGraph -TenantId $tenant -Scopes "Sites.ReadWrite.All" -ContextScope Process -ErrorAction Stop
 
 .\scripts\Copy-FinanceDocument.ps1 -Tenant $tenant -Admin $admin

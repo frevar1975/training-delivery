@@ -47,6 +47,10 @@ El modo predeterminado ofrece instalación interactiva solamente para resultados
 
 **Compatibilidad SharePoint (v2.3.2):** si el cmdlet Connect-SPOService está disponible pero no admite UseSystemBrowser, se informa un aviso y las demos 02.04/02.05 utilizan la conexión interactiva sin ese parámetro. La autenticación y el acceso se prueban antes de continuar; los módulos faltantes o incompatibles siguen ofreciendo instalación. [Microsoft Learn](https://learn.microsoft.com/powershell/module/sharepoint-online/connect-sposervice).
 
+**Perfil único del instructor:** en el índice configura el dominio y el alias real de la cuenta administradora (sin @). El alias se transmite solamente a los campos de administrador de las demos; los usuarios de prueba conservan sus configuraciones propias. Si abres una demo directamente, completa su alias real sin asumir que es `admin`.
+
+**Rutas de ejecución:** los comandos PowerShell visibles con scripts versionados se anclan automáticamente a la raíz real del curso (editable en Paso 0), incluso cuando se abren desde otra carpeta. Usa Copiar para obtener la preparación completa: si falta un archivo, lo descarga desde main sin reemplazar los archivos existentes. Los datos, variables y conexiones requeridos por un paso deben existir en la misma sesión.
+
 **Botones Copiar (Chrome/Edge):** usan primero y exclusivamente la API moderna de escritura del portapapeles durante el clic; solo muestran «Copiado» cuando el navegador confirma la escritura. Ya no se utiliza el resultado de `document.execCommand('copy')` como confirmación de éxito. Si no puede escribir (por ejemplo, por una política del navegador al abrir archivos locales), se abre el bloque completo seleccionado para Ctrl+C; la página nunca lee el portapapeles.
 
 **Alternativa local sin restricciones de archivos `file:` (opcional):** si Chrome bloquea la copia automática al abrir el HTML directamente, inicia un servidor local únicamente en tu computador. Desde la raíz de este curso, con Python 3:
