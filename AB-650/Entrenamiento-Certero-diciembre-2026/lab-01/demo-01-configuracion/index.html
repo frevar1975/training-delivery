@@ -135,52 +135,10 @@ function block(s){return '. {\n'+s+'\n}';}
 function setup(){return block(base(true)+(root?'\nStart-Process .\\index.html':''));}
 
 /* Portapapeles AB-650: conserva el bloque completo en archivos locales y visores. */
-function ab650LegacyCopy(value){
- const active=document.activeElement,host=document.querySelector('dialog[open]')||document.body;
- const input=document.createElement('textarea');input.value=String(value);input.readOnly=true;input.tabIndex=-1;
- input.style.cssText='position:fixed;top:0;left:0;width:2px;height:2px;opacity:0.01;pointer-events:none;font-size:16px;';
- host.append(input);
- let ok=false;
- try{input.focus({preventScroll:true});input.select();input.setSelectionRange(0,input.value.length);ok=document.execCommand('copy')===true}catch{}finally{input.remove();try{active?.focus({preventScroll:true})}catch{}}
- return ok;
-}
-async function ab650WriteClipboard(value){
- // La copia sincrónica mantiene el gesto del clic si se ejecuta desde file: o un iframe.
- const localOrEmbedded=location.protocol==='file:'||window.parent!==window;
- if(localOrEmbedded&&ab650LegacyCopy(value))return true;
- try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(String(value));return true}}catch{}
- return ab650LegacyCopy(value);
-}
-function ab650ManualClipboard(value,trigger){
- const prior=document.getElementById('ab650-clipboard-dialog');if(prior)prior.remove();
- const dialog=document.createElement('dialog');dialog.id='ab650-clipboard-dialog';dialog.setAttribute('aria-label','Copiar bloque completo');
- dialog.style.cssText='box-sizing:border-box;width:min(840px,94vw);max-width:94vw;max-height:90vh;padding:18px;border:1px solid #5b829f;border-radius:12px;background:#10263d;color:#edf7ff;box-shadow:0 14px 55px #0009;font:14px/1.45 system-ui,sans-serif;';
- const heading=document.createElement('h3');heading.textContent='Copiar bloque completo';heading.style.cssText='margin:0 0 8px;color:#edf7ff';
- const note=document.createElement('p');note.setAttribute('role','status');note.textContent='El navegador bloqueó la copia automática. El bloque completo está seleccionado: presiona Ctrl+C o usa Reintentar.';
- note.style.cssText='margin:0 0 10px;color:#d5e9ff';
- const area=document.createElement('textarea');area.value=String(value);area.readOnly=true;area.spellcheck=false;area.setAttribute('aria-label','Comandos completos para copiar');area.rows=12;
- area.style.cssText='display:block;box-sizing:border-box;width:100%;height:min(45vh,360px);min-height:120px;padding:12px;resize:vertical;background:#071525;color:#eef8ff;border:1px solid #7796ad;border-radius:7px;font:13px/1.5 Consolas,monospace;';
- const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
- function button(label){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='background:#1c527d;border:1px solid #7194b1;border-radius:7px;color:white;padding:8px 12px;cursor:pointer;font:600 13px system-ui;';return b}
- const retry=button('Reintentar copia'),select=button('Seleccionar todo'),close=button('Cerrar');
- function selectAll(){area.focus();area.select();area.setSelectionRange(0,area.value.length)}
- function cleanup(){dialog.remove();try{trigger?.focus({preventScroll:true})}catch{}}
- retry.addEventListener('click',async()=>{if(await ab650WriteClipboard(area.value)){note.textContent='Copiado correctamente. Pega el bloque en PowerShell.';retry.textContent='Copiado'}else{note.textContent='Copia automática bloqueada. Presiona Ctrl+C con el bloque seleccionado.';selectAll()}});
- select.addEventListener('click',selectAll);close.addEventListener('click',cleanup);
- dialog.addEventListener('cancel',e=>{e.preventDefault();cleanup()});
- actions.append(retry,select,close);dialog.append(heading,note,area,actions);document.body.append(dialog);
- try{dialog.showModal()}catch{dialog.setAttribute('open','');dialog.style.cssText+='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:99999;'}
- selectAll();
-}
 async function copy(value,button){
  preview.textContent=value;
- if(await ab650WriteClipboard(value)){
-   result.textContent='Copiado. Pega el bloque completo en PowerShell y comprueba la salida.';
-   const old=button.textContent;button.textContent='Copiado';setTimeout(()=>button.textContent=old,1500);
- }else{
-   preview.hidden=false;result.textContent='Copia automática bloqueada. Usa el cuadro con el bloque completo seleccionado.';
-   ab650ManualClipboard(value,button);
- }
+ const ok=await AB650Clipboard.copy(value,button,result);
+ if(!ok)preview.hidden=false;
 }
 by('ab650-setup').addEventListener('click',()=>{try{copy(setup(),by('ab650-setup'))}catch(e){result.textContent=e.message}});
 by('ab650-show').addEventListener('click',()=>{try{preview.textContent=setup();preview.hidden=!preview.hidden;}catch(e){result.textContent=e.message}});
@@ -188,7 +146,7 @@ if(root){
  document.querySelectorAll('a.go').forEach(a=>{const path=(a.dataset.demoPath||a.getAttribute('href')||'').split('#')[0].replace(/\/index\.html$/,'');if(path){const p=document.createElement('p');p.style.cssText='font:12px monospace;overflow-wrap:anywhere;margin:8px 0';p.textContent='Carpeta: '+path;a.before(p);}});
  return;
 }
-for(const id of ['folder','workingDir']){const s=by(id);if(s&&[...s.options].some(o=>o.value==='demo')){s.value='demo';s.dispatchEvent(new Event('change'));s.disabled=true;const option=s.options[s.selectedIndex];option.textContent='Automática: carpeta de este demo';}}
+for(const id of ['folder','workingDir']){const s=by(id);if(s&&s.options&&[...s.options].some(o=>o.value==='demo')){s.value='demo';s.dispatchEvent(new Event('change'));s.disabled=true;const option=s.options[s.selectedIndex];option.textContent='Automática: carpeta de este demo';}}
 const info=document.createElement('p');info.style.cssText='margin:10px 0 0;font-size:.9rem';info.textContent='Los botones de los pasos copian también la preparación: crean carpetas y descargan solo archivos faltantes. Si pegas el código manualmente, ejecuta primero Paso 0. Mantén la misma sesión para variables y funciones; al abrir una ventana nueva, repite Paso 0 y el paso de conexión/variables. Instala solo módulos faltantes aprobados por el instructor; no mezcles Graph, Teams y Exchange en una sesión con conflictos.';panel.append(info);
 function source(b){if(b.dataset.code)return by(b.dataset.code);if(/^copy\d+$/.test(b.id))return by('cmd'+b.id.slice(4));if(b.classList.contains('copy'))return b.closest('.cmd,.codebox')?.querySelector('pre code,pre,code');return null;}
 function fullCode(code){
@@ -205,7 +163,7 @@ function fullCode(code){
  if(/Preparar-Identidades\.ps1/i.test(cmd))pre+="\nif (!(Test-Path -LiteralPath '.\\config.local.json' -PathType Leaf)) { throw 'Primero crea y revisa config.local.json en el paso de configuracion.' }";
  return block(pre+'\n\n'+cmd);
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.id.startsWith('ab650-'))return;const src=source(b);if(!src)return;e.preventDefault();e.stopImmediatePropagation();try{copy(fullCode(src.textContent),b)}catch(err){result.textContent=err.message;panel.scrollIntoView({block:'nearest'});}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.id.startsWith('ab650-'))return;const src=source(b);if(!src)return;e.preventDefault();e.stopImmediatePropagation();try{const value=src.value??src.textContent;if(!value.trim()){AB650Clipboard.notice('Configura la demo antes de copiar el comando.','',b);return;}copy(fullCode(value),b)}catch(err){result.textContent=err.message;AB650Clipboard.notice(err.message,'',b);panel.scrollIntoView({block:'nearest'});}},true);
 })({"relative":"lab-01/demo-01-configuracion","files":["index.html","scripts\\Invoke-OrganizationBaseline.ps1"],"modules":["Microsoft.Graph.Authentication","Microsoft.Graph.Identity.DirectoryManagement"],"note":"Conserva $org y $privacidad en la misma consola. Comprueba primero la cuenta conectada y el permiso de lectura de informes.","root":false});
 </script>
 <script>

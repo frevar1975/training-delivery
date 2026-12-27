@@ -105,8 +105,13 @@ $spoAdminUrl = "https://$($prefix)-admin.sharepoint.com"
 $spoModule = Get-Module -ListAvailable -Name Microsoft.Online.SharePoint.PowerShell | Sort-Object Version -Descending | Select-Object -First 1
 if (-not $spoModule) { throw 'Ejecuta el validador de requisitos primero.' }
 Import-Module -Name $spoModule.Path -ErrorAction Stop
-if (-not (Get-Command Connect-SPOService).Parameters.ContainsKey('UseSystemBrowser')) { throw 'Se requiere el modulo actualizado. Ejecuta el validador con la consola limpia.' }
-Connect-SPOService -Url $spoAdminUrl -UseSystemBrowser $true -ErrorAction Stop
+$spoConnection = @{ Url = $spoAdminUrl; ErrorAction = 'Stop' }
+if ((Get-Command Connect-SPOService -ErrorAction Stop).Parameters.ContainsKey('UseSystemBrowser')) {
+    $spoConnection.UseSystemBrowser = $true
+} else {
+    Write-Warning 'Esta version no admite UseSystemBrowser. Se usara el inicio de sesion interactivo.'
+}
+Connect-SPOService @spoConnection
 
 .\scripts\Invoke-SharePointPermissionsDemo.ps1 -Tenant $tenant -Admin $admin -Action Prepare
 .\scripts\Invoke-SharePointPermissionsDemo.ps1 -Tenant $tenant -Admin $admin -Action Status

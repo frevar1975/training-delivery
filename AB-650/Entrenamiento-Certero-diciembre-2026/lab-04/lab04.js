@@ -26,20 +26,9 @@ function refresh(){
     pre.textContent='. {\n'+prefix.join('\n')+'\n'+raw+'\n}';
   }
 }
-function fallback(pre,status){
-  let ta=pre.parentElement.querySelector('.manual-copy');
-  if(!ta){ta=document.createElement('textarea');ta.className='manual-copy';ta.readOnly=true;ta.setAttribute('aria-label','Comando para copiar manualmente');pre.after(ta)}
-  ta.value=pre.textContent;ta.focus();ta.select();
-  let ok=false;try{ok=document.execCommand('copy')}catch{}
-  status.textContent=ok?'Copiado.':'Seleccionado; pulsa Ctrl+C.';
-  if(ok)ta.remove();
-}
 for(const pre of commands){
-  const area=pre.nextElementSibling,btn=area.querySelector('.copy'),msg=area.querySelector('.copy-status');
-  btn.addEventListener('click',()=>{
-    if(navigator.clipboard?.writeText){navigator.clipboard.writeText(pre.textContent).then(()=>{msg.textContent='Copiado.'},()=>fallback(pre,msg));}
-    else fallback(pre,msg);
-  });
+  const area=pre.nextElementSibling,btn=area?.querySelector('.copy'),msg=area?.querySelector('.copy-status');
+  if(btn)btn.addEventListener('click',()=>AB650Clipboard.copy(pre.textContent,btn,msg));
 }
 [tenant,root,alias].filter(Boolean).forEach(el=>el.addEventListener('input',refresh));
 const toggle=by('toggleVisual');

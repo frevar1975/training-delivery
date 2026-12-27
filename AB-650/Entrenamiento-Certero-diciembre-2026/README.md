@@ -45,6 +45,10 @@ El modo predeterminado ofrece instalación interactiva solamente para resultados
 
 **Recuperación del instalador (v2.3.1):** se selecciona PowerShellGet 2.2.x estable con PackageManagement 1.4.x, sin cargar las versiones beta o preview por defecto. Si ese motor falla, se intenta PSResourceGet de Windows PowerShell; si no está disponible, se utiliza PSResourceGet de PowerShell 7.4+ como descargador, con destino explícito a `Documents\WindowsPowerShell\Modules` del usuario. Las tres rutas consultan exclusivamente PSGallery oficial, preservan la versión exacta de Graph y no desinstalan versiones anteriores. El validador no cambia el host de las demos: siempre revalida desde Windows PowerShell 5.1. [Documentación oficial](https://learn.microsoft.com/powershell/gallery/powershellget/update-powershell-51). Si continúa fallando, no se insiste automáticamente: informa el diagnóstico y devuelve 1. No se intentan reparar fallos de host o de validación mediante una instalación.
 
+**Compatibilidad SharePoint (v2.3.2):** si el cmdlet Connect-SPOService está disponible pero no admite UseSystemBrowser, se informa un aviso y las demos 02.04/02.05 utilizan la conexión interactiva sin ese parámetro. La autenticación y el acceso se prueban antes de continuar; los módulos faltantes o incompatibles siguen ofreciendo instalación. [Microsoft Learn](https://learn.microsoft.com/powershell/module/sharepoint-online/connect-sposervice).
+
+**Botones Copiar:** funcionan con copia automática desde el índice o una demo; si el navegador bloquea el portapapeles, se abre el bloque completo seleccionado para Ctrl+C.
+
 Para DNS en modo simulacion usa -Demo 01.02 -Simulacion. La autenticacion, licencias y permisos del tenant se comprueban al conectar en cada demo.
 
 Entrenamiento Certero · Perú.

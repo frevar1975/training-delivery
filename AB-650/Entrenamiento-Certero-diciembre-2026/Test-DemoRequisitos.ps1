@@ -83,7 +83,7 @@ $titles = @{
 }
 function Show-DemoMenu {
     Write-Host ''
-    Write-Host 'AB-650 | Validacion de requisitos locales v2.3.1' -ForegroundColor Cyan
+    Write-Host 'AB-650 | Validacion de requisitos locales v2.3.2' -ForegroundColor Cyan
     foreach ($key in ($demos.Keys | Sort-Object)) {
         Write-Host ('  {0}  {1}' -f $key, $titles[$key])
     }
@@ -298,12 +298,12 @@ function Get-ServiceResults {
                     [pscustomobject]@{ Name = $name; State = 'INCOMPATIBLE'; Detail = 'Comandos faltantes: ' + ($missingCommands -join ', '); Version = $module.Version.ToString(); Path = $module.Path }
                     continue
                 }
+                $detail = ''
                 if ($name -eq 'Microsoft.Online.SharePoint.PowerShell' -and
                     -not (Get-Command 'Microsoft.Online.SharePoint.PowerShell\Connect-SPOService').Parameters.ContainsKey('UseSystemBrowser')) {
-                    [pscustomobject]@{ Name = $name; State = 'INCOMPATIBLE'; Detail = 'Connect-SPOService no admite UseSystemBrowser. Actualiza el modulo de SharePoint Online.'; Version = $module.Version.ToString(); Path = $module.Path }
-                    continue
+                    $detail = 'UseSystemBrowser no esta disponible; la demo usara el inicio de sesion interactivo. Comprueba el acceso al conectar.'
                 }
-                [pscustomobject]@{ Name = $name; State = 'OK'; Detail = ''; Version = $module.Version.ToString(); Path = $module.Path }
+                [pscustomobject]@{ Name = $name; State = 'OK'; Detail = $detail; Version = $module.Version.ToString(); Path = $module.Path }
             }
         }
         if (-not (Wait-Job $job -Timeout 180)) { throw 'Tiempo agotado (180 segundos).' }
@@ -325,6 +325,7 @@ function Show-ModuleResult {
     switch ($Result.State) {
         'OK' {
             Write-Host "[OK] $name $($Result.Version)" -ForegroundColor Green
+            if ($Result.Detail) { Write-Host "  [AVISO] $($Result.Detail)" -ForegroundColor Yellow }
         }
         { $_ -in @('FALTANTE','VERSION') } {
             $expect = if ($Service.Exact) { "exacta $($Service.Minimum)" } else { "minima $($Service.Minimum)" }
@@ -528,7 +529,7 @@ function Confirm-ModuleInstallation {
 }
 
 Write-Host ''
-Write-Host "AB-650 v2.3.1 | Validando: $Demo" -ForegroundColor Cyan
+Write-Host "AB-650 v2.3.2 | Validando: $Demo" -ForegroundColor Cyan
 $allResults = @()
 foreach ($service in $services) {
     $results = @(Get-ServiceResults -Service $service -Checks $checks)
