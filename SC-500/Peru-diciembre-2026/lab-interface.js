@@ -64,7 +64,23 @@
     if(write)result+=" -Apply";
     return result;
   };
-  const renderCommands=()=>qa('pre[data-action]').forEach(pre=>pre.textContent=command(pre.dataset.action,pre.dataset.write==='true'));
+  // El bloque copiado funciona desde Windows PowerShell 5.1 y PowerShell 7.
+  // En una sesión 7 reutilizamos Graph; si es 5.1 iniciamos 7 y mantenemos el prompt.
+  const ensurePowerShell7=body=>[
+    '$sc500Step = {',
+    ...body.split('\n').map(line=>'    '+line),
+    '}',
+    'if ($PSVersionTable.PSVersion.Major -ge 7) {',
+    '    & $sc500Step',
+    '} else {',
+    '    $sc500Pwsh = Get-Command pwsh.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1',
+    '    if (-not $sc500Pwsh) {',
+    "        throw 'PowerShell 7 (pwsh.exe) no encontrado. Instala o abre PowerShell 7 y vuelve a copiar el paso.'",
+    '    }',
+    '    & $sc500Pwsh.Source -NoProfile -NoExit -Command ($sc500Step.ToString())',
+    '}'
+  ].join('\n');
+  const renderCommands=()=>qa('pre[data-action]').forEach(pre=>pre.textContent=ensurePowerShell7(command(pre.dataset.action,pre.dataset.write==='true')));
   const showProfile=()=>{qa('[data-config-profile]').forEach(el=>el.hidden=el.dataset.configProfile!==profile);if(selector)selector.value=profile;};
   const populate=()=>{if(form)for(const [k,v]of Object.entries(config))if(form.elements.namedItem(k))form.elements.namedItem(k).value=v;showProfile();renderCommands();renderContext()};
   populate();

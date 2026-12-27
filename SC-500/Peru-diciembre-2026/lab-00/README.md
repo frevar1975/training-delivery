@@ -12,6 +12,8 @@ cd C:\clases\training-delivery\SC-500\Peru-diciembre-2026
 .\Start-SC500.cmd
 ```
 
+**PowerShell 7:** los bloques dinámicos del índice detectan Windows PowerShell 5.1. Si es necesario, abren `pwsh.exe` con `-NoExit` y ejecutan el paso, dejando la nueva sesión abierta. Si ya estás en PowerShell 7, ejecutan el paso en esa misma sesión para conservar Graph. Si el comando no se encuentra, instala o abre PowerShell 7. Los comandos manuales del README requieren abrir `pwsh -NoProfile` primero y comprobar `$PSVersionTable.PSVersion`.
+
 ## Verificar el tenant
 1. En Entra Overview, copia Tenant ID (GUID), dominio y cuenta administrativa autorizada. Comprueba vencimiento real del beneficio MCT en el correo y portal de administración; no infieras una fecha.
 2. En una consola PowerShell 7 dedicada al MCT, comprueba el módulo. Instálalo manualmente solo si falta y aceptas el origen.

@@ -41,6 +41,8 @@ No guardar Tenant IDs, UPNs, subscription IDs ni datos reales en Git. El índice
 
 Abre el índice desde la carpeta del curso con `./Start-SC500.cmd`. Configura Nuevo MCT y Azure actual de manera separada; no copies un Tenant ID de un perfil al otro. Usa el perfil separado del navegador para cada entorno, con ventanas InPrivate distintas para las cuentas de prueba; comprueba la cuenta activa.
 
+**PowerShell 7:** los bloques dinámicos del índice detectan Windows PowerShell 5.1. Si es necesario, abren `pwsh.exe` con `-NoExit` y ejecutan el paso, dejando la nueva sesión abierta. Si ya estás en PowerShell 7, ejecutan el paso en esa misma sesión para conservar Graph. Si el comando no se encuentra, instala o abre PowerShell 7. Los comandos manuales del README requieren abrir `pwsh -NoProfile` primero y comprobar `$PSVersionTable.PSVersion`.
+
 ### Consola MCT (sin Azure CLI)
 
 ```powershell
