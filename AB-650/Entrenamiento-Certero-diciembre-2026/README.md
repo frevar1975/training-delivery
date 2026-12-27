@@ -47,7 +47,15 @@ El modo predeterminado ofrece instalación interactiva solamente para resultados
 
 **Compatibilidad SharePoint (v2.3.2):** si el cmdlet Connect-SPOService está disponible pero no admite UseSystemBrowser, se informa un aviso y las demos 02.04/02.05 utilizan la conexión interactiva sin ese parámetro. La autenticación y el acceso se prueban antes de continuar; los módulos faltantes o incompatibles siguen ofreciendo instalación. [Microsoft Learn](https://learn.microsoft.com/powershell/module/sharepoint-online/connect-sposervice).
 
-**Botones Copiar:** funcionan con copia automática desde el índice o una demo; si el navegador bloquea el portapapeles, se abre el bloque completo seleccionado para Ctrl+C.
+**Botones Copiar (Chrome/Edge):** usan primero y exclusivamente la API moderna de escritura del portapapeles durante el clic; solo muestran «Copiado» cuando el navegador confirma la escritura. Ya no se utiliza el resultado de `document.execCommand('copy')` como confirmación de éxito. Si no puede escribir (por ejemplo, por una política del navegador al abrir archivos locales), se abre el bloque completo seleccionado para Ctrl+C; la página nunca lee el portapapeles.
+
+**Alternativa local sin restricciones de archivos `file:` (opcional):** si Chrome bloquea la copia automática al abrir el HTML directamente, inicia un servidor local únicamente en tu computador. Desde la raíz de este curso, con Python 3:
+
+~~~powershell
+py -3 -m http.server 8765 --bind 127.0.0.1
+~~~
+
+Mantén esa consola abierta y abre `http://127.0.0.1:8765/index.html` en Chrome. Detén el servidor con Ctrl+C cuando termines. No requiere publicar el curso ni exponerlo en la red. El navegador sigue aplicando sus permisos de portapapeles.
 
 Para DNS en modo simulacion usa -Demo 01.02 -Simulacion. La autenticacion, licencias y permisos del tenant se comprueban al conectar en cada demo.
 

@@ -266,52 +266,38 @@ if(typeof document!=='undefined'){
   else setup();
 }
 
-/* AB-650: copia local, embebida y web. Siempre ofrece una alternativa visible. */
-function legacyClipboard(value){
-  const active=document.activeElement;
-  const host=document.querySelector('dialog[open]')||document.body;
-  const area=document.createElement('textarea');
-  area.value=String(value);area.readOnly=true;area.tabIndex=-1;
-  // Debe ser seleccionable y estar dentro del documento enfocado.
-  area.style.cssText='position:fixed;top:8px;left:8px;width:24px;height:24px;opacity:.02;pointer-events:none;font-size:16px;';
-  host.append(area);
-  try {
-    area.focus({preventScroll:true});area.select();area.setSelectionRange(0,area.value.length);
-    return document.execCommand('copy')===true;
-  } catch {return false;}
-  finally {area.remove();try{active?.focus({preventScroll:true})}catch{}}
-}
+/* AB-650: Clipboard API (Chrome/Edge). Nunca confirmar el portapapeles por execCommand. */
 async function writeClipboard(value){
-  if(!String(value).trim())return false;
-  // El método sincrónico utiliza el gesto original del usuario, también desde file:.
-  if(legacyClipboard(value))return true;
+  const text=String(value??'');
+  if(!text.trim())return false;
   let timeout;
   try {
-    if(navigator.clipboard?.writeText&&global.isSecureContext){
-      return await Promise.race([
-        Promise.resolve(navigator.clipboard.writeText(String(value))).then(()=>true,()=>false),
-        new Promise(resolve=>{timeout=setTimeout(()=>resolve(false),1000)})
-      ]);
-    }
-  } catch {}
-  finally {clearTimeout(timeout)}
-  return false;
+    // Llamar durante el gesto del clic, sin esperar permisos ni cambiar el foco.
+    // writeText solo resuelve cuando el navegador confirma que escribió el texto.
+    if(!global.isSecureContext||typeof navigator.clipboard?.writeText!=='function')return false;
+    const operation=navigator.clipboard.writeText(text);
+    return await Promise.race([
+      Promise.resolve(operation).then(()=>true,()=>false),
+      new Promise(resolve=>{timeout=setTimeout(()=>resolve(false),2500)})
+    ]);
+  } catch {return false;}
+  finally {clearTimeout(timeout);}
 }
 function manualClipboard(value,trigger,automaticFailed=true){
  const prior=document.getElementById('ab650-clipboard-dialog');if(prior)prior.remove();
  const dialog=document.createElement('dialog');dialog.id='ab650-clipboard-dialog';dialog.setAttribute('aria-label','Copiar bloque completo');
  dialog.style.cssText='box-sizing:border-box;width:min(840px,94vw);max-width:94vw;max-height:90vh;padding:18px;border:1px solid #5b829f;border-radius:12px;background:#10263d;color:#edf7ff;box-shadow:0 14px 55px #0009;font:14px/1.45 system-ui,sans-serif;';
  const heading=document.createElement('h3');heading.textContent='Copiar bloque completo';heading.style.cssText='margin:0 0 8px;color:#edf7ff';
- const note=document.createElement('p');note.setAttribute('role','status');note.textContent=automaticFailed?'No se pudo confirmar la copia automática. El bloque está seleccionado: presiona Ctrl+C o usa Reintentar.':'Bloque completo seleccionado. Presiona Ctrl+C si necesitas copiarlo otra vez.';
+ const note=document.createElement('p');note.setAttribute('role','status');note.textContent=automaticFailed?'Chrome o el navegador no confirmó la escritura en el portapapeles. El texto completo está seleccionado: presiona Ctrl+C y luego pega en PowerShell.':'Bloque completo seleccionado. Presiona Ctrl+C para copiarlo manualmente.';
  note.style.cssText='margin:0 0 10px;color:#d5e9ff';
  const area=document.createElement('textarea');area.value=String(value);area.readOnly=true;area.spellcheck=false;area.setAttribute('aria-label','Comandos completos para copiar');area.rows=12;
  area.style.cssText='display:block;box-sizing:border-box;width:100%;height:min(45vh,360px);min-height:120px;padding:12px;resize:vertical;background:#071525;color:#eef8ff;border:1px solid #7796ad;border-radius:7px;font:13px/1.5 Consolas,monospace;';
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
  function button(label){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='background:#1c527d;border:1px solid #7194b1;border-radius:7px;color:white;padding:8px 12px;cursor:pointer;font:600 13px system-ui;';return b}
- const retry=button('Reintentar copia'),select=button('Seleccionar todo'),close=button('Cerrar');
+ const retry=button('Reintentar copia automática'),select=button('Seleccionar todo (Ctrl+C)'),close=button('Cerrar');
  function selectAll(){area.focus({preventScroll:true});area.select();area.setSelectionRange(0,area.value.length)}
  function cleanup(){dialog.remove();try{trigger?.focus({preventScroll:true})}catch{}}
- retry.addEventListener('click',async()=>{if(await writeClipboard(area.value)){note.textContent='Copiado correctamente. Pega el bloque en PowerShell.';retry.textContent='Copiado'}else{note.textContent='Copia automática bloqueada. Presiona Ctrl+C con el bloque seleccionado.';selectAll()}});
+ retry.addEventListener('click',async()=>{if(await writeClipboard(area.value)){note.textContent='El navegador confirmó la escritura. Pega el bloque en PowerShell.';retry.textContent='Copiado'}else{note.textContent='No se confirmó la escritura. Presiona Ctrl+C con el bloque seleccionado y luego Ctrl+V en PowerShell.';selectAll()}});
  select.addEventListener('click',selectAll);close.addEventListener('click',cleanup);
  dialog.addEventListener('cancel',e=>{e.preventDefault();cleanup()});
  actions.append(retry,select,close);dialog.append(heading,note,area,actions);document.body.append(dialog);
@@ -340,11 +326,12 @@ async function copyText(value,trigger,status){
     if(status)status.textContent=message;
     clipboardNotice(message,'',trigger);return false;
   }
+  if(status)status.textContent='Escribiendo en el portapapeles…';
   const ok=await writeClipboard(text);
   if(ok){
     if(status)status.textContent='Copiado. Pega el bloque completo en PowerShell.';
     if(trigger){const old=trigger.textContent;trigger.textContent='Copiado';setTimeout(()=>{if(trigger.textContent==='Copiado')trigger.textContent=old},1500);}
-    clipboardNotice('Copiado al portapapeles.',text,trigger);
+    clipboardNotice('El navegador confirmó la copia al portapapeles.',text,trigger);
   }else{
     if(status)status.textContent='Copia automática no confirmada. Usa Ctrl+C.';
     manualClipboard(text,trigger);
