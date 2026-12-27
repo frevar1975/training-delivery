@@ -10,6 +10,10 @@
 
 No guardar Tenant IDs, UPNs, subscription IDs ni datos reales en Git. El índice guarda los perfiles localmente en el navegador, presenta el Tenant/UPN configurado y aplica el perfil fijo de la demo; guardar no verifica autenticación. Comprueba directorio/cuenta en portal antes de un cambio manual. Los comandos validan la sesión al ejecutarlos.
 
+## Selección local de tenant
+
+Usa [PERFILES.md](PERFILES.md) para guardar los dos tenants fuera del repositorio. El selector de identidad permite consultar el tenant anterior expresamente; para las operaciones y rutas manuales de los demos M365 vuelve a TENANT COPILOT. Azure permanece independiente de esta selección. El índice muestra IDs enmascarados y los comandos usan los valores del archivo en PowerShell.
+
 ## Matriz de demos
 
 | Demo | Perfil obligatorio | Escenario |

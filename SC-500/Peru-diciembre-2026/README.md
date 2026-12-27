@@ -10,6 +10,10 @@
 
 Consulta [ENTORNOS.md](ENTORNOS.md) para la matriz de los 22 demos, inicio de sesión y validación. El perfil de cada demo es fijo; el selector de inicio solo edita los perfiles.
 
+## Perfiles privados (configuración una sola vez)
+
+Usa [PERFILES.md](PERFILES.md). El archivo `%LOCALAPPDATA%\SC500-Peru\profiles.json` queda fuera del repositorio. El índice servido por Python muestra **TENANT COPILOT** y **TENANT ANTIGUO** con GUID enmascarado; los comandos leen los valores reales del archivo al ejecutarse. No vuelve a solicitar los datos guardados. El antiguo queda disponible para consultas Graph; los pasos de práctica y cambios manuales son en Copilot. Azure mantiene su suscripción independiente; puedes guardarla con `./Set-SC500AzureProfile.ps1` una vez seleccionada en Azure CLI.
+
 ## Abrir (Windows PowerShell 7)
 
 ```powershell

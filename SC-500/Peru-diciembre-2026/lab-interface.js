@@ -22,16 +22,51 @@
   const selector=q('#configProfile');
   const last=read('sc500-pe-config-profile','mct');
   let profile=selector?(last==='azure'?'azure':'mct'):env;
-  const summary=which=>which==='mct' ? `Tenant MCT: ${config.mctTenant||'sin configurar'} | Admin: ${config.mctAdmin||'sin configurar'} | Test: ${config.mctTestUser||'sin configurar'} | Comparación: ${config.mctComparisonUser||'opcional'}` : `Tenant Azure: ${config.tenant||'sin configurar'} | Suscripción: ${config.subscription||'sin configurar'} | Cuenta: ${config.azureAdmin||'verificar al iniciar sesión'}`;
+  // Only the selected alias is persisted; the real identifiers stay in the private JSON file.
+  let localProfiles=null;
+  let selectedTenant=read('sc500-identity-profile','copilot')==='antiguo'?'antiguo':'copilot';
+  const localTenant=()=>localProfiles?.tenants?.[selectedTenant];
+  const fileOwns=which=>which==='mct'?!!localTenant():!!localProfiles?.azure?.configured;
+  const mask=value=>guid.test(value||'')?String(value).slice(0,4)+'****-****-****-****-********'+String(value).slice(-4):'Sin configurar';
+  const visibleCommand=s=>s.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,m=>mask(m));
+  const summary=which=>{
+    if(which==='mct'&&fileOwns('mct')){
+      const p=localTenant();
+      return `${p.label} | ID: ${p.maskedId} | Admin: ${p.admin} | Test: ${p.testUser||'sin configurar'} | Comparación: ${p.comparisonUser||'opcional'}${selectedTenant==='antiguo'?' | SOLO CONSULTA':''}`;
+    }
+    if(which==='azure'&&fileOwns('azure')){
+      const a=localProfiles.azure;
+      return `Azure actual | Tenant: ${a.maskedId} | Suscripción: ${a.maskedSubscriptionId} | Cuenta: ${a.admin||'verificar al iniciar sesión'}`;
+    }
+    return which==='mct'?`Tenant MCT (manual): ${mask(config.mctTenant)} | Admin: ${config.mctAdmin||'sin configurar'} | Test: ${config.mctTestUser||'sin configurar'} | Comparación: ${config.mctComparisonUser||'opcional'}`:`Tenant Azure: ${mask(config.tenant)} | Suscripción: ${mask(config.subscription)} | Cuenta: ${config.azureAdmin||'verificar al iniciar sesión'}`;
+  };
   const sameTenant=()=>guid.test(config.tenant||'')&&guid.test(config.mctTenant||'')&&config.tenant.toLowerCase()===config.mctTenant.toLowerCase();
   const renderContext=()=>{
-    const warning=sameTenant()?' · ATENCIÓN: ambos Tenant ID coinciden; confirma el directorio de la suscripción antes de continuar. No se ha verificado autenticación.':' · Configuración local, no autenticación verificada.';
-    qa('[data-active-context]').forEach(el=>el.textContent=summary(env)+warning);
+    const match=localProfiles?.azure?.sameAs;
+    const warning=match?(' · Azure pertenece a '+localProfiles.tenants[match].label+'; la suscripción y los permisos se verifican por separado.') : !fileOwns('mct')&&sameTenant()?' · ATENCIÓN: ambos Tenant ID coinciden; confirma la suscripción.':' · Configuración local, no autenticación verificada.';
+    const oldWarning=env==='mct'&&fileOwns('mct')&&selectedTenant==='antiguo'?' · Tenant anterior: solo consultas Graph. Para crear objetos o realizar pasos manuales, vuelve a TENANT COPILOT.':'';
+    qa('[data-active-context]').forEach(el=>el.textContent=summary(env)+warning+oldWarning);
     qa('[data-profile-summary]').forEach(el=>el.textContent=summary(el.dataset.profileSummary)+warning);
   };
   const command=(action,write)=>{
     const root=config.rootFolder||defaults.rootFolder;
     const prefix="Set-Location -LiteralPath "+quote(root)+"\n";
+    if(env==='mct'&&fileOwns('mct')){
+      const p=localTenant();
+      const header=prefix+"$sc500Tenant = & .\\Get-SC500LocalProfile.ps1 -Profile "+quote(selectedTenant)+"\nif (-not $sc500Tenant) { throw 'Perfil privado no disponible.' }\n";
+      const common=" -TenantId $sc500Tenant.tenantId -ExpectedAccount $sc500Tenant.admin";
+      if(action==='jwt-local'){
+        if(selectedTenant==='antiguo')return "throw 'TENANT ANTIGUO es solo consulta. Selecciona TENANT COPILOT para la prueba JWT.'";
+        return header+"Set-Location -LiteralPath .\\demo-04-app-registration-jwt\npython -m venv .venv\n.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt\n$env:TENANT_ID = $sc500Tenant.tenantId\n$env:APP_ID = (Read-Host 'Client ID de la app del TENANT COPILOT')\n.\\.venv\\Scripts\\python.exe demo_jwt.py";
+      }
+      const required=(demo==='14'&&action==='Inspect')||(demo==='03'&&action==='Validate');
+      const base=(action==='preflight'?"& .\\Test-MCTTenant.ps1":"& .\\Invoke-SC500MCT.ps1 -Demo "+quote(demo)+" -Action "+action)+common;
+      if(required&&!p.testUser)return header+"throw 'El usuario de prueba no está guardado en el archivo local. Completa testUser una vez.'";
+      const useTest=required||(p.testUser&&(['00','13','22'].includes(demo)||action==='preflight'));
+      let result=header+base+(useTest?" -TestUser $sc500Tenant.testUser":"");
+      if(useTest&&p.comparisonUser&&(required||(demo==='00'&&action==='preflight')))result+="\n"+base+" -TestUser $sc500Tenant.comparisonUser";
+      return result;
+    }
     if(env==='mct'){
       const tenant=arg(config.mctTenant,'Tenant ID MCT (GUID)',guid);
       const admin=arg(config.mctAdmin,'UPN administrador MCT',upn);
@@ -48,6 +83,21 @@
           result+="\n"+base.slice(prefix.length)+" -TestUser "+quote(config.mctComparisonUser);
         }
       }
+      return result;
+    }
+    if(env==='azure'&&fileOwns('azure')){
+      const a=localProfiles.azure;
+      const header=prefix+"$sc500Azure = & .\\Get-SC500LocalProfile.ps1 -Profile 'azure'\nif (-not $sc500Azure) { throw 'Perfil Azure privado no disponible.' }\n";
+      if(action==='login')return header+"az login --tenant $sc500Azure.tenantId";
+      if(action==='select-subscription')return header+"az account set --subscription $sc500Azure.subscriptionId";
+      const common=" -TenantId $sc500Azure.tenantId -SubscriptionId $sc500Azure.subscriptionId"+(a.admin?" -ExpectedAccount $sc500Azure.admin":"");
+      if(action==='preflight')return header+"& .\\Test-DemoRequisitos.ps1"+common;
+      if(demo==='01'&&!a.testUser)return header+"throw 'Guarda el UPN de prueba Azure en la propiedad azure.testUser del archivo local; no uses por defecto al usuario MCT.'";
+      let result=header+"& .\\Invoke-SC500Demo.ps1 -Demo "+quote(demo)+" -Action "+action+common;
+      if(a.location)result+=" -Location $sc500Azure.location";
+      if(a.testUser)result+=" -TestUser $sc500Azure.testUser";
+      if(a.domain)result+=" -TenantDomain $sc500Azure.domain";
+      if(write)result+=" -Apply";
       return result;
     }
     const tenant=arg(config.tenant,'Tenant ID Azure (GUID)',guid);
@@ -80,10 +130,70 @@
     '    & $sc500Pwsh.Source -NoProfile -NoExit -Command ($sc500Step.ToString())',
     '}'
   ].join('\n');
-  const renderCommands=()=>qa('pre[data-action]').forEach(pre=>pre.textContent=ensurePowerShell7(command(pre.dataset.action,pre.dataset.write==='true')));
-  const showProfile=()=>{qa('[data-config-profile]').forEach(el=>el.hidden=el.dataset.configProfile!==profile);if(selector)selector.value=profile;};
+  const completeCommands=new WeakMap();
+  const renderCommands=()=>qa('pre[data-action]').forEach(pre=>{
+    const full=ensurePowerShell7(command(pre.dataset.action,pre.dataset.write==='true'));
+    completeCommands.set(pre,full);
+    pre.textContent=visibleCommand(full);
+  });
+  const showProfile=()=>{
+    qa('[data-config-profile]').forEach(el=>el.hidden=el.dataset.configProfile!==profile||fileOwns(profile));
+    for(const name of ['tenant','subscription','mctTenant']){
+      const input=form?.elements.namedItem(name);
+      if(input){input.type='password';input.autocomplete='off'}
+    }
+    if(selector)selector.value=profile;
+  };
   const populate=()=>{if(form)for(const [k,v]of Object.entries(config))if(form.elements.namedItem(k))form.elements.namedItem(k).value=v;showProfile();renderCommands();renderContext()};
   populate();
+  // The Python server sends only masked summaries. The actual GUIDs are read
+  // from the local file by PowerShell when you execute a copied block.
+  const main=q('main');
+  if(main){
+    const panel=document.createElement('section');
+    panel.className='tenant-file-panel';
+    panel.innerHTML='<div class="sectiontop"><div><h2>Elegir tenant de identidad</h2><p>Perfiles privados del equipo · Azure conserva su suscripción independiente.</p></div><button type="button" class="secondary tenant-reload">Recargar archivo</button></div><div class="tenant-choice-grid"><button type="button" class="tenant-choice" data-tenant-choice="copilot" aria-pressed="false" disabled><b>TENANT COPILOT</b><span class="tenant-choice-id">Sin configurar</span><span class="tenant-choice-users">Predeterminado para SC-500</span></button><button type="button" class="tenant-choice" data-tenant-choice="antiguo" aria-pressed="false" disabled><b>TENANT ANTIGUO</b><span class="tenant-choice-id">Sin configurar</span><span class="tenant-choice-users">Conservar · solo consulta</span></button></div><p class="tenant-file-status" role="status">Buscando archivo privado…</p>';
+    main.insertBefore(panel,main.firstChild);
+    const buttons=qa('[data-tenant-choice]',panel);
+    const status=q('.tenant-file-status',panel);
+    const updatePanel=()=>{
+      for(const button of buttons){
+        const k=button.dataset.tenantChoice,p=localProfiles?.tenants?.[k];
+        button.disabled=!p;
+        button.setAttribute('aria-pressed',String(!!p&&selectedTenant===k));
+        q('.tenant-choice-id',button).textContent=p?.maskedId||'Sin configurar';
+        q('.tenant-choice-users',button).textContent=p?`Admin: ${p.admin} | Prueba: ${p.testUser||'no configurada'}${p.comparisonUser?' | Comparación: '+p.comparisonUser:''}`:(k==='copilot'?'Predeterminado para SC-500':'Conservar · solo consulta');
+      }
+      if(localProfiles){
+        const azure=localProfiles.azure?.configured?'Archivo Azure configurado.':'Azure conserva la configuración manual hasta guardar su suscripción.';
+        status.textContent=`Archivo local cargado · ${localTenant().label} seleccionado. ${env==='azure'&&demo?'Esta demo sigue usando Azure; el selector no cambia su suscripción. ':''}${selectedTenant==='antiguo'?'Solo consultas de identidad; vuelve a COPILOT para pasos manuales y escrituras. ':''}${azure}`;
+      }
+      populate();
+    };
+    const reload=async()=>{
+      status.textContent='Leyendo perfiles locales…';
+      try{
+        if(!/^https?:$/.test(window.location.protocol))throw Error('local-server-required');
+        const response=await fetch('/__sc500/profiles',{cache:'no-store',credentials:'same-origin'});
+        if(!response.ok)throw Error('local-server-required');
+        const data=await response.json();
+        localProfiles=data.available&&data.tenants?.copilot&&data.tenants?.antiguo?data:null;
+        if(!localProfiles)status.textContent=data.reason==='invalid'?'Archivo inválido. Corrige profiles.json en el equipo.':'Sin archivo privado. Ejecuta Initialize-SC500Profiles.ps1 una vez; mientras tanto puedes usar el formulario manual.';
+      }catch{
+        localProfiles=null;
+        status.textContent='No se pudo leer el archivo. Inicia el servidor actualizado con Start-SC500.cmd (Python) y recarga; el formulario manual sigue disponible.';
+      }
+      updatePanel();
+    };
+    buttons.forEach(b=>b.addEventListener('click',()=>{
+      if(!localProfiles)return;
+      selectedTenant=b.dataset.tenantChoice;
+      save('sc500-identity-profile',selectedTenant);
+      updatePanel();
+    }));
+    q('.tenant-reload',panel).addEventListener('click',reload);
+    reload();
+  }
   if(form){
     if(selector)selector.addEventListener('change',()=>{
       // Do not silently copy/overwrite the other tenant profile.
@@ -94,6 +204,12 @@
       e.preventDefault();
       const values=Object.fromEntries(Array.from(new FormData(form),([k,v])=>[k,String(v).trim()]));
       const status=q('#configStatus');
+      if(fileOwns(profile)){
+        if(!values.rootFolder){status.textContent='Indica la carpeta local del curso.';return}
+        config.rootFolder=values.rootFolder;save(key,config);populate();
+        status.textContent='Carpeta aplicada. Los IDs y usuarios se leen del archivo privado; no se editan desde el formulario.';
+        return;
+      }
       if(profile==='azure'){
         if((values.tenant&&!guid.test(values.tenant))||(values.subscription&&!guid.test(values.subscription))){status.textContent='GUID incorrecto. Corrige Tenant ID Azure o Subscription ID.';return}
         if(values.location&&!/^[a-z0-9]+$/.test(values.location)){status.textContent='La región debe ser el nombre CLI (p. ej. eastus2).';return}
@@ -114,6 +230,7 @@
       const stored=save(key,config);populate();status.textContent=(profile==='mct'?'Perfil Tenant MCT':'Perfil Azure')+(stored?' aplicado y guardado en este navegador. El otro perfil no fue modificado.':' aplicado en esta página. Almacenamiento no disponible.');
     });
     q('#clearConfig')?.addEventListener('click',()=>{
+      if(fileOwns(profile)){q('#configStatus').textContent='Perfil del archivo privado: no se borra desde el navegador. Edita el archivo local de forma explícita.';return}
       if(!confirm('¿Restablecer únicamente el perfil '+(profile==='mct'?'Tenant MCT':'Azure')+'?'))return;
       for(const k of profile==='mct'?mctFields:azureFields)config[k]=defaults[k]||'';
       save(key,config);populate();q('#configStatus').textContent='Perfil restablecido. El otro perfil quedó intacto.';
@@ -121,8 +238,12 @@
   }
   qa('button.copy').forEach(btn=>btn.addEventListener('click',async()=>{
     const pre=q('pre',btn.closest('.codebox')),status=q('.copy-status',btn.closest('.codebox'));
-    try {await navigator.clipboard.writeText(pre.textContent);status.textContent='Copiado ✓';}
-    catch {const range=document.createRange();range.selectNodeContents(pre);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);status.textContent='Texto seleccionado; presiona Ctrl+C.';}
+    const full=completeCommands.get(pre)||pre.textContent;
+    try {await navigator.clipboard.writeText(full);status.textContent='Copiado ✓';}
+    catch {
+      if(full!==pre.textContent){status.textContent='Copia bloqueada por el navegador. Abre Start-SC500.cmd para copiar los parámetros reales sin mostrarlos.';return}
+      const range=document.createRange();range.selectNodeContents(pre);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);status.textContent='Texto seleccionado; presiona Ctrl+C.';
+    }
   }));
   if(document.body.dataset.index){
     const cards=qa('.lab-card'),groups=qa('.class-group');let done=0,total=0;
