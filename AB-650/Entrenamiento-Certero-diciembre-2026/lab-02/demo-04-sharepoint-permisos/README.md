@@ -93,6 +93,23 @@ Start-Process .\index.html
 
 Introduce el dominio y alias del administrador. Los comandos se actualizan sin almacenar contraseñas. Trabaja con dos ventanas de Windows PowerShell 5.1 independientes, situadas en esta carpeta. Instala los módulos únicamente si faltan; verifica el inicio de sesión antes de aplicar cambios. Usa exclusivamente un tenant y cuentas de laboratorio autorizados. El usuario de la consola debe tener permisos de administrador de SharePoint y del sitio dedicado.
 
+## Libreto docente: problema → solución → demo
+
+Usa el botón **Vista de clase** (activo al abrir) para proyectar el contenido con tipografía grande, diagramas, objetivos de negocio y preguntas. Cada paso contiene **Comandos y procedimiento técnico**, inicialmente plegado; ábrelo para ejecutar el bloque manualmente. **Vista técnica** despliega los comandos y oculta las tarjetas teóricas. La navegación paso a paso y el progreso son los originales.
+
+- Paso 1: autenticación frente a autorización; verifica la raíz del tenant.
+- Paso 2: mínimo privilegio; interpreta la línea base real de Finance e Internal.
+- Paso 3: contrasta sitio de equipo privado y sitio de comunicación; verifica ambos documentos.
+- Paso 4: concede Read temporalmente para ejemplificar el exceso de permisos.
+- Paso 5: contrasta el permiso asignado con la prueba de acceso de Diego.
+- Paso 6: retira solo Read, preservando las membresías.
+- Paso 7: prueba positiva con Patti y negativa con Diego; investiga rutas adicionales.
+- Paso 8: vuelve a la línea base y cierra la exposición.
+
+Los diagramas son explicaciones del escenario, no un tablero conectado a Microsoft 365. La salida del instructor confirmó Inspect, Prepare y Status; los pasos posteriores se deben demostrar y registrar en el tenant. Los scripts mantienen la confirmación explícita YES, ahora aceptando mayúsculas/minúsculas y espacios antes o después de la palabra. También muestran encabezados de fase y el resultado de los grupos, sin alterar la salida de objetos ni las comprobaciones de seguridad.
+
+**Fuentes de teoría:** [Grupos y permisos de SharePoint](https://learn.microsoft.com/sharepoint/modern-experience-sharing-permissions), [Protección de datos y permisos de Copilot](https://learn.microsoft.com/copilot/microsoft-365/architecture-data-protection-auditing), [Gobernanza de SharePoint para Copilot](https://learn.microsoft.com/sharepoint/sharepoint-copilot-best-practices).
+
 ## Ventana A: preparar SharePoint
 
 ~~~powershell

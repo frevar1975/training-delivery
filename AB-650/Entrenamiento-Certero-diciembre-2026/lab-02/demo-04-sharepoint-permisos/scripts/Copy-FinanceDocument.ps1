@@ -8,6 +8,11 @@ param(
     [string]$Admin
 )
 $ErrorActionPreference = 'Stop'
+Write-Host ('=' * 72) -ForegroundColor DarkCyan
+Write-Host 'AB-650 02.04 | DOS SITIOS, UN DOCUMENTO FICTICIO' -ForegroundColor Cyan
+Write-Host 'Graph: cuenta y tenant verificados antes de crear o copiar.' -ForegroundColor Yellow
+Write-Host ('=' * 72) -ForegroundColor DarkCyan
+
 if ($Admin -notmatch '^[^@]+@[^@]+$' -or $Admin.Split('@')[-1] -ne $Tenant) {
     throw 'Administrator must belong to this lab domain.'
 }
@@ -103,7 +108,7 @@ function Get-FinanceTeamSite {
         $collision = Get-OptionalGraphResource "$base/sites/$($prefix).sharepoint.com:/sites/$financeName"
         if ($collision) { throw 'LAB2-Finance URL is occupied independently of the expected Microsoft 365 group. Review the existing site; no group created.' }
         Write-Host "Create private Microsoft 365 group/team site $financeName; owner and only initial member: $Admin."
-        if ((Read-Host 'Create ONLY the private LAB2-Finance lab site (YES)') -ne 'YES') { throw 'Canceled.' }
+        if ((([string](Read-Host 'Create ONLY the private LAB2-Finance lab site (YES)')).Trim()) -ne 'YES') { throw 'Canceled.' }
         $payload = @{
             displayName = $financeName; mailNickname = $financeName
             groupTypes = @('Unified'); visibility = 'Private'
@@ -193,7 +198,7 @@ try {
         } while ($next)
         $existing = @($items | Where-Object { $_.name -eq $name })
         if ($existing.Count -eq 0) {
-            if ((Read-Host "Copy the fictional Lab 0 document into $($dstSite.displayName) (YES)") -ne 'YES') { throw 'Canceled.' }
+            if ((([string](Read-Host "Copy the fictional Lab 0 document into $($dstSite.displayName) (YES)")).Trim()) -ne 'YES') { throw 'Canceled.' }
             $encoded = [Uri]::EscapeDataString($name)
             $uri = "$base/drives/$($dstDrive.id)/root:/$($encoded):/content?@microsoft.graph.conflictBehavior=fail"
             Invoke-MgGraphRequest -Method PUT -Uri $uri -InputFilePath $localPath -ContentType 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' -ErrorAction Stop | Out-Null

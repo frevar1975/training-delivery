@@ -12,6 +12,28 @@ param(
     [switch]$Reconnect
 )
 $ErrorActionPreference = 'Stop'
+# Console headings are informative only; keep cmdlet output and authorization checks intact.
+$stageTitles = @{
+    Connect = 'CONEXION | Verificar el tenant'
+    Inspect = 'DIAGNOSTICO | Identidad del sitio'
+    Prepare = 'LINEA BASE | Grupos y minimo privilegio'
+    Begin = 'EXPOSICION CONTROLADA | Read temporal'
+    Remediate = 'REMEDIACION | Retirar solo el Read excesivo'
+    Status = 'VERIFICACION | Estado de los grupos'
+}
+$stageNotes = @{
+    Connect = 'Comprueba el tenant de destino antes de operar.'
+    Inspect = 'Solo lectura: URL, plantilla y propietario.'
+    Prepare = 'Finance conserva Read; Internal conserva sus usuarios sin Read.'
+    Begin = 'Simulacion de exceso de acceso en el sitio dedicado.'
+    Remediate = 'No se elimina el sitio, el documento ni integrantes del grupo.'
+    Status = 'Muestra los grupos de prueba, no el acceso efectivo global.'
+}
+Write-Host ('=' * 72) -ForegroundColor DarkCyan
+Write-Host ("AB-650 02.04 | " + $stageTitles[$Action]) -ForegroundColor Cyan
+Write-Host $stageNotes[$Action] -ForegroundColor Yellow
+Write-Host ('=' * 72) -ForegroundColor DarkCyan
+
 $prefix = $Tenant.Split('.')[0]
 $siteName = 'AB650-Finance-Review'
 $siteUrl = "https://$prefix.sharepoint.com/sites/$siteName"
@@ -147,7 +169,7 @@ if ($Action -eq 'Prepare') {
             Where-Object { $_.Url -eq $siteUrl })
         if ($deleted.Count -gt 0) { throw 'URL reserved in recycle bin; do not delete existing site.' }
     }
-    if ((Read-Host 'Prepare ONLY the dedicated site and sample groups (YES)') -ne 'YES') { throw 'Canceled.' }
+    if ((([string](Read-Host 'Prepare ONLY the dedicated site and sample groups (YES)')).Trim()) -ne 'YES') { throw 'Canceled.' }
     if ($sites.Count -eq 0) {
         New-SPOSite -Title $siteName -Url $siteUrl -Owner $Admin -Template 'SITEPAGEPUBLISHING#0' -StorageQuota 1024 -ErrorAction Stop | Out-Null
     }
@@ -194,7 +216,7 @@ if ($Action -in @('Begin','Remediate')) {
 if ($Action -eq 'Begin') {
     if ($f.Roles -notcontains 'Read') { throw 'Finance baseline missing. Run Prepare.' }
     if ($i.Roles -notcontains 'Read') {
-        if ((Read-Host 'Temporarily grant Read to the sample Internal group (YES)') -ne 'YES') { throw 'Canceled.' }
+        if ((([string](Read-Host 'Temporarily grant Read to the sample Internal group (YES)')).Trim()) -ne 'YES') { throw 'Canceled.' }
         Set-SPOSiteGroup -Site $siteUrl -Identity $internal -PermissionLevelsToAdd 'Read' -ErrorAction Stop | Out-Null
     }
 }
@@ -207,5 +229,14 @@ if ($Action -in @('Prepare','Remediate') -and ($f.Roles -notcontains 'Read' -or 
     throw 'Safe baseline not confirmed. Check permissions before leaving the demo.'
 }
 if ($Action -eq 'Begin' -and $i.Roles -notcontains 'Read') { throw 'Lab grant not verified.' }
+Write-Host ''
+Write-Host 'RESULTADO | Permisos asignados a los grupos del laboratorio' -ForegroundColor Cyan
+Write-Host ("Finance : " + $(if ($f.Roles -contains 'Read') {'Read'} else {'Sin Read'})) -ForegroundColor Green
+if ($i.Roles -contains 'Read') {
+    Write-Host 'Internal: Read (exposicion de prueba)' -ForegroundColor Yellow
+} else {
+    Write-Host 'Internal: sin Read por este grupo' -ForegroundColor Green
+}
+Write-Host 'Comprueba permisos efectivos con Check Permissions y la cuenta del usuario.' -ForegroundColor Cyan
 $f,$i | Select-Object LoginName,Roles,Users
 # This reports the app-specific groups only, not the complete effective access.
