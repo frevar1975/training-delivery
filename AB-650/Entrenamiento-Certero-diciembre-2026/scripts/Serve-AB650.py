@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """AB-650 local course viewer. The clipboard bridge accepts text only, never code execution."""
 import argparse
+import base64
 import ctypes
 from ctypes import wintypes
 import hmac
@@ -10,6 +11,8 @@ import os
 from pathlib import Path
 import secrets
 import sys
+import subprocess
+import tempfile
 import threading
 import time
 from urllib.parse import urlsplit
@@ -17,9 +20,10 @@ import webbrowser
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_REQUEST = 2 * 1024 * 1024
+BRIDGE_VERSION = "AB650-v2"
 CLIP_LOCK = threading.Lock()
 
-def set_windows_clipboard(text):
+def _set_win32_clipboard(text):
     """Write CF_UNICODETEXT to this Windows desktop session, with native success checking."""
     if sys.platform != "win32":
         raise RuntimeError("El portapapeles nativo requiere Windows.")
@@ -85,11 +89,138 @@ def set_windows_clipboard(text):
                 kernel32.GlobalFree(memory)
             user32.DestroyWindow(hwnd)
 
+def _normalize(text):
+    return text.replace("\r\n","\n").replace("\r","\n")
+
+def _verify_win32_clipboard(text):
+    """Compare only against the requested text; never return clipboard contents."""
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    user32.OpenClipboard.argtypes = [wintypes.HWND]
+    user32.OpenClipboard.restype = wintypes.BOOL
+    user32.CloseClipboard.argtypes = []
+    user32.CloseClipboard.restype = wintypes.BOOL
+    user32.GetClipboardData.argtypes = [wintypes.UINT]
+    user32.GetClipboardData.restype = wintypes.HANDLE
+    kernel32.GlobalLock.argtypes = [wintypes.HANDLE]
+    kernel32.GlobalLock.restype = ctypes.c_void_p
+    kernel32.GlobalUnlock.argtypes = [wintypes.HANDLE]
+    kernel32.GlobalUnlock.restype = wintypes.BOOL
+    kernel32.GlobalSize.argtypes = [wintypes.HANDLE]
+    kernel32.GlobalSize.restype = ctypes.c_size_t
+    for _ in range(20):
+        if user32.OpenClipboard(None):
+            try:
+                handle = user32.GetClipboardData(13)
+                if not handle:
+                    continue
+                size = kernel32.GlobalSize(handle)
+                if not size or size > MAX_REQUEST * 4:
+                    return False
+                ptr = kernel32.GlobalLock(handle)
+                if not ptr:
+                    continue
+                try:
+                    raw = ctypes.string_at(ptr, size - size % 2)
+                    end = next((i for i in range(0,len(raw),2) if raw[i:i+2] == b"\0\0"),len(raw))
+                    actual = raw[:end].decode("utf-16-le")
+                    return _normalize(actual) == _normalize(text)
+                finally:
+                    kernel32.GlobalUnlock(handle)
+            finally:
+                user32.CloseClipboard()
+        time.sleep(0.05)
+    return False
+
+def _powershell_path():
+    return Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+
+def _set_sta_clipboard(text):
+    # A fixed script receives base64 text over stdin, not as PowerShell syntax.
+    # SetDataObject(persist=true) retains clipboard data after the child exits.
+    script = r"""
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms
+$encoded = [Console]::In.ReadToEnd().Trim()
+$text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded))
+[Windows.Forms.Clipboard]::SetDataObject($text, $true, 10, 100)
+$actual = [Windows.Forms.Clipboard]::GetText([Windows.Forms.TextDataFormat]::UnicodeText)
+if ($actual.Replace("`r`n","`n").Replace("`r","`n") -cne $text.Replace("`r`n","`n").Replace("`r","`n")) { exit 2 }
+exit 0
+"""
+    # No user content is ever interpolated into the fixed command.
+    result = subprocess.run(
+        [str(_powershell_path()), "-NoLogo", "-NoProfile", "-NonInteractive", "-STA",
+         "-EncodedCommand", base64.b64encode(script.encode("utf-16-le")).decode("ascii")],
+        input=base64.b64encode(text.encode("utf-8")), stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL, timeout=10, creationflags=subprocess.CREATE_NO_WINDOW)
+    if result.returncode:
+        raise RuntimeError("Windows Forms no confirmo la copia.")
+
+def set_windows_clipboard(text):
+    """Try both Windows mechanisms, confirming exact content after the writer exits."""
+    if sys.platform != "win32":
+        raise RuntimeError("El portapapeles nativo requiere Windows.")
+    # Serialize concurrent copy transactions so the check belongs to this write.
+    with COPY_TRANSACTION:
+        try:
+            _set_sta_clipboard(text)
+            if _verify_win32_clipboard(text):
+                return "windows-sta"
+        except Exception:
+            pass
+        _set_win32_clipboard(text)
+        if not _verify_win32_clipboard(text):
+            raise RuntimeError("La lectura del portapapeles no coincide con el texto solicitado.")
+        return "windows-win32"
+
+def open_text_in_notepad(text):
+    """Explicit user action: open plain text for review, never execute it."""
+    if sys.platform != "win32":
+        raise RuntimeError("Bloc de notas requiere Windows.")
+    path = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8-sig", newline="\r\n",
+                                         prefix="AB650-bloque-", suffix=".txt", delete=False) as f:
+            path = Path(f.name)
+            f.write(_normalize(text))
+        notepad = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/notepad.exe"
+        subprocess.Popen([str(notepad), str(path)], close_fds=True)
+        return path
+    except Exception:
+        if path is not None:
+            path.unlink(missing_ok=True)
+        raise
+
+def prepare_text_block(text):
+    """Save only after an explicit click. The local PowerShell runner reviews it."""
+    if sys.platform != "win32":
+        raise RuntimeError("Esta opcion requiere Windows.")
+    base = Path(os.environ["LOCALAPPDATA"]) / "AB650"
+    base.mkdir(parents=True, exist_ok=True)
+    target = base / "Bloque-pendiente.txt"
+    temp = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8-sig", newline="\r\n",
+                                         prefix="pendiente-", suffix=".tmp", dir=base, delete=False) as f:
+            temp = Path(f.name)
+            f.write(_normalize(text))
+        os.replace(temp, target)
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
+
+
+COPY_TRANSACTION = threading.Lock()
+
 class CourseServer(http.server.ThreadingHTTPServer):
     daemon_threads = True
-    def __init__(self, address, root=ROOT, setter=set_windows_clipboard, native=None):
+    def __init__(self, address, root=ROOT, setter=set_windows_clipboard, native=None, opener=open_text_in_notepad, preparer=prepare_text_block):
         self.root = Path(root).resolve()
         self.setter = setter
+        self.opener = opener
+        self.preparer = preparer
+        self.review_files = []
         self.native = sys.platform == "win32" if native is None else native
         self.token = secrets.token_urlsafe(32)
         super().__init__(address, CourseHandler)
@@ -143,7 +274,7 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
         if path == "/__ab650/info":
             if not self._same_origin():
                 return self._json(403,{"ok":False,"error":"Origen no autorizado"})
-            return self._json(200,{"bridge":"AB650-v1","native":self.server.native,"token":self.server.token,"root":str(self.server.root)})
+            return self._json(200,{"bridge":BRIDGE_VERSION,"native":self.server.native,"token":self.server.token,"root":str(self.server.root)})
         if path.startswith("/__ab650/"):
             return self._json(404,{"ok":False})
         if not self._static_ok():
@@ -154,7 +285,8 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
             return self.send_error(403)
         return super().do_HEAD()
     def do_POST(self):
-        if urlsplit(self.path).path != "/__ab650/clipboard":
+        action = urlsplit(self.path).path
+        if action not in ("/__ab650/clipboard", "/__ab650/notepad", "/__ab650/prepare"):
             return self._json(404,{"ok":False})
         if not self._same_origin(require_origin=True):
             return self._json(403,{"ok":False,"error":"Origen no autorizado"})
@@ -178,11 +310,19 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
         if not self.server.native:
             return self._json(503,{"ok":False,"error":"Portapapeles nativo disponible solo en Windows"})
         try:
-            self.server.setter(text)
+            if action == "/__ab650/notepad":
+                self.server.review_files.append(self.server.opener(text))
+                return self._json(200,{"ok":True,"mode":"notepad"})
+            if action == "/__ab650/prepare":
+                self.server.preparer(text)
+                return self._json(200,{"ok":True,"mode":"prepared"})
+            mode = self.server.setter(text)
+            if mode not in ("windows-sta","windows-win32"):
+                raise RuntimeError("No se confirmo la lectura posterior.")
         except Exception as error:
             print("[AVISO] No se pudo escribir el portapapeles de Windows:", type(error).__name__, flush=True)
-            return self._json(503,{"ok":False,"error":"Windows no confirmo la escritura. Reintenta o descarga el bloque."})
-        return self._json(200,{"ok":True,"mode":"windows"})
+            return self._json(503,{"ok":False,"error":"Windows no confirmo la operacion. Usa el bloque de texto."})
+        return self._json(200,{"ok":True,"mode":mode,"verified":True})
 
 def main():
     parser = argparse.ArgumentParser(description="Visor AB-650 local, sin acceso desde la red.")
@@ -196,8 +336,8 @@ def main():
             raise
         server = CourseServer(("127.0.0.1",0))
     url = server.origin + "/index.html"
-    print("\nAB-650 | Visor local:",url,flush=True)
-    print("Portapapeles nativo de Windows:", "ACTIVO" if server.native else "NO DISPONIBLE",flush=True)
+    print("\nAB-650 | Visor local | Portapapeles v2 verificado:",url,flush=True)
+    print("Portapapeles nativo de Windows:", "DISPONIBLE (pulsa Probar copia para comprobarlo)" if server.native else "NO DISPONIBLE",flush=True)
     print("Deja esta ventana abierta. Ctrl+C para detener el visor. No se ejecutan scripts desde el navegador.",flush=True)
     if not args.no_browser:
         try:
@@ -210,6 +350,11 @@ def main():
         print("\nVisor detenido.",flush=True)
     finally:
         server.server_close()
+        for path in server.review_files:
+            try:
+                Path(path).unlink(missing_ok=True)
+            except OSError:
+                pass
 
 if __name__ == "__main__":
     main()

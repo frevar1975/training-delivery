@@ -4,6 +4,7 @@
 const manifest=[
   "README.md",
   "Start-AB650.cmd",
+  "Invoke-AB650Bloque.ps1",
   "TIMING-RESTO-CURSO.md",
   "Test-DemoRequisitos.ps1",
   "index.html",
@@ -336,8 +337,8 @@ if(typeof document!=='undefined'){
   else setup();
 }
 
-/* AB-650 clipboard: Windows native bridge only on the local course server.
-   No clipboard reads, shell execution, or remote calls are performed by this feature. */
+/* AB-650 clipboard v2: local Windows write + exact readback; browser fallback.
+   Clipboard contents never leave Windows; only verification status is returned. */
 let bridgeInfoPromise=null,clipboardMode='browser';
 function localBridgeInfo(){
   if(typeof location==='undefined'||location.protocol!=='http:'||location.hostname!=='127.0.0.1')return Promise.resolve(null);
@@ -347,7 +348,7 @@ function localBridgeInfo(){
         const response=await fetch('/__ab650/info',{cache:'no-store',credentials:'same-origin',...(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(3500)}:{})});
         if(!response.ok)return null;
         const info=await response.json();
-        if(info.bridge!=='AB650-v1'||typeof info.token!=='string')return null;
+        if(!['AB650-v1','AB650-v2'].includes(info.bridge)||typeof info.token!=='string')return null;
         if(typeof info.root==='string'&&absolute(info.root))bridgeRoot=info.root;
         return info;
       }catch{return null;}
@@ -355,15 +356,55 @@ function localBridgeInfo(){
   }
   return bridgeInfoPromise;
 }
+const CLIP_TEST='AB650-COPY-OK-v2';
 function showBridgeStatus(doc,info){
   const el=doc.getElementById('clipboardModeStatus');
-  if(el)el.textContent=info?.native?'[OK] Portapapeles nativo de Windows activo.':location.protocol==='file:'?'Para copia nativa: cierra el HTML local y ejecuta Start-AB650.cmd.':'Modo navegador: si falla la copia, inicia Start-AB650.cmd.';
+  const ready=info?.bridge==='AB650-v2'&&info.native;
+  const old=info?.bridge==='AB650-v1';
+  const message=ready?'Portapapeles Windows v2 · pendiente de prueba.':old?'Visor anterior. Cierra su consola y ejecuta Start-AB650.cmd otra vez.':location.protocol==='file:'?'HTML local · copia del navegador. Para verificar Windows, usa Start-AB650.cmd.':'Copia del navegador · para verificar Windows usa Start-AB650.cmd.';
+  if(el)el.textContent=message;
   if(info?.native&&bridgeRoot){
     const field=doc.getElementById('ab650-folder')||doc.getElementById('rootFolder');
     if(field&&(!field.value.trim()||field.value.trim()===defaultPath)){
       field.value=bridgeRoot;field.dispatchEvent(new Event('input',{bubbles:true}));
     }
   }
+  if(doc.getElementById('ab650-copy-check'))return;
+  const box=doc.createElement('div');box.id='ab650-copy-check';
+  box.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;margin:10px 0;border:1px solid #5b829f;border-radius:8px;background:#10263d;color:#edf7ff;font:13px/1.4 system-ui,sans-serif';
+  const label=doc.createElement('span');label.textContent=message;
+  const test=doc.createElement('button');test.type='button';test.textContent='Probar copia';test.style.cssText='cursor:pointer;padding:6px 10px;border:1px solid #7194b1;border-radius:6px;background:#1c527d;color:white';
+  const status=doc.createElement('span');status.setAttribute('role','status');
+  test.addEventListener('click',async()=>{await copyText(CLIP_TEST,test,status);status.textContent+=(status.textContent?' · ':'')+'Pega en Bloc de notas: '+CLIP_TEST;});
+  box.append(label,test,status);
+  const host=doc.getElementById('ab650-preflight')||doc.getElementById('preflightMount')||doc.querySelector('main')||doc.body;
+  host.prepend(box);
+}
+async function bridgeRequest(route,text){
+  const info=await localBridgeInfo();
+  if(info?.bridge!=='AB650-v2'||!info.native)return null;
+  try{
+    const response=await fetch('/__ab650/'+route,{
+      method:'POST',headers:{'Content-Type':'application/json','X-AB650-Token':info.token},
+      body:JSON.stringify({text}),credentials:'same-origin',cache:'no-store',
+      ...(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(20000)}:{})
+    });
+    const result=await response.json();
+    return response.ok&&result.ok===true?result:null;
+  }catch{return null;}
+}
+function selectionCopy(text){
+  // Run synchronously during the real click; useful for file:// and embedded demos.
+  if(typeof document==='undefined'||typeof document.execCommand!=='function')return false;
+  const active=document.activeElement,field=document.createElement('textarea');
+  field.value=text;field.readOnly=true;
+  field.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;';
+  document.body.append(field);
+  try{
+    field.focus({preventScroll:true});field.select();field.setSelectionRange(0,field.value.length);
+    return document.execCommand('copy')===true;
+  }catch{return false;}
+  finally{field.remove();try{active?.focus({preventScroll:true})}catch{}}
 }
 async function writeClipboard(value){
   const text=String(value??'');
@@ -371,20 +412,15 @@ async function writeClipboard(value){
   clipboardMode='browser';
   if(typeof location!=='undefined'&&location.protocol==='http:'&&location.hostname==='127.0.0.1'){
     const info=await localBridgeInfo();
-    if(info?.native){
-      try{
-        const response=await fetch('/__ab650/clipboard',{
-          method:'POST',headers:{'Content-Type':'application/json','X-AB650-Token':info.token},
-          body:JSON.stringify({text}),credentials:'same-origin',cache:'no-store',
-          ...(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(6000)}:{})
-        });
-        const result=await response.json();
-        if(response.ok&&result.ok===true&&result.mode==='windows'){clipboardMode='windows';return true;}
-      }catch{}
-      // Never announce browser success if the active Windows bridge failed.
+    if(info?.bridge==='AB650-v2'&&info.native){
+      const result=await bridgeRequest('clipboard',text);
+      if(result?.verified===true&&['windows-sta','windows-win32'].includes(result.mode)){clipboardMode='windows';return true;}
       return false;
     }
+    // An obsolete viewer cannot verify the Windows clipboard.
+    if(info?.bridge==='AB650-v1')return false;
   }
+  if(selectionCopy(text)){clipboardMode='selection';return true;}
   let timeout;
   try {
     if(!global.isSecureContext||typeof navigator.clipboard?.writeText!=='function')return false;
@@ -395,6 +431,27 @@ async function writeClipboard(value){
     ]);
   } catch {return false;}
   finally {clearTimeout(timeout);}
+}
+async function openNotepad(value,notice){
+  if(notice)notice.textContent='Abriendo bloque de texto…';
+  const result=await bridgeRequest('notepad',String(value));
+  if(result?.mode==='notepad'){
+    if(notice)notice.textContent='Bloque enviado al Bloc de notas. Allí pulsa Ctrl+A y Ctrl+C, o revisa el texto.';
+    return true;
+  }
+  downloadClipboardBlock(value);
+  if(notice)notice.textContent='Se solicitó la descarga .txt. Ábrela en el Bloc de notas.';
+  return false;
+}
+async function preparePowerShell(value,notice){
+  if(notice)notice.textContent='Preparando bloque local sin portapapeles…';
+  const res=await bridgeRequest('prepare',String(value));
+  if(res?.mode==='prepared'){
+    if(notice)notice.textContent='Bloque preparado. En la consola ejecuta el asistente local: . .\\Invoke-AB650Bloque.ps1 (desde la raíz del curso). Revisa y confirma EJECUTAR. No se ejecutó nada.';
+    return true;
+  }
+  if(notice)notice.textContent='No se pudo preparar. Abre Start-AB650.cmd actualizado o descarga el .txt.';
+  return false;
 }
 function downloadClipboardBlock(value){
   const blob=new Blob(['\uFEFF',String(value)],{type:'text/plain;charset=utf-8'});
@@ -413,13 +470,13 @@ function manualClipboard(value,trigger,automaticFailed=true){
  area.style.cssText='display:block;box-sizing:border-box;width:100%;height:min(45vh,360px);min-height:120px;padding:12px;resize:vertical;background:#071525;color:#eef8ff;border:1px solid #7796ad;border-radius:7px;font:13px/1.5 Consolas,monospace;';
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
  function button(label){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='background:#1c527d;border:1px solid #7194b1;border-radius:7px;color:white;padding:8px 12px;cursor:pointer;font:600 13px system-ui;';return b}
- const retry=button('Reintentar copia automática'),select=button('Seleccionar todo (Ctrl+C)'),download=button('Descargar bloque .txt'),close=button('Cerrar');
+ const retry=button('Reintentar copia automática'),select=button('Seleccionar todo (Ctrl+C)'),notepad=button('Abrir en Bloc de notas'),prepare=button('Preparar sin portapapeles'),download=button('Descargar bloque .txt'),close=button('Cerrar');
  function selectAll(){area.focus({preventScroll:true});area.select();area.setSelectionRange(0,area.value.length)}
  function cleanup(){dialog.remove();try{trigger?.focus({preventScroll:true})}catch{}}
- retry.addEventListener('click',async()=>{if(await writeClipboard(area.value)){note.textContent=clipboardMode==='windows'?'Windows confirmó la escritura. Pega en PowerShell.':'El navegador confirmó la escritura. Pega en PowerShell.';retry.textContent='Copiado'}else{note.textContent='No se confirmó la escritura. Presiona Ctrl+C con el bloque seleccionado y luego Ctrl+V en PowerShell.';selectAll()}});
- select.addEventListener('click',selectAll);download.addEventListener('click',()=>downloadClipboardBlock(area.value));close.addEventListener('click',cleanup);
+ retry.addEventListener('click',async()=>{if(await writeClipboard(area.value)){note.textContent=clipboardMode==='windows'?'Windows verificó el texto exacto. Pega en PowerShell.':'Copia solicitada al navegador; comprueba al pegar.';retry.textContent=clipboardMode==='windows'?'Copiado':'Comprobar al pegar'}else{note.textContent='No se confirmó la escritura. Presiona Ctrl+C con el bloque seleccionado y luego Ctrl+V en PowerShell.';selectAll()}});
+ select.addEventListener('click',selectAll);notepad.addEventListener('click',()=>openNotepad(area.value,note));prepare.addEventListener('click',()=>preparePowerShell(area.value,note));download.addEventListener('click',()=>downloadClipboardBlock(area.value));close.addEventListener('click',cleanup);
  dialog.addEventListener('cancel',e=>{e.preventDefault();cleanup()});
- actions.append(retry,select,download,close);dialog.append(heading,note,area,actions);document.body.append(dialog);
+ actions.append(retry,select,notepad);if(String(value)!==CLIP_TEST)actions.append(prepare);actions.append(download,close);dialog.append(heading,note,area,actions);document.body.append(dialog);
  try{dialog.showModal()}catch{dialog.setAttribute('open','');dialog.style.cssText+='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:99999;'}
  selectAll();
 }
@@ -433,6 +490,8 @@ function clipboardNotice(message,value,trigger){
     const view=document.createElement('button');view.type='button';view.textContent='Ver bloque / Ctrl+C';
     view.style.cssText='padding:7px 10px;border:1px solid #7194b1;border-radius:6px;background:#1c527d;color:#fff;cursor:pointer;';
     view.addEventListener('click',()=>{box.remove();manualClipboard(value,trigger,false)});box.append(view);
+    const notepad=document.createElement('button');notepad.type='button';notepad.textContent='Abrir en Bloc de notas';notepad.addEventListener('click',()=>openNotepad(value,note));box.append(notepad);
+    if(value!==CLIP_TEST){const prepare=document.createElement('button');prepare.type='button';prepare.textContent='Preparar sin portapapeles';prepare.addEventListener('click',()=>preparePowerShell(value,note));box.append(prepare);}
   }
   const close=document.createElement('button');close.type='button';close.textContent='Cerrar';close.addEventListener('click',()=>box.remove());box.append(close);
   document.body.append(box);
@@ -448,11 +507,11 @@ async function copyText(value,trigger,status){
   if(status)status.textContent='Escribiendo en el portapapeles…';
   const ok=await writeClipboard(text);
   if(ok){
-    if(status)status.textContent='Copiado. Pega el bloque completo en PowerShell.';
-    if(trigger){const old=trigger.textContent;trigger.textContent='Copiado';setTimeout(()=>{if(trigger.textContent==='Copiado')trigger.textContent=old},1500);}
-    clipboardNotice(clipboardMode==='windows'?'Windows confirmó la copia al portapapeles.':'El navegador confirmó la copia al portapapeles.',text,trigger);
+    if(status)status.textContent=clipboardMode==='windows'?'Copiado y verificado en Windows. Pega el bloque completo.':'Copia solicitada al navegador. Comprueba al pegar.';
+    if(trigger){const old=trigger.textContent,label=clipboardMode==='windows'?'Copiado ✓':'Comprueba al pegar';trigger.textContent=label;setTimeout(()=>{if(trigger.textContent===label)trigger.textContent=old},1500);}
+    clipboardNotice(clipboardMode==='windows'?'Windows verificó que el texto del portapapeles coincide.':'Copia solicitada al navegador. Si no pega, abre el bloque en Bloc de notas.',text,trigger);
   }else{
-    if(status)status.textContent='Copia automática no confirmada. Usa Ctrl+C.';
+    if(status)status.textContent='Copia automática no confirmada. Abre el bloque en Bloc de notas o usa Ctrl+C.';
     manualClipboard(text,trigger);
   }
   return ok;
