@@ -102,7 +102,10 @@ $prefix = $tenant.Split(".")[0]
 $admin = "admin@$tenant"
 $spoAdminUrl = "https://$($prefix)-admin.sharepoint.com"
 
-Import-Module Microsoft.Online.SharePoint.PowerShell -ErrorAction Stop
+$spoModule = Get-Module -ListAvailable -Name Microsoft.Online.SharePoint.PowerShell | Sort-Object Version -Descending | Select-Object -First 1
+if (-not $spoModule) { throw 'Ejecuta el validador de requisitos primero.' }
+Import-Module -Name $spoModule.Path -ErrorAction Stop
+if (-not (Get-Command Connect-SPOService).Parameters.ContainsKey('UseSystemBrowser')) { throw 'Se requiere el modulo actualizado. Ejecuta el validador con la consola limpia.' }
 Connect-SPOService -Url $spoAdminUrl -UseSystemBrowser $true -ErrorAction Stop
 
 .\scripts\Invoke-SharePointPermissionsDemo.ps1 -Tenant $tenant -Admin $admin -Action Prepare

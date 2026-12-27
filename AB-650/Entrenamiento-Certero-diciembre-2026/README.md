@@ -12,6 +12,8 @@ Desde la raíz AB-650 de esta edición, también puedes ejecutar el archivo dire
 .\Test-DemoRequisitos.ps1 -Demo '02.01'
 ~~~
 
+Si falta un módulo, la versión es incompatible o la importación falla, el validador muestra el diagnóstico y pregunta si autorizas instalar/actualizar para CurrentUser desde PSGallery. Responder S realiza un intento y vuelve a validar; N o Enter conserva el estado actual. Los módulos OK nunca se reinstalan.
+
 El identificador se normaliza: por ejemplo, 02.1, 2-1 y 02.01 son equivalentes. Sin argumentos se muestra un menu con los nombres de las demos, **Todos** y **Salir**. No se solicita conectar al tenant.
 
 ~~~powershell
@@ -24,19 +26,22 @@ El identificador se normaliza: por ejemplo, 02.1, 2-1 y 02.01 son equivalentes. 
 # Comprobar una demo: acepta 03.1
 .\Test-DemoRequisitos.ps1 -Demo 03.1
 
-# Instalar solo los modulos faltantes o sin version compatible, y revalidar
+# Autorizar instalacion/reparacion de modulos pendientes sin preguntas
 .\Test-DemoRequisitos.ps1 -Demo 03.1 -Instalar
 
-# Validacion global previa al curso
+# Solo validar, sin preguntas ni instalaciones (automatizacion)
+.\Test-DemoRequisitos.ps1 -Demo 03.1 -SoloValidar
+
+# Validacion global previa al curso (pregunta por cada pendiente)
 .\Test-DemoRequisitos.ps1 -Demo Todos
 
 # Preparar las dependencias de todos los demos (requiere autorizacion)
 .\Test-DemoRequisitos.ps1 -Demo Todos -Instalar
 ~~~
 
-**Diagnostico:** OK = modulo importado y comandos disponibles; FALTANTE = no visible en esta consola; VERSION = no hay una version compatible; IMPORTACION = existe una version compatible pero no carga o falta un comando; VALIDACION = fallo o timeout del proceso aislado. Los mensajes incluyen la accion recomendada y el resumen final. Las versiones de Graph se mantienen fijadas en 2.41.2 para los scripts de estas demos.
+**Diagnostico:** OK = modulo importado y comandos disponibles; FALTANTE = no visible en esta consola; VERSION = no hay una version compatible; INCOMPATIBLE = el modulo importa pero falta un comando o parametro; IMPORTACION = no logra cargar; VALIDACION = fallo o timeout del proceso aislado. Los mensajes incluyen la accion recomendada y el resumen final. Las versiones de Graph se mantienen fijadas en 2.41.2 para los scripts de estas demos.
 
-El modo predeterminado es de solo lectura. -Instalar instala desde PSGallery para CurrentUser, sin alterar el tenant ni la politica de ejecucion; no reinstala modulos que cumplen la comprobacion. Si el problema es una importacion rota o PowerShellGet, lo informa en lugar de forzar una reparacion global. Si la instalacion falla, revisa el mensaje y repite la validacion en una consola nueva. El codigo de salida es 0 si todo esta validado, 1 si hay requisitos pendientes, 2 si la entrada o el host no son compatibles; -Listar y salir devuelven 0. Ejecuta el archivo directamente, no mediante dot-sourcing.
+El modo predeterminado ofrece instalación interactiva solamente para resultados FALTANTE, VERSION, INCOMPATIBLE o IMPORTACION. -Instalar autoriza los intentos sin preguntas; -SoloValidar no pregunta ni instala. Las instalaciones son desde PSGallery oficial para CurrentUser, sin alterar el tenant ni la política de ejecución; no se eliminan versiones anteriores. Graph sigue en 2.41.2. SharePoint instala la última versión estable que cumpla el mínimo; al reparar otros servicios no fijados se comprueba la última estable. La validación importa la ruta de la versión elegible más alta y se repite en un proceso limpio después de intentar instalar. Si continúa fallando, no se insiste automáticamente: informa el diagnóstico y devuelve 1. No se intentan reparar fallos de host o de validación mediante una instalación.
 
 Para DNS en modo simulacion usa -Demo 01.02 -Simulacion. La autenticacion, licencias y permisos del tenant se comprueban al conectar en cada demo.
 

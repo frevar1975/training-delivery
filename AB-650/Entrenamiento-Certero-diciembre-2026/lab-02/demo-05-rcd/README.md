@@ -101,6 +101,10 @@ if ($tenant -notmatch '^[A-Za-z0-9][A-Za-z0-9-]*(?:\.[A-Za-z0-9][A-Za-z0-9-]*)+$
 $prefix = $tenant.Split(".")[0]
 $spoAdminUrl = "https://$($prefix)-admin.sharepoint.com"
 
+$spoModule = Get-Module -ListAvailable -Name Microsoft.Online.SharePoint.PowerShell | Sort-Object Version -Descending | Select-Object -First 1
+if (-not $spoModule) { throw 'Ejecuta el validador de requisitos primero.' }
+Import-Module -Name $spoModule.Path -ErrorAction Stop
+if (-not (Get-Command Connect-SPOService).Parameters.ContainsKey('UseSystemBrowser')) { throw 'Se requiere el modulo actualizado. Ejecuta el validador con la consola limpia.' }
 Connect-SPOService -Url $spoAdminUrl -UseSystemBrowser $true -ErrorAction Stop
 .\scripts\Get-RcdReadiness.ps1 -Tenant $tenant -Mode SPO
 ~~~

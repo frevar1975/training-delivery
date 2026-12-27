@@ -4,6 +4,7 @@ param(
     [string]$Demo,
     [switch]$Simulacion,
     [switch]$Instalar,
+    [switch]$SoloValidar,
     [switch]$Listar
 )
 
@@ -82,13 +83,13 @@ $titles = @{
 }
 function Show-DemoMenu {
     Write-Host ''
-    Write-Host 'AB-650 | Validacion de requisitos locales v2.2.0' -ForegroundColor Cyan
+    Write-Host 'AB-650 | Validacion de requisitos locales v2.3.0' -ForegroundColor Cyan
     foreach ($key in ($demos.Keys | Sort-Object)) {
         Write-Host ('  {0}  {1}' -f $key, $titles[$key])
     }
     Write-Host '  Todos  Validar todos los modulos (una vez por modulo)'
     Write-Host '  0      Salir'
-    Write-Host 'Ejemplo: 02.1 o 02.01. Para instalar faltantes, agrega -Instalar.'
+    Write-Host 'Ejemplo: 02.1 o 02.01. Si falta un modulo o es incompatible, se pregunta antes de instalar.'
 }
 function ConvertTo-DemoId {
     param([string]$Value)
@@ -100,6 +101,10 @@ function ConvertTo-DemoId {
     return $value
 }
 if ($Listar) { Show-DemoMenu; exit 0 }
+if ($Instalar -and $SoloValidar) {
+    Write-Host '[ERROR] -Instalar y -SoloValidar son incompatibles.' -ForegroundColor Red
+    exit 2
+}
 if ([string]::IsNullOrWhiteSpace($Demo)) {
     Show-DemoMenu
     do {
@@ -163,7 +168,7 @@ function Get-DesktopModulePath {
     if ($env:ProgramFiles) { $defaults += (Join-Path $env:ProgramFiles 'WindowsPowerShell\Modules') }
     $defaults += (Join-Path $PSHOME 'Modules')
     foreach ($path in $defaults) {
-        if (($kept -notcontains $path) -and (Test-Path -LiteralPath $path -PathType Container)) {
+        if ($kept -notcontains $path) {
             $kept += $path
         }
     }
@@ -272,26 +277,33 @@ function Get-ServiceResults {
                     [pscustomobject]@{ Name = $name; State = $state; Detail = "Versiones visibles: $available"; Version = ''; Path = '' }
                     continue
                 }
+                $candidate = $eligible[0]
                 try {
-                    $versionArgs = if ($service.Exact) {
-                        @{ RequiredVersion = $service.Minimum }
-                    } else {
-                        @{ MinimumVersion = $service.Minimum }
-                    }
-                    $module = Import-Module -Name $name @versionArgs -PassThru -ErrorAction Stop |
+                    # Importa la ruta elegible elegida (version mas alta, o Graph exacta).
+                    # Una ruta personalizada antigua no debe ocultar una version nueva.
+                    $module = Import-Module -Name ($candidate.Path) -PassThru -ErrorAction Stop |
                         Where-Object Name -eq $name | Select-Object -First 1
                     if (-not $module) { throw 'La importacion no devolvio el modulo esperado.' }
-                    foreach ($cmd in $checks[$name]) {
-                        $null = Get-Command ($name + '\' + $cmd) -ErrorAction Stop
-                    }
-                    if ($name -eq 'Microsoft.Online.SharePoint.PowerShell' -and
-                        -not (Get-Command Connect-SPOService).Parameters.ContainsKey('UseSystemBrowser')) {
-                        throw 'Connect-SPOService no admite UseSystemBrowser. Actualiza el modulo de SharePoint Online.'
-                    }
-                    [pscustomobject]@{ Name = $name; State = 'OK'; Detail = ''; Version = $module.Version.ToString(); Path = $module.Path }
                 } catch {
-                    [pscustomobject]@{ Name = $name; State = 'IMPORTACION'; Detail = $_.Exception.Message; Version = ''; Path = $eligible[0].Path }
+                    [pscustomobject]@{ Name = $name; State = 'IMPORTACION'; Detail = $_.Exception.Message; Version = $candidate.Version.ToString(); Path = $candidate.Path }
+                    continue
                 }
+                $missingCommands = @()
+                foreach ($cmd in $checks[$name]) {
+                    if (-not (Get-Command ($name + '\' + $cmd) -ErrorAction SilentlyContinue)) {
+                        $missingCommands += $cmd
+                    }
+                }
+                if ($missingCommands.Count) {
+                    [pscustomobject]@{ Name = $name; State = 'INCOMPATIBLE'; Detail = 'Comandos faltantes: ' + ($missingCommands -join ', '); Version = $module.Version.ToString(); Path = $module.Path }
+                    continue
+                }
+                if ($name -eq 'Microsoft.Online.SharePoint.PowerShell' -and
+                    -not (Get-Command 'Microsoft.Online.SharePoint.PowerShell\Connect-SPOService').Parameters.ContainsKey('UseSystemBrowser')) {
+                    [pscustomobject]@{ Name = $name; State = 'INCOMPATIBLE'; Detail = 'Connect-SPOService no admite UseSystemBrowser. Actualiza el modulo de SharePoint Online.'; Version = $module.Version.ToString(); Path = $module.Path }
+                    continue
+                }
+                [pscustomobject]@{ Name = $name; State = 'OK'; Detail = ''; Version = $module.Version.ToString(); Path = $module.Path }
             }
         }
         if (-not (Wait-Job $job -Timeout 180)) { throw 'Tiempo agotado (180 segundos).' }
@@ -322,19 +334,23 @@ function Show-ModuleResult {
         }
         default {
             Write-Host "[ERROR] $name ($($Result.State)): $($Result.Detail)" -ForegroundColor Red
+            if ($Result.Version) { Write-Host "  Version: $($Result.Version)" }
             if ($Result.Path) { Write-Host "  Ruta: $($Result.Path)" }
             Write-Host '  Abre powershell.exe -NoProfile y comprueba la importacion; no elimines modulos del sistema.'
         }
     }
 }
-function Install-MissingModule {
-    param([string]$Name,[hashtable]$Service)
+function Install-RequiredModule {
+    param([string]$Name,[hashtable]$Service,[switch]$Reparar)
     $job = $null
-    $exactInstall = $Service.Exact -or $Name -ne $spo
+    # Graph permanece fijado; para SharePoint o una reparacion de otro servicio,
+    # solicita la version estable mas reciente que cumpla el minimo.
+    $exactInstall = $Service.Exact -or ($Name -ne $spo -and -not $Reparar)
+    $target = if ($exactInstall) { "version $($Service.Minimum)" } else { "ultima estable >= $($Service.Minimum)" }
     try {
-        Write-Host "[INSTALANDO] $Name ($($Service.Minimum)) para CurrentUser..." -ForegroundColor Cyan
-        $job = Start-DesktopValidationJob -ArgumentList @($Name, $Service.Minimum, $exactInstall) -ScriptBlock {
-            param($name,$minimum,$exact,[string]$cleanModulePath)
+        Write-Host "[INSTALANDO] $Name ($target) para CurrentUser..." -ForegroundColor Cyan
+        $job = Start-DesktopValidationJob -ArgumentList @($Name, $Service.Minimum, $exactInstall, [bool]$Reparar) -ScriptBlock {
+            param($name,$minimum,$exact,$repair,[string]$cleanModulePath)
             $env:PSModulePath = $cleanModulePath
             $ErrorActionPreference = 'Stop'
             try {
@@ -344,7 +360,7 @@ function Install-MissingModule {
                     if ($name -like 'Microsoft.Graph.*') { $_.Version -eq [version]$minimum }
                     else { $_.Version -ge [version]$minimum }
                 })
-                if ($present.Count) {
+                if ($present.Count -and -not $repair) {
                     [pscustomobject]@{ Ok = $true; Detail = 'Ya disponible por otra instalacion; se omite descarga.' }
                     return
                 }
@@ -363,10 +379,16 @@ function Install-MissingModule {
                     Name = $name; Scope = 'CurrentUser'; Repository = 'PSGallery'
                     Force = $true; AllowClobber = $true; ErrorAction = 'Stop'
                 }
-                if ($exact) { $argsToInstall.RequiredVersion = $minimum }
-                else { $argsToInstall.MinimumVersion = $minimum }
+                if ($exact) {
+                    $targetVersion = $minimum
+                } else {
+                    $latest = Find-Module -Name $name -Repository PSGallery -MinimumVersion $minimum -ErrorAction Stop
+                    $targetVersion = $latest.Version.ToString()
+                    if ([version]$targetVersion -lt [version]$minimum) { throw 'No hay version estable que cumpla el minimo.' }
+                }
+                $argsToInstall.RequiredVersion = $targetVersion
                 Install-Module @argsToInstall
-                [pscustomobject]@{ Ok = $true; Detail = 'Instalacion finalizada. Pendiente de revalidacion.' }
+                [pscustomobject]@{ Ok = $true; Detail = "Instalacion de $targetVersion finalizada. Pendiente de revalidacion." }
             } catch {
                 [pscustomobject]@{ Ok = $false; Detail = $_.Exception.Message }
             }
@@ -386,22 +408,48 @@ function Install-MissingModule {
         if ($job) { Remove-Job $job -Force -ErrorAction SilentlyContinue }
     }
 }
+function Confirm-ModuleInstallation {
+    param($Result)
+    if ($SoloValidar) { return $false }
+    if ($Instalar) { return $true }
+    $action = if ($Result.State -eq 'FALTANTE') { 'instalar' } else { 'instalar/actualizar o reparar' }
+    try {
+        do {
+            $answer = (Read-Host "Deseas $action $($Result.Name) desde PSGallery para CurrentUser? [S/N, Enter=N]").Trim()
+            if ([string]::IsNullOrWhiteSpace($answer) -or $answer -match '^(n|no)$') { return $false }
+            if ($answer -match '^(s|si|y|yes)$') { return $true }
+            Write-Host 'Responde S para autorizar o N para continuar sin cambios.' -ForegroundColor Yellow
+        } while ($true)
+    } catch {
+        Write-Host '[AVISO] No se pudo pedir confirmacion. No se instalara el modulo.' -ForegroundColor Yellow
+        return $false
+    }
+}
+
 Write-Host ''
-Write-Host "AB-650 v2.2.0 | Validando: $Demo" -ForegroundColor Cyan
+Write-Host "AB-650 v2.3.0 | Validando: $Demo" -ForegroundColor Cyan
 $allResults = @()
 foreach ($service in $services) {
     $results = @(Get-ServiceResults -Service $service -Checks $checks)
     foreach ($result in $results) { Show-ModuleResult -Result $result -Service $service }
-    if ($Instalar) {
-        $pending = @($results | Where-Object { $_.State -in @('FALTANTE','VERSION') })
-        if ($pending.Count) {
-            foreach ($missing in $pending) {
-                Install-MissingModule -Name $missing.Name -Service $service
-            }
-            Write-Host 'Revalidando en una sesion limpia...' -ForegroundColor Cyan
-            $results = @(Get-ServiceResults -Service $service -Checks $checks)
-            foreach ($result in $results) { Show-ModuleResult -Result $result -Service $service }
+    # No instalar ante errores de host, procesos aislados o servicios no comprobables.
+    $pending = @($results | Where-Object { $_.State -in @('FALTANTE','VERSION','INCOMPATIBLE','IMPORTACION') })
+    $attempted = $false
+    foreach ($item in $pending) {
+        if (Confirm-ModuleInstallation -Result $item) {
+            $repair = $item.State -in @('INCOMPATIBLE','IMPORTACION')
+            Install-RequiredModule -Name $item.Name -Service $service -Reparar:$repair
+            $attempted = $true
+        } else {
+            Write-Host "[OMITIDO] $($item.Name): se conserva el estado actual." -ForegroundColor Yellow
         }
+    }
+    if ($attempted) {
+        # La instalacion puede haber creado una nueva carpeta CurrentUser.
+        $desktopModulePath = Get-DesktopModulePath
+        Write-Host 'Revalidando en una sesion limpia...' -ForegroundColor Cyan
+        $results = @(Get-ServiceResults -Service $service -Checks $checks)
+        foreach ($result in $results) { Show-ModuleResult -Result $result -Service $service }
     }
     $allResults += $results
 }
@@ -411,8 +459,8 @@ Write-Host ''
 Write-Host "Resumen: $okCount modulos OK / $errorCount pendientes." -ForegroundColor Cyan
 if ($failed -or $errorCount) {
     Write-Host "[PENDIENTE] AB-650 $($Demo): no continuar hasta resolver los requisitos." -ForegroundColor Red
-    if (-not $Instalar -and @($allResults | Where-Object { $_.State -in @('FALTANTE','VERSION') }).Count) {
-        Write-Host "  Para instalar solo los modulos faltantes: .\Test-DemoRequisitos.ps1 -Demo $Demo -Instalar"
+    if (@($allResults | Where-Object { $_.State -in @('FALTANTE','VERSION','INCOMPATIBLE','IMPORTACION') }).Count) {
+        Write-Host "  Ejecuta de nuevo el validador para revisar los pendientes. -Instalar autoriza los intentos sin preguntas; -SoloValidar no instala."
     }
     exit 1
 }
