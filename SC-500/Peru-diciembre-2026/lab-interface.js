@@ -173,15 +173,26 @@
     const reload=async()=>{
       status.textContent='Leyendo perfiles locales…';
       try{
-        if(!/^https?:$/.test(window.location.protocol))throw Error('local-server-required');
+        if(!/^https?:$/.test(window.location.protocol))throw Error('file-protocol');
         const response=await fetch('/__sc500/profiles',{cache:'no-store',credentials:'same-origin'});
-        if(!response.ok)throw Error('local-server-required');
-        const data=await response.json();
+        if(!response.ok)throw Error('HTTP '+response.status);
+        let data;
+        try{data=await response.json()}catch{throw Error('invalid-response')}
         localProfiles=data.available&&data.tenants?.copilot&&data.tenants?.antiguo?data:null;
-        if(!localProfiles)status.textContent=data.reason==='invalid'?'Archivo inválido. Corrige profiles.json en el equipo.':'Sin archivo privado. Ejecuta Initialize-SC500Profiles.ps1 una vez; mientras tanto puedes usar el formulario manual.';
-      }catch{
+        if(!localProfiles){
+          status.textContent=data.reason==='invalid'?'Archivo inválido. Revisa profiles.json (JSON y perfiles completos); no lo sobrescribas automáticamente.'
+            :data.reason==='unreadable'?'El servidor no tiene permiso para leer profiles.json. Inícialo con tu misma cuenta de Windows.'
+            :data.reason==='missing'?'El servidor no encuentra profiles.json en el perfil de Windows que lo ejecuta. Comprueba la ruta que imprime su consola y tu usuario de Windows.'
+            :'Respuesta de perfiles incompleta. Reinicia el servidor actualizado.';
+        }
+      }catch(err){
         localProfiles=null;
-        status.textContent='No se pudo leer el archivo. Inicia el servidor actualizado con Start-SC500.cmd (Python) y recarga; el formulario manual sigue disponible.';
+        const reason=err?.message||'';
+        status.textContent=reason==='HTTP 404'||reason==='invalid-response'
+          ?'El servidor no ofrece el lector de perfiles (versión anterior o respuesta incorrecta). Ejecuta Restart-SC500Server.ps1 y recarga con Ctrl+F5.'
+          :reason==='HTTP 403'?'Acceso local rechazado. Abre http://127.0.0.1:8500/index.html y recarga.'
+          :reason==='file-protocol'?'Estás abriendo el HTML como archivo. Usa Start-SC500.cmd con Python y abre http://127.0.0.1:8500/index.html.'
+          :'No se pudo conectar al lector de perfiles'+(reason.startsWith('HTTP ')?' ('+reason+')':'')+'. Comprueba el servidor actualizado con Restart-SC500Server.ps1; el formulario manual sigue disponible.';
       }
       updatePanel();
     };

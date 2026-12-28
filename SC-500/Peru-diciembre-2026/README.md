@@ -25,6 +25,8 @@ cd .\SC-500\Peru-diciembre-2026
 
 **PowerShell 7:** los bloques dinámicos del índice detectan Windows PowerShell 5.1. Si es necesario, abren `pwsh.exe` con `-NoExit` y ejecutan el paso, dejando la nueva sesión abierta. Si ya estás en PowerShell 7, ejecutan el paso en esa misma sesión para conservar Graph. Si el comando no se encuentra, instala o abre PowerShell 7. Los comandos manuales del README requieren abrir `pwsh -NoProfile` primero y comprobar `$PSVersionTable.PSVersion`.
 
+Si el selector no puede leer el archivo privado aunque exista, ejecuta `.\Restart-SC500Server.ps1` y recarga el navegador. Esto reinicia únicamente un servidor Python de esta carpeta que pueda identificarse con certeza. En otra consola puedes comprobarlo con `Invoke-RestMethod 'http://127.0.0.1:8500/__sc500/status'`.
+
 Si no tienes Python, abre `Invoke-Item .\index.html`; la persistencia entre páginas puede variar para file://. Configura los perfiles por separado: Azure (Tenant ID, Subscription ID, dominio, región y UPN test) y MCT (Tenant ID, administrador UPN, dominio y UPN test; sin suscripción Azure). No se guardan contraseñas ni tokens. Para IDs de Azure, usa `az login` y luego `az account show -o table` en una consola aparte. Para MCT, copia el GUID en Entra Overview y usa el Lab 00, sin Azure CLI.
 
 Validación sintáctica sin Azure: `pwsh -NoProfile -File .\Test-LabScripts.ps1`. Si el puerto 8500 ya está en uso, cierra la ejecución anterior de Start-SC500.cmd antes de iniciar.

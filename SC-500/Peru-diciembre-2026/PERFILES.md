@@ -36,7 +36,19 @@ El archivo existente se conserva salvo actualización explícita con -Force. Gua
 
 Elige TENANT COPILOT (predeterminado) o TENANT ANTIGUO. El GUID se ve con asteriscos. El selector conserva solo el alias seleccionado en el navegador. El antiguo se puede usar en las consultas de solo lectura de Graph, pero no para los pasos de creación de objetos MCT, JWT ni cambios manuales. Vuelve a COPILOT para las prácticas.
 
-Si el servidor anterior estaba en ejecución, ciérralo con Ctrl+C y reinicia; actualiza el navegador. Con el índice abierto desde file:// el navegador no puede leer automáticamente el archivo; usa Python con Start-SC500.cmd. El formulario de configuración manual queda como alternativa.
+Si el servidor anterior estaba en ejecución, reinicia desde la carpeta del curso (Windows PowerShell 5.1 o 7):
+
+```powershell
+.\Restart-SC500Server.ps1
+```
+
+El script solo detiene procesos Python cuyo comando corresponde al servidor de esta carpeta. Si no puede comprobarlo, no detiene el proceso. Mantén la nueva consola abierta y actualiza el navegador con Ctrl+F5. En otra consola, verifica el lector:
+
+```powershell
+Invoke-RestMethod 'http://127.0.0.1:8500/__sc500/status'
+```
+
+Debe mostrar service SC500, serverVersion 2, profileFileExists True y profileStatus ok. Si profileFileExists False, revisa la ruta que imprime el servidor: debe ejecutarse con la misma cuenta de Windows que creó el archivo. Con el índice abierto desde file:// el navegador no puede leer automáticamente el archivo; usa Python con Start-SC500.cmd. El formulario de configuración manual queda como alternativa.
 
 ## 3. Azure (independiente del selector de tenants)
 

@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PRIVATE_DIR = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".config") / "SC500-Peru"
 PROFILE_FILE = PRIVATE_DIR / "profiles.json"
 HOST = "127.0.0.1:8500"
+SERVER_VERSION = 2
 GUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 
 def masked(value):
@@ -48,6 +49,8 @@ def summary():
         return {"available": True, "tenants": result, "azure": a}
     except FileNotFoundError:
         return {"available": False, "reason": "missing"}
+    except PermissionError:
+        return {"available": False, "reason": "unreadable"}
     except (ValueError, TypeError, KeyError, AttributeError, OSError):
         return {"available": False, "reason": "invalid"}
 
@@ -59,12 +62,17 @@ class Handler(SimpleHTTPRequestHandler):
         if self.headers.get("Host") != HOST:
             self.send_error(403, "Loopback only")
             return
-        if urlsplit(self.path).path == "/__sc500/profiles":
+        if urlsplit(self.path).path in ("/__sc500/profiles", "/__sc500/status"):
             origin = self.headers.get("Origin")
             if origin and origin != "http://" + HOST:
                 self.send_error(403, "Same origin only")
                 return
-            payload = json.dumps(summary(), ensure_ascii=False).encode("utf-8")
+            data = summary()
+            if urlsplit(self.path).path == "/__sc500/status":
+                data = {"service": "SC500", "serverVersion": SERVER_VERSION,
+                        "profileFileExists": PROFILE_FILE.is_file(),
+                        "profileStatus": "ok" if data.get("available") else data.get("reason", "unknown")}
+            payload = json.dumps(data, ensure_ascii=False).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
@@ -76,11 +84,21 @@ class Handler(SimpleHTTPRequestHandler):
         super().do_GET()
 
 if __name__ == "__main__":
-    with ThreadingHTTPServer(("127.0.0.1", 8500), Handler) as server:
-        url = f"http://127.0.0.1:{server.server_port}/index.html"
-        print(f"SC-500: {url}\nArchivo privado: {PROFILE_FILE}\nCtrl+C para cerrar.", flush=True)
-        webbrowser.open(url)
-        try:
-            server.serve_forever()
-        except KeyboardInterrupt:
-            pass
+    try:
+        with ThreadingHTTPServer(("127.0.0.1", 8500), Handler) as server:
+            url = f"http://127.0.0.1:{server.server_port}/index.html"
+            state = summary()
+            print(f"SC-500 (servidor v{SERVER_VERSION}): {url}\nArchivo privado: {PROFILE_FILE}\nPerfiles: {'OK' if state.get('available') else state.get('reason', 'unknown')}\nCtrl+C para cerrar.", flush=True)
+            webbrowser.open(url)
+            try:
+                server.serve_forever()
+            except KeyboardInterrupt:
+                pass
+    except OSError as exc:
+        if getattr(exc, "winerror", None) == 10048 or getattr(exc, "errno", None) in (48, 98, 10048):
+            print("[ERROR] Puerto 8500 ocupado. Puede estar activo el servidor anterior. "
+                  "Ejecuta Restart-SC500Server.ps1 desde PowerShell, o cierra con Ctrl+C la consola anterior. "
+                  "No cambies de puerto para conservar el progreso del navegador.", flush=True)
+        else:
+            print(f"[ERROR] No se pudo iniciar el servidor local: {exc}", flush=True)
+        raise SystemExit(1)
