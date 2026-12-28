@@ -41,7 +41,7 @@ Si no tienes Python, abre `Invoke-Item .\index.html`; la persistencia entre pág
 
 Validación sintáctica sin Azure: `pwsh -NoProfile -File .\Test-LabScripts.ps1`. Si el puerto 8500 ya está en uso, cierra la ejecución anterior de Start-SC500.cmd antes de iniciar.
 
-**Seguridad:** los scripts verifican tenant y suscripción, detienen errores de CLI, no crean grupos hasta acciones de escritura confirmadas y solo limpian grupos con la etiqueta específica de la demo. Nunca uses producción. Los pasos manuales requieren anotación de los IDs exactos y restauración explícita. Los planes Defender, capacity de Security Copilot, APIM, Firewall y contenedores preaprovisionados no se activan/provisionan automáticamente. Los demos 03, 04, 13, 14, 20 y 22 usan el perfil MCT: Graph delegado de solo lectura, cuenta y tenant verificados, sin suscripción Azure. Los 20 restantes conservan el ejecutor Azure CLI y su contexto verificable. El demo 13 incluye una alternativa PnP separada. Ningún resultado en Azure ha sido certificado en esta entrega; valida cuota, licencia, permisos, API y propagación.
+**Seguridad:** los scripts verifican tenant y suscripción, detienen errores de CLI, no crean grupos hasta acciones de escritura confirmadas y solo limpian grupos con la etiqueta específica de la demo. Nunca uses producción. Los pasos manuales requieren anotación de los IDs exactos y restauración explícita. Los planes Defender, capacity de Security Copilot, APIM, Firewall y contenedores preaprovisionados no se activan/provisionan automáticamente. Excepción explícita y confirmada por el operador: Demo 23 habilita temporalmente P2 en una suscripción de práctica sin otros servidores visibles y registra reversión a Free; Demo 25 reutiliza esa VM. Los demos 03, 04, 13, 14, 20 y 22 usan el perfil MCT: Graph delegado de solo lectura, cuenta y tenant verificados, sin suscripción Azure. Los 20 restantes conservan el ejecutor Azure CLI y su contexto verificable. El demo 13 incluye una alternativa PnP separada. Ningún resultado en Azure ha sido certificado en esta entrega; valida cuota, licencia, permisos, API y propagación.
 
 ## Lab 00 — Tenant MCT y perfiles
 - [Preparación MCT](lab-00/index.html) · [README](lab-00/README.md)
@@ -97,7 +97,9 @@ Validación sintáctica sin Azure: `pwsh -NoProfile -File .\Test-LabScripts.ps1`
 
 ## PPT 07 · Seguridad de servidores y máquinas virtuales (Módulo 4.1)
 
-- [Demo 23 · Just-in-Time (JIT) y Trusted Launch](lab-04/demo-23-jit-vm/index.html) · TENANT AZURE · 25 min · diapositivas 3–14 y 40–42.
+- [Demo 23 · Just-in-Time (JIT) y Trusted Launch](lab-04/demo-23-jit-vm/index.html) · TENANT AZURE · 40 min + aprovisionamiento · diapositivas 3–14 y 40–42.
 - [Demo 24 · Azure Arc para servidores híbridos](lab-04/demo-24-azure-arc/index.html) · TENANT AZURE · 20 min · diapositivas 15–22.
 - [Demo 25 · Defender for Servers: planes y vulnerabilidades](lab-04/demo-25-defender-servers/index.html) · TENANT AZURE · 20 min · diapositivas 23–34.
 - [Demo 26 · Cifrado de discos: PMK, CMK y Trusted Launch](lab-04/demo-26-disk-encryption/index.html) · TENANT AZURE · 30 min · diapositivas 35–42.
+
+**Secuencia PPT 07:** [Demo 23 pasos 1–8](lab-04/demo-23-jit-vm/index.html) → [Demo 25](lab-04/demo-25-defender-servers/index.html) → [cierre Demo 23 pasos 10–12](lab-04/demo-23-jit-vm/index.html#step-10) → Arc y discos independientes. No crear una segunda VM para Defender.

@@ -20,6 +20,8 @@ Comparar dos discos vacíos SSE: clave de plataforma frente a clave del cliente 
 
 ## Antes de ejecutar
 
+Si realizaste el ciclo de servidores, confirma primero [VerifyCleanup de Demo 23](../demo-23-jit-vm/index.html#step-12). Este ejercicio no necesita Defender for Servers Plan 2.
+
 Abre PowerShell 7; se utiliza el archivo privado de perfiles, no el tenant MCT.
 
 ```powershell

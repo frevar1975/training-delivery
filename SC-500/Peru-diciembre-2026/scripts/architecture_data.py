@@ -358,8 +358,8 @@ D["12"]["edges"]=[("client","hub","optional","inspección") if e[0]=="client" el
 
 add("23","JIT: acceso administrativo temporal","azure","Suscripción autorizada · VM privada y NSG de práctica",
 [
-("admin",0,1,"person","Administrador","Origen simulado /32","Ventana de 1 hora"),
-("defender",1,1,"shield","Defender for Servers P2","JIT si plan habilitado","No activar plan desde script"),
+("admin",0,1,"person","Administrador","Origen simulado /32","Ventana de 5 minutos"),
+("defender",1,1,"shield","Defender for Servers P2","P2 temporal confirmado","Restaurar Free al cierre"),
 ("nsg",2,1,"network","NSG de VM","TCP 22: regla temporal","Sin IP pública"),
 ("vm",3,1,"vm","VM Ubuntu Gen2","Trusted Launch","Secure Boot / vTPM"),
 ("audit",1,2,"log","Activity log","Solicitud y configuración","Registro si disponible"),

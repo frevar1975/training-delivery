@@ -560,19 +560,51 @@
         "write": false
       },
       {
+        "name": "EnableP2",
+        "write": true
+      },
+      {
         "name": "Prepare",
         "write": true
       },
       {
-        "name": "Probe",
+        "name": "ProbeBefore",
+        "write": false
+      },
+      {
+        "name": "ConfigureJit",
+        "write": true
+      },
+      {
+        "name": "RequestJit",
+        "write": true
+      },
+      {
+        "name": "ProbeDuring",
+        "write": false
+      },
+      {
+        "name": "ProbeAfter",
         "write": false
       },
       {
         "name": "Cleanup",
         "write": true
+      },
+      {
+        "name": "RestoreFree",
+        "write": true
+      },
+      {
+        "name": "VerifyCleanup",
+        "write": false
+      },
+      {
+        "name": "Probe",
+        "write": false
       }
     ],
-    "steps": 6,
+    "steps": 12,
     "path": "lab-04/demo-23-jit-vm",
     "environment": "azure"
   },
@@ -614,11 +646,15 @@
         "write": false
       },
       {
+        "name": "VerifyCoverage",
+        "write": false
+      },
+      {
         "name": "Validate",
         "write": false
       }
     ],
-    "steps": 4,
+    "steps": 5,
     "path": "lab-04/demo-25-defender-servers",
     "environment": "azure"
   },

@@ -1,6 +1,6 @@
 # Demo 25 · Defender for Servers: planes y vulnerabilidades
 
-**TENANT AZURE** · PPT 07, diapositivas 23–34 · 20 min estimados (aprovisionamiento/propagación aparte).
+**TENANT AZURE** · PPT 07, diapositivas 23–34 · 20 min + latencia de evaluación.
 
 ![Arquitectura](../../arquitecturas/demo-25.svg)
 
@@ -14,9 +14,9 @@ Comparar P1/P2, comprobar cobertura real y priorizar recomendaciones de vulnerab
 
 **Analogía:** Un inventario médico no equivale a un diagnóstico; revisamos cobertura, síntomas y evidencia.
 
-**Requisitos:** Acceso Security Reader o superior, suscripción Azure autorizada. VM de Demo 23 opcional, recomendable no borrarla hasta acabar este demo. Hallazgos dependen de plan, cobertura, permisos y latencia de evaluación.
+**Requisitos:** Acceso Security Reader o superior, suscripción Azure autorizada. VM del Demo 23 obligatoria para validar cobertura individual; no borrarla hasta acabar este demo. Hallazgos dependen de plan, cobertura, permisos y latencia de evaluación.
 
-**Costos:** Solo lectura desde CLI y portal. No habilitar P2, MDE, agentless scanning, extensiones ni generar malware. No solicitar capacidad adicional.
+**Costos:** Solo lectura desde CLI/portal y reutiliza la VM de Demo 23. No se crea otro servidor ni se activa otro plan. Agentless puede tardar un ciclo diario; no mantener recursos facturables únicamente por esperar resultados. Finaliza con Cleanup, RestoreFree y VerifyCleanup del Demo 23.
 
 ## Antes de ejecutar
 
@@ -28,60 +28,89 @@ Set-Location C:\clases\training-delivery\SC-500\Peru-diciembre-2026
 .\Test-DemoRequisitos.ps1
 ```
 
-Las acciones de escritura piden -Apply y confirmación; el portal no ejecuta automáticamente los pasos manuales.
+Las acciones de escritura piden -Apply y confirmación; el portal no ejecuta automáticamente los pasos manuales. Si el saldo o el alcance no son adecuados, detenerse. Se usa el perfil privado, no se guarda en GitHub ningún ID, UPN, saldo o credencial.
 
 ## Pasos
 
-### 1. Identificar P1/P2 y agentless
+### 1. Comprobar Plan 2 y extensión agentless
 
-Revisa pricingTier, subPlan y extensiones. P1 y P2 no tienen idéntica cobertura.
+Este demo usa la VM de Demo 23, sin desplegar otra. No cambia el plan. Explica diferencias Free, P1 y P2; P2 incluye JIT y capacidades agentless según configuración.
 
 ```powershell
 & .\Invoke-SC500Demo.ps1 -Demo 25 -Action Inspect
 ```
 
-**Portal:** Defender for Cloud → Environment settings → suscripción → Defender plans → Servers → Settings (solo consulta).
+**Portal:** Defender for Cloud → Environment settings → suscripción → Defender plans → Servers → Settings. Verifica Agentless scanning y cobertura.
 
-**Evidencia:** Plan de suscripción observado, configuración de agentless/MDE si está visible; no afirmar cobertura individual.
+**Evidencia:** Standard/P2 y estado real de extensiones; si no está activo, vuelve a Demo 23.
 
-### 2. Revisar cobertura e inventario
+### 2. Verificar el plan efectivo de la VM
 
-Filtra la VM de Demo 23 en Inventory; verificar estado de Defender for Servers. Si no existe, no seleccionar servidores de producción.
+Consulta la configuración del plan para el ID ARM exacto de vm-sc500-jit. Una suscripción P2 no garantiza que la VM individual esté cubierta, ni que un sensor esté conectado.
 
-**Portal:** Defender for Cloud → Inventory → filtro grupo/nombre VM de Demo 23. Revisar recomendaciones y cobertura.
+```powershell
+& .\Invoke-SC500Demo.ps1 -Demo 25 -Action VerifyCoverage
+```
 
-**Evidencia:** Recurso exacto y estado; si no hay datos, anota pendiente.
+**Portal:** Defender for Cloud → Inventory → filtrar grupo Demo 23 y vm-sc500-jit. Revisar cobertura, recomendación de integración MDE y estado de agente si aparece.
 
-### 3. Consultar evaluaciones de la VM
+**Evidencia:** Configuración efectiva Standard/P2, estado de cobertura visible. Si API 403 o no hay datos, revisar portal, sin ampliar permisos a ciegas.
 
-La CLI filtra resultados de Microsoft.Security a la VM dedicada. Diferencia Healthy, Unhealthy y NotApplicable.
+### 3. Revisar evaluaciones reales de seguridad
+
+Lista evaluaciones de Defender, filtradas a VM de Demo 23. Defender no garantiza hallazgos inmediatos; agentless se ejecuta en un ciclo diario. La VM es privada y no tiene salida pública expresamente creada; MDE puede requerir conectividad adicional. No desplegar NAT Gateway ni provocar vulnerabilidades.
 
 ```powershell
 & .\Invoke-SC500Demo.ps1 -Demo 25 -Action Validate
 ```
 
-**Portal:** Defender for Cloud → Recommendations → seleccionar una recomendación de la VM exacta → affected resources / evidence.
+**Portal:** Defender for Cloud → Recommendations → filtrar recurso vm-sc500-jit; abrir recomendación de vulnerabilidades si existe y revisar CVE, exposición y remediation steps. Inventory → seleccionar VM → Recommendations.
 
-**Evidencia:** Evaluaciones si existen; cero resultados no prueba ausencia de vulnerabilidades.
+**Evidencia:** Healthy / Unhealthy / NotApplicable si hay evaluaciones. Sin filas significa pendiente o sin datos devueltos, no “cero vulnerabilidades”.
 
-### 4. Priorizar y proponer remediación
+### 4. Interpretar y priorizar: cobertura ≠ hallazgos ≠ alerta
 
-Caso de aula ficticio: A: parche crítico y VM expuesta, B: parche moderado en VM privada, C: falta de inventario. Priorizar A, luego evaluar B y resolver visibilidad C según impacto. En hallazgos reales, examina CVE, exposición, solución y fecha de reevaluación sin aplicar cambios.
+Si no hay resultados de escaneo, usa caso hipotético claramente identificado: servidor expuesto con parche crítico (prioridad alta), servidor privado con parche moderado, servidor sin visibilidad. Compara severidad, exposición, impacto y responsable. No generar malware ni modificar producción.
 
-**Portal:** Recommendations → abrir hallazgo de la VM si existe → remediation steps (lectura). Security alerts es detección de amenazas, no lista de CVE.
+**Portal:** Recommendations → affected resources / remediation; Security alerts → distinguir detección de recomendaciones de postura. No aplicar remediación automática.
 
-**Evidencia:** Tabla de riesgos con evidencia o caso claramente hipotético, prioridad, dueño y acción; no se cambia el tenant.
+**Evidencia:** Explicación del riesgo y acción propuesta, evidencias reales si existen o caso ficticio marcado.
+
+### 5. Volver al cierre de Demo 23
+
+No dejes la VM activa para esperar sin necesidad. No necesitas una segunda VM. Regresa al Demo 23, pasos 10–12: Cleanup, RestoreFree, VerifyCleanup.
+
+[Volver al paso 10 del Demo 23](../demo-23-jit-vm/index.html#step-10).
+
+**Portal:** Resource groups y Defender plans del mismo TENANT AZURE.
+
+**Evidencia:** Finaliza el ciclo y verifica cargos. Si abortas en cualquier punto aplica el cierre de Demo 23.
+
+## Cierre de emergencia
+
+Si falla cualquier paso o debes terminar, ejecuta desde la raíz (mismo perfil Azure):
+
+```powershell
+.\Invoke-SC500Demo.ps1 -Demo 23 -Action Cleanup -Apply
+.\Invoke-SC500Demo.ps1 -Demo 23 -Action RestoreFree -Apply
+.\Invoke-SC500Demo.ps1 -Demo 23 -Action VerifyCleanup
+```
+
+Ejecuta los comandos por separado. Incluso si Cleanup falla, intenta RestoreFree si el registro demuestra que P2 pertenece al lab y no afectará a otros servidores. Si RestoreFree se bloquea porque el plan cambió o hay otros servidores, revisa el portal con el responsable y no fuerces la reversión. RestoreFree no elimina VM/discos. No borres manualmente el registro privado antes del cierre.
 
 ## Errores frecuentes
 
-- **Plan Free / P1:** Mostrar comparativa P1/P2 y explicar funciones condicionales; no habilitar pago.
-- **No assessments:** Verificar agente/cobertura, permisos y tiempo de evaluación; no afirmar que la máquina está segura.
-- **403:** Solicitar Security Reader en el alcance aprobado; no asignar rol amplio desde demo.
-- **Hallazgo sin CVE:** Puede ser recomendación de configuración, no vulnerabilidad; clasifica antes de remediar.
+- **No hay P2:** Volver a Demo 23 EnableP2 si hay autorización; no contratar otro plan.
+- **No existe VM de Demo 23:** No crear otra en Demo 25; volver a Prepare del 23.
+- **No hay assessments:** Revisar plan, cobertura, permisos y latencia; comprobar resultados reales, no cero vulnerabilidades.
+- **403 / falta de permisos:** Solicita Security Reader en el alcance autorizado; no asignar roles amplios automáticamente.
+- **Sensor no conectado:** VM sin salida pública dedicada; no agregar NAT o IP pública para forzar telemetría. Evaluar agentless y documentar.
 
-## Referencias Microsoft Learn
+## Referencias oficiales
 
-- [Defender for Servers overview](https://learn.microsoft.com/azure/defender-for-cloud/defender-for-servers-overview)
-- [Evaluaciones de seguridad CLI](https://learn.microsoft.com/cli/azure/security/assessment)
+- [Defender for Servers](https://learn.microsoft.com/azure/defender-for-cloud/defender-for-servers-overview)
+- [Escaneo agentless](https://learn.microsoft.com/azure/defender-for-cloud/enable-vulnerability-assessment-agentless)
+- [Plan efectivo de recurso](https://learn.microsoft.com/rest/api/defenderforcloud/pricings/get)
+- [CLI de evaluaciones](https://learn.microsoft.com/cli/azure/security/assessment)
 
-No se ha ejecutado en tu suscripción. Documentar resultados reales y limitaciones; no marcar como completado lo que no se verificó.
+Material docente preparado y revisado estáticamente; no ejecución integral en Azure. Registra valores observados y limitaciones.

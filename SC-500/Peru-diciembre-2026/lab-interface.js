@@ -19,6 +19,7 @@
   const domain=/^[a-z0-9._-]+\.onmicrosoft\.com$/i;
   const arg=(value,label,regex)=>value&&regex.test(value)?quote(value):"(Read-Host "+quote(label)+")";
   const demo=document.body.dataset.demo, env=document.body.dataset.environment||'azure';
+  const progressStorageKey=(id,version)=>'sc500-pe-progress-'+id+(version?'-'+version:'');
   const selector=q('#configProfile');
   const last=read('sc500-pe-config-profile','mct');
   let profile=selector?(last==='azure'?'azure':'mct'):env;
@@ -284,17 +285,18 @@
   }));
   if(document.body.dataset.index){
     const cards=qa('.lab-card'),groups=qa('.class-group');let done=0,total=0;
-    qa('[data-status]').forEach(el=>{const n=Number(el.dataset.total);const marks=read('sc500-pe-progress-'+el.dataset.status,[]);const d=Array.isArray(marks)?Math.min(n,marks.filter(Boolean).length):0;el.textContent=d+'/'+n;done+=d;total+=n;});
+    qa('[data-status]').forEach(el=>{const n=Number(el.dataset.total);const marks=read(progressStorageKey(el.dataset.status,el.dataset.progressVersion),[]);const d=Array.isArray(marks)?Math.min(n,marks.filter(Boolean).length):0;el.textContent=d+'/'+n;done+=d;total+=n;});
     q('#totalDone').textContent=done+'/'+total;
     const filter=()=>{const term=q('#search').value.trim().toLowerCase(),cl=q('#classFilter').value,envFilter=q('#environmentFilter').value;let shown=0;groups.forEach(g=>{const applies=cl==='all'||g.dataset.cl===cl;let count=0;qa('.lab-card',g).forEach(c=>{c.hidden=!applies||!c.dataset.search.includes(term)||(envFilter!=='all'&&c.dataset.environment!==envFilter);if(!c.hidden)count++});g.hidden=count===0;shown+=count});q('#resultCount').textContent=shown+' de '+cards.length+' demos';};
     q('#search').addEventListener('input',filter);q('#classFilter').addEventListener('change',filter);q('#environmentFilter').addEventListener('change',filter);filter();
     return;
   }
   if(!demo)return;
-  const steps=qa('.step'),boxes=qa('.done'),nav=q('#stepNav'),progressKey='sc500-pe-progress-'+demo;
+  const steps=qa('.step'),boxes=qa('.done'),nav=q('#stepNav'),progressKey=progressStorageKey(demo,document.body.dataset.progressVersion);
   const marks=read(progressKey,[]);
   boxes.forEach((b,i)=>{b.checked=Array.isArray(marks)&&!!marks[i]});
-  let current=Math.max(0,boxes.findIndex(b=>!b.checked)),all=false,technical=false;
+  const targetStep=steps.findIndex(s=>'#'+s.id===location.hash);
+  let current=targetStep>=0?targetStep:Math.max(0,boxes.findIndex(b=>!b.checked)),all=false,technical=false;
   const buttons=steps.map((step,i)=>{const b=document.createElement('button');b.type='button';b.textContent=String(i+1);b.title=q('.stephead label span',step).textContent;b.addEventListener('click',()=>{current=i;render(true)});nav.append(b);return b});
   const render=(scroll=false)=>{
     const completed=boxes.filter(b=>b.checked).length;
