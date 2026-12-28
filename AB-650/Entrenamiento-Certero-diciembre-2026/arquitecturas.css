@@ -1,0 +1,12 @@
+/* Arquitecturas AB-650: visualización independiente de la lógica de las demos. */
+.ab650-architecture-visual{box-sizing:border-box;width:100%;margin:1rem 0;padding:1rem;border:1px solid #bdcddd;border-radius:12px;background:#fff;color:#173550}
+.ab650-architecture-visual h2{margin:0 0 .75rem;color:#173550;font-size:1.25rem}
+.ab650-architecture-visual figure{margin:0;background:#fff}
+.ab650-architecture-visual img{display:block;width:100%;height:auto;border:1px solid #d4dfe9;border-radius:8px;box-sizing:border-box}
+.ab650-architecture-visual figcaption{margin:.6rem 0;color:#39546c;line-height:1.45;font-size:.95rem}
+.ab650-architecture-actions{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.8rem}
+.ab650-architecture-actions a,.ab650-gallery-link{display:inline-block;padding:.55rem .85rem;border:1px solid #0078d4;border-radius:7px;color:#005a9e!important;background:#fff!important;text-decoration:none;font-weight:650;font-size:.9rem;line-height:1.25}
+.ab650-architecture-actions a:hover,.ab650-gallery-link:hover{background:#e9f4ff!important;text-decoration:underline}
+.ab650-architecture-actions a:focus-visible,.ab650-gallery-link:focus-visible{outline:3px solid #ffb900;outline-offset:2px}
+.ab650-architecture-note{font-size:.85rem;margin:.6rem 0 0;color:#52687a}
+.ab650-architecture-supplement{margin:1rem 0;padding:.6rem;border:1px dashed #bdcddd;border-radius:7px}.ab650-architecture-supplement summary{cursor:pointer;color:#214e70;font-weight:650}
