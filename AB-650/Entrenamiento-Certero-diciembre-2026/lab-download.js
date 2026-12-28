@@ -330,7 +330,7 @@ function bindWebDownloads(doc){
     link.title='Descargar '+name+' sin salir de la demo';
   }
 }
-/* AB-650: manual command display. No programmatic clipboard access. */
+/* AB-650: native clipboard on a user click, manual fallback; no execution endpoint. */
 let bridgeInfoPromise=null;
 function localBridgeInfo(){
   if(typeof location==='undefined'||location.protocol!=='http:'||location.hostname!=='127.0.0.1')return Promise.resolve(null);
@@ -355,7 +355,7 @@ function showManualStatus(doc,info){
       field.value=bridgeRoot;field.dispatchEvent(new Event('input',{bubbles:true}));
     }
   }
-  const message='Modo manual · Selecciona el código con el mouse y pulsa Ctrl+C. Para incluir la preparación, usa Ver bloque completo.';
+  const message='Copiar bloque completo incluye preparación, rutas y variables. Pega con Ctrl+V en una consola PowerShell autorizada. Si el navegador deniega la copia, se abre una alternativa manual.';
   const el=doc.getElementById('manualModeStatus');
   if(el){el.textContent=message;return;}
   if(doc.getElementById('ab650-manual-note'))return;
@@ -387,14 +387,15 @@ function showManual(value,trigger,status){
   area.style.cssText='display:block;box-sizing:border-box;width:100%;height:min(55vh,480px);min-height:160px;padding:12px;resize:vertical;background:#071525;color:#eef8ff;border:1px solid #7796ad;border-radius:7px;font:13px/1.5 Consolas,monospace;user-select:text!important;-webkit-user-select:text!important;cursor:text';
   const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
   function button(label){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='background:#1c527d;border:1px solid #7194b1;border-radius:7px;color:white;padding:8px 12px;cursor:pointer;font:600 13px system-ui;';return b}
-  const download=button('Descargar bloque .txt'),close=button('Cerrar');
+  const select=button('Seleccionar todo'),download=button('Descargar bloque .txt'),close=button('Cerrar');
+  select.addEventListener('click',()=>{area.focus();area.select()});
   function cleanup(){dialog.remove();try{trigger?.focus({preventScroll:true})}catch{}}
   download.addEventListener('click',()=>downloadText(text));close.addEventListener('click',cleanup);
   dialog.addEventListener('cancel',e=>{e.preventDefault();cleanup()});
-  actions.append(download,close);dialog.append(heading,note,area,actions);document.body.append(dialog);
+  actions.append(select,download,close);dialog.append(heading,note,area,actions);document.body.append(dialog);
   try{dialog.showModal()}catch{dialog.setAttribute('open','');dialog.style.cssText+=';position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:99999;'}
-  // Focus is purely for keyboard selection. Never invoke clipboard APIs.
-  area.focus({preventScroll:true});area.setSelectionRange(0,0);area.scrollTop=0;
+  // Manual fallback: select the entire command for Ctrl+C.
+  area.focus({preventScroll:true});area.select();area.scrollTop=0;
   if(status)status.textContent='Bloque disponible para selección manual.';
   return true;
 }
@@ -407,7 +408,21 @@ function manualNotice(message,value,trigger){
   const close=document.createElement('button');close.type='button';close.textContent='Cerrar';close.addEventListener('click',()=>box.remove());box.append(close);
   document.body.append(box);
 }
-global.AB650Manual={show:showManual,notice:manualNotice};
+async function copyBlock(value,trigger,status){
+  const text=String(value??'');
+  if(!text.trim())return showManual(text,trigger,status);
+  try{
+    if(!navigator.clipboard?.writeText||!window.isSecureContext)throw new Error('Clipboard unavailable');
+    // Always invoked by an existing explicit click; no clipboard read, server bridge or execution.
+    await navigator.clipboard.writeText(text);
+    if(status)status.textContent='Copiado ✓ · Ctrl+V en PowerShell';
+    manualNotice('Copiado ✓ · Pega con Ctrl+V. Revisa antes de ejecutar.','',trigger);
+    return true;
+  }catch{
+    return showManual(text,trigger,status);
+  }
+}
+global.AB650Manual={show:copyBlock,notice:manualNotice,select:showManual};
 if(typeof document!=='undefined'){
   const setup=()=>{bindWebDownloads(document);inheritAdminProfile(document);bindAbsoluteCommands(document);showManualStatus(document,null);localBridgeInfo().then(info=>showManualStatus(document,info));};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});

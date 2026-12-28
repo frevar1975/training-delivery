@@ -1,5 +1,24 @@
 # AB-650 · Centro de demos
 
+## Inicio recomendado (mismo flujo que SC-500)
+
+```powershell
+cd 'C:\clases\training-delivery'
+git pull --ff-only origin main
+cd '.\AB-650\Entrenamiento-Certero-diciembre-2026'
+.\Start-AB650.cmd
+```
+
+Si el servidor AB-650 estaba abierto, ciérralo primero con Ctrl+C. Mantén el puerto 8765 y la misma cuenta de Windows. Para diagnosticar localmente, consulta `Invoke-RestMethod 'http://127.0.0.1:8765/__ab650/profiles'`; devuelve dominios, alias y GUID enmascarados, nunca contraseñas, tokens ni GUID completos. No compartas la salida. No reinicialices el archivo SC-500 que ya está configurado.
+
+| Perfil privado | Uso en AB-650 |
+| --- | --- |
+| antiguo | Predeterminado. Laboratorios y configuraciones existentes. |
+| copilot | Alternativa explícita para prácticas M365/Copilot que cumplan prerrequisitos. No implica migración de datos ni capacidad/licencia garantizada. |
+| azure | Referencia del tercer directorio. No se usa para ejecutar las demos AB-650. |
+
+Los 34 laboratorios, 42 diagramas, scripts y rutas de portal se conservan. Una prueba de copia comprueba el visor, no una ejecución en Microsoft 365. Verifica sesión, permisos y resultados por paso.
+
 ## Validar una demo antes de empezar
 
 Desde la página de la demo, selecciona **Descargar Test-DemoRequisitos.ps1** si lo necesitas por separado, o usa **Ver preparación completa** para descargarlo junto a los archivos del curso y el comando que muestra esa página. El archivo es autónomo y comprueba las dependencias locales de esa demo, incluida la importación de módulos y la disponibilidad de comandos. Los enlaces de descarga de PowerShell guardan directamente el archivo .ps1 en la carpeta de descargas configurada en el navegador (también desde el visor local y sin conexión); no abren el código dentro de la demo. Para ubicar todos los recursos en la carpeta del curso, utiliza **Ver preparación completa**.
@@ -49,9 +68,9 @@ El modo predeterminado ofrece instalación interactiva solamente para resultados
 
 **Perfil único del instructor:** en el índice configura el dominio y el alias real de la cuenta administradora (sin @). El alias se transmite solamente a los campos de administrador de las demos; los usuarios de prueba conservan sus configuraciones propias. Si abres una demo directamente, completa su alias real sin asumir que es `admin`.
 
-**Rutas de ejecución:** los comandos PowerShell visibles con scripts versionados se anclan automáticamente a la raíz real del curso (editable en Paso 0), incluso cuando se abren desde otra carpeta. Usa **Ver bloque completo** para obtener la preparación completa: si falta un archivo, lo descarga desde main sin reemplazar los archivos existentes. Los datos, variables y conexiones requeridos por un paso deben existir en la misma sesión.
+**Rutas de ejecución:** los comandos PowerShell visibles con scripts versionados se anclan automáticamente a la raíz real del curso (editable en Paso 0), incluso cuando se abren desde otra carpeta. Usa **Copiar bloque completo** para obtener la preparación completa: si falta un archivo, lo descarga desde main sin reemplazar los archivos existentes. Los datos, variables y conexiones requeridos por un paso deben existir en la misma sesión.
 
-**Modo manual (todas las demos):** abre `index.html` directamente o utiliza `Start-AB650.cmd` (visor local opcional con Python 3.8+). Selecciona cualquier bloque visible con el mouse y usa Ctrl+C, luego Ctrl+V en PowerShell. Para incluir automáticamente las rutas, variables y preparación del paso, pulsa **Ver bloque completo**; aparecerá el texto completo en un cuadro seleccionable. Haz clic dentro y pulsa Ctrl+A, Ctrl+C, o descarga el bloque como archivo .txt para revisarlo en el Bloc de notas. Los botones de copia automática se retiraron. El visor ya no escribe en el portapapeles ni recibe comandos para ejecutarlos; el usuario conserva el control.
+**Copiar y pegar (34 demos):** inicia con `Start-AB650.cmd` (Python 3.8+). **Copiar bloque completo** coloca el bloque generado en el portapapeles, con preparación, rutas y variables. Pega con Ctrl+V en la consola PowerShell indicada, revisa y ejecuta únicamente cuando corresponda. Si el navegador deniega el portapapeles, se abre un cuadro con el código seleccionado para Ctrl+C, un botón Seleccionar todo y descarga .txt. El visor no ejecuta comandos ni lee el portapapeles. El HTML directo conserva la opción manual.
 
 Para DNS en modo simulacion usa -Demo 01.02 -Simulacion. La autenticacion, licencias y permisos del tenant se comprueban al conectar en cada demo.
 
@@ -83,7 +102,7 @@ Las versiones mínimas y las versiones probadas están centralizadas en `require
 
 ## Interfaz de presentación (estilo SC-500)
 
-El índice central usa tarjetas por laboratorio, filtros y búsqueda. Define el tenant una vez; el dominio se propaga por la URL a cada demo. El visor único mantiene las 34 demos juntas: desde **Abrir demo** puedes elegir cualquiera en el menú lateral, recorrer anterior/siguiente, marcar presentada y volver al índice. No abras los archivos HTML de cada demo por separado; `index.html` es el único punto de entrada. Puedes abrir directamente una demo *dentro del índice* con un fragmento como `index.html#demo=02.01`. Usa **Marcar presentada** para el seguimiento docente local; no implica que una operación haya sido validada en el tenant.
+El índice central usa tarjetas por laboratorio, filtros y búsqueda. El perfil elegido propaga el dominio y alias únicamente al visor local de la demo; el fragmento del índice solo contiene alias de perfil y número de demo. El visor único mantiene las 34 demos juntas: desde **Abrir demo** puedes elegir cualquiera en el menú lateral, recorrer anterior/siguiente, marcar presentada y volver al índice. No abras los archivos HTML de cada demo por separado; `index.html` es el único punto de entrada. Puedes abrir directamente una demo *dentro del índice* con un fragmento como `index.html#demo=02.01`. Usa **Marcar presentada** para el seguimiento docente local; no implica que una operación haya sido validada en el tenant.
 
 En cada demo, **Guía de ejecución** muestra su progreso y navegación por pasos. Selecciona **Paso a paso** para reducir el scroll o **Todos los pasos** para revisar el guion completo. Los formularios, comandos, guías gráficas y comprobaciones originales se conservan. El seguimiento se guarda en el navegador cuando el almacenamiento local está disponible. No se ejecuta ningún comando desde la página.
 
@@ -304,7 +323,7 @@ Ejecuta la preparación anterior (o actualiza tu copia Git), abre esta carpeta e
 Start-Process .\index.html
 ```
 
-En el índice único, introduce el prefijo o dominio real `.onmicrosoft.com` y selecciona **Aplicar a las 34 demos**. El tenant se propaga a cada demo, cuyo campo queda de solo lectura; no necesitas volver a escribirlo. Usa **Cambiar tenant** en la barra del visor para modificar el valor global. El dominio se conserva localmente en el navegador y en el fragmento de navegación de esta página; no publiques la URL con un dominio real. Cambiar el tenant del índice no cambia las conexiones PowerShell existentes: desconecta y autentícate nuevamente en el entorno autorizado. Los alias y otras opciones locales siguen siendo configurables.
+El visor reutiliza en modo de solo lectura el archivo privado de SC-500: `%LOCALAPPDATA%\SC500-Peru\profiles.json`. El perfil antiguo AB-650 es el predeterminado; Copilot MCT se elige explícitamente tras verificar licencias, datos y roles. Azure aparece como referencia sin posibilidad de ejecución. Si no existe el archivo, recarga desde tu misma cuenta Windows o elige explícitamente Introducir perfil manualmente. No se recuperan valores antiguos del navegador. Usa **Cambiar tenant** para volver al selector; una selección no autentica PowerShell. No copies cuentas, IDs, datos ni sesiones de un directorio al otro.
 
 El índice central permite seleccionar los demos disponibles y abrirlos dentro del mismo panel. No requiere servidor local; para ejecutar comandos de Microsoft Graph o Exchange Online necesitas conectividad y un entorno autorizado de práctica.
 

@@ -61,16 +61,16 @@ function render(scroll){
  const common=el('section','common');common.append(el('h3','','Objetivo y acciones comunes'),list(s.common,false));host.append(common);
 
  const route=el('section','route command-route');route.append(el('h3','','PowerShell · comandos paso a paso'));
- route.append(el('p','source-note','Esta es la ruta principal. El código visible usa variables; Ver bloque completo incluye también los valores del tenant y el identificador de esta ejecución. Ejecuta una sola alternativa de escritura.'));
+ route.append(el('p','source-note','Esta es la ruta principal. El código visible usa variables; Copiar bloque completo incluye también los valores del tenant y el identificador de esta ejecución. Ejecuta una sola alternativa de escritura.'));
  function commandBlock(c,index,optional){
-  const box=el('div','codebox'),bar=el('div','codehead'),pre=el('pre','',codeFor(c,false)),btn=el('button','button copy-command','Ver bloque completo');
+  const box=el('div','codebox'),bar=el('div','codehead'),pre=el('pre','',codeFor(c,false)),btn=el('button','button copy-command','Copiar bloque completo');
   btn.type='button';btn.disabled=false;btn.onclick=()=>copy(ab650Runnable(codeFor(c,true)),btn,pre);pre.tabIndex=0;
   bar.append(el('strong','',(optional?'':String(index+1).padStart(2,'0')+' · ')+c.title),btn);box.append(bar);
   if(c.explain)box.append(el('p','cmd-explain',c.explain));
   if(c.focus)box.append(el('div','cmd-focus',c.focus));
   box.append(pre);return box;
  }
- if(cfg.active===0){const vbox=el('div','codebox'),bar=el('div','codehead'),pre=el('pre','',codeFor({code:''},true).trim()),btn=el('button','button copy-command','Ver variables completas');btn.type='button';btn.disabled=false;btn.onclick=()=>copy(ab650Runnable(pre.textContent),btn,pre);bar.append(el('strong','','Variables de la ejecución · inicializar una vez'),btn);vbox.append(bar,el('p','cmd-explain','Define el tenant, buzón, delegado, receptor y asunto. Si copias un bloque con su botón, las variables ya se incluyen.'),pre);route.append(vbox);}
+ if(cfg.active===0){const vbox=el('div','codebox'),bar=el('div','codehead'),pre=el('pre','',codeFor({code:''},true).trim()),btn=el('button','button copy-command','Copiar variables completas');btn.type='button';btn.disabled=false;btn.onclick=()=>copy(ab650Runnable(pre.textContent),btn,pre);bar.append(el('strong','','Variables de la ejecución · inicializar una vez'),btn);vbox.append(bar,el('p','cmd-explain','Define el tenant, buzón, delegado, receptor y asunto. Si copias un bloque con su botón, las variables ya se incluyen.'),pre);route.append(vbox);}
  for(const [i,c] of s.commands.entries())route.append(commandBlock(c,i,false));
  if(!validTenant(cfg.tenant))route.append(el('p','notice','Puedes ver el bloque sin aplicar un tenant aquí: PowerShell te solicitará el dominio autorizado. Si lo aplicas en el índice, los comandos se personalizan automáticamente.'));
  host.append(route);

@@ -86,7 +86,7 @@ const stages=[
  ['14','Revisar restauración','Administrador','RESTORE','Solo lectura: reglas originales y CA registrada. Lee y compara.'],
  ['15','Restaurar reglas y CA','Administrador','RESTORE -Apply','RESTAURAR. Comprueba readback. Revisa por separado consentimiento y método MFA.']
 ];
-$('steps').innerHTML=stages.map(([n,t,actor,mode,why],i)=>'<article><div class="stepHead"><input type="checkbox" id="done'+i+'" class="done"><h3><label for="done'+i+'">'+n+'. '+t+'</label></h3><span class="tag">'+actor+'</span></div><p>'+why+'</p><pre tabindex="0" id="cmd'+i+'">Configura el tenant y los alias.</pre><div class="row"><button type="button" id="copy'+i+'" disabled>Ver bloque completo</button><span id="msg'+i+'" class="status" role="status"></span></div></article>').join('');
+$('steps').innerHTML=stages.map(([n,t,actor,mode,why],i)=>'<article><div class="stepHead"><input type="checkbox" id="done'+i+'" class="done"><h3><label for="done'+i+'">'+n+'. '+t+'</label></h3><span class="tag">'+actor+'</span></div><p>'+why+'</p><pre tabindex="0" id="cmd'+i+'">Configura el tenant y los alias.</pre><div class="row"><button type="button" id="copy'+i+'" disabled>Copiar bloque completo</button><span id="msg'+i+'" class="status" role="status"></span></div></article>').join('');
 const validTenant=v=>/^[a-z0-9][a-z0-9-]{0,62}\.onmicrosoft\.com$/i.test(v)&&!['tu-tenant.onmicrosoft.com','yourtenant.onmicrosoft.com'].includes(v.toLowerCase());
 const validAlias=v=>/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(v);
 try{const t=new URLSearchParams(location.hash.slice(1)).get('tenant')||localStorage.getItem('ab650-tenant-domain-v1')||'';if(validTenant(t))$('tenant').value=t}catch{}
@@ -142,7 +142,7 @@ if(root){
  return;
 }
 for(const id of ['folder','workingDir']){const s=by(id);if(s&&s.options&&[...s.options].some(o=>o.value==='demo')){s.value='demo';s.dispatchEvent(new Event('change'));s.disabled=true;const option=s.options[s.selectedIndex];option.textContent='Automática: carpeta de este demo';}}
-const info=document.createElement('p');info.style.cssText='margin:10px 0 0;font-size:.9rem';info.textContent='Los botones Ver bloque completo muestran también la preparación, que crea carpetas y descarga solo archivos faltantes al ejecutarla. Si seleccionas directamente el código visible de un paso, ejecuta primero Paso 0. Mantén la misma sesión para variables y funciones; al abrir una ventana nueva, repite Paso 0 y el paso de conexión/variables. Instala solo módulos faltantes aprobados por el instructor; no mezcles Graph, Teams y Exchange en una sesión con conflictos.';panel.append(info);
+const info=document.createElement('p');info.style.cssText='margin:10px 0 0;font-size:.9rem';info.textContent='Los botones Copiar bloque completo muestran también la preparación, que crea carpetas y descarga solo archivos faltantes al ejecutarla. Si seleccionas directamente el código visible de un paso, ejecuta primero Paso 0. Mantén la misma sesión para variables y funciones; al abrir una ventana nueva, repite Paso 0 y el paso de conexión/variables. Instala solo módulos faltantes aprobados por el instructor; no mezcles Graph, Teams y Exchange en una sesión con conflictos.';panel.append(info);
 function source(b){if(b.dataset.code)return by(b.dataset.code);if(/^copy\d+$/.test(b.id))return by('cmd'+b.id.slice(4));if(b.classList.contains('copy'))return b.closest('.cmd,.codebox')?.querySelector('pre code,pre,code');return null;}
 function fullCode(code){
  let cmd=code.trim();
