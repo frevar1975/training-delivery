@@ -12,6 +12,11 @@ Clase 2 · 16 dic 2026 · duración estimada 25 min. Adaptación docente; pendie
 - **Analogía:** Se puede escribir en una carpeta protegida contra borrado, pero no si es de solo lectura.
 - **Arquitectura:** NSG aislado → CanNotDelete → ReadOnly → Retirar bloqueo
 
+![Arquitectura de práctica — Resource Locks: proteger el plano de control](../../arquitecturas/demo-09.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-09.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 Permiso para crear NSG y administrar locks; no utilizar NSG conectado a red.
 

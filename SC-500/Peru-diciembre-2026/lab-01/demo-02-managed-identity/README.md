@@ -14,6 +14,11 @@ Clase 1 · 14 dic 2026 · duración estimada 40 min. Adaptación docente; pendie
 - **Analogía:** La aplicación tiene una credencial propia y solo abre el casillero autorizado.
 - **Arquitectura:** App Service → Managed Identity → RBAC Secrets User → Key Vault
 
+![Arquitectura de práctica — Identidad administrada para una aplicación](../../arquitecturas/demo-02.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-02.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 Azure CLI, rol para crear y asignar, Python 3.12 disponible en App Service; sin secretos reales.
 

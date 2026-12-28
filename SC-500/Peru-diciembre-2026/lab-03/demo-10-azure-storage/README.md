@@ -12,6 +12,11 @@ Clase 3 · 21 dic 2026 · duración estimada 55 min. Adaptación docente; pendie
 - **Analogía:** La entrada es válida, pero el perímetro exige estar en una zona permitida.
 - **Arquitectura:** Cliente autorizado → SAS de lectura → Storage firewall → StorageBlobLogs / Defender
 
+![Arquitectura de práctica — Azure Storage: acceso, red y protección](../../arquitecturas/demo-10.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-10.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 Permiso para crear Storage y LAW, acceso a claves de cuenta SOLO de demo; IP pública fija del instructor. No compartir claves ni SAS. El script usa variable de entorno temporal.
 

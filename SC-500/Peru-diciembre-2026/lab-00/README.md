@@ -6,6 +6,12 @@
 
 [Matriz de entornos](../ENTORNOS.md). Valida ambos usuarios existentes; no crees nuevos ni reasignes licencias para forzar resultados.
 
+## Arquitectura de práctica
+
+![Arquitectura de práctica — Preparación del beneficio MCT](../arquitecturas/demo-00.svg)
+
+[Ampliar o descargar SVG](../arquitecturas/demo-00.svg) · [Galería de arquitecturas](../arquitecturas.html).
+
 ## Abrir
 ```powershell
 cd C:\clases\training-delivery\SC-500\Peru-diciembre-2026

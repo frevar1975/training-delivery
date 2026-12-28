@@ -64,3 +64,22 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{padding:10px 
 
 /* Tenant requerido en tarjetas y encabezados: no depende del selector de consulta. */
 .header-tenant{display:inline-flex;vertical-align:middle;margin-left:10px;max-width:100%}.tenant-label{overflow-wrap:anywhere;white-space:normal;max-width:100%;font-weight:750;letter-spacing:.015em}.lab-card .sectiontop .tenant-label{max-width:100%;order:2;flex:0 0 auto;width:fit-content}.lab-card .sectiontop .status{order:1;margin-left:auto}.lab-card .sectiontop{gap:7px}.lab-card .sectiontop small{order:0}.environment-banner h2 [data-tenant-label]{font-weight:750}@media(max-width:650px){.header-tenant{margin-left:0;margin-top:6px;display:flex;width:fit-content}}
+
+/* Diagramas de arquitectura SC-500: SVG vectorial y ampliación nativa. */
+.architecture-figure{margin:10px 0 18px;background:#fff;border:1px solid #b8cbdc;border-radius:10px;overflow:hidden}
+.architecture-scroll{overflow-x:auto;overscroll-behavior-x:contain;max-width:100%;background:#fff;outline-offset:-3px}
+.architecture-scroll:focus-visible{outline:2px solid #0078d4}
+.architecture-diagram{width:100%;min-width:780px;height:auto;display:block}
+.architecture-figure figcaption{padding:12px 15px;background:#f2f7f9;border-top:1px solid #cfdee7;color:#15304a;display:grid;gap:4px}
+.architecture-figure figcaption span{font-size:13px;color:#4c657c}
+.architecture-figure .links{margin-top:7px}
+.architecture-gallery-nav{display:flex;gap:9px;flex-wrap:wrap}
+.architecture-gallery-nav a{padding:7px 10px;border:1px solid #b8cbdc;border-radius:7px;background:white}
+.architecture-gallery-card{background:#fff;border:1px solid #c5d6e7;border-radius:9px;overflow:hidden;display:flex;flex-direction:column}
+.architecture-gallery-card a.preview{display:block;background:#fff;border-bottom:1px solid #d4e2eb;overflow:hidden}
+.architecture-gallery-card img{display:block;width:100%;height:auto}
+.architecture-gallery-card .architecture-card-body{padding:12px;display:flex;flex-direction:column;gap:7px;flex:1}
+.architecture-gallery-card .architecture-card-body .links{margin-top:auto}
+.architecture-gallery section{scroll-margin-top:14px}
+@media(max-width:600px){.architecture-diagram{min-width:840px}.architecture-figure figcaption{padding:10px}.architecture-gallery-card .links a{font-size:12px}}
+@media print{.architecture-scroll{overflow:visible}.architecture-diagram{min-width:0}.architecture-figure{break-inside:avoid}.architecture-figure figcaption .links{display:none}}

@@ -14,6 +14,11 @@ Clase 5 · 4 ene 2027 · duración estimada 45 min. Adaptación docente; pendien
 - **Analogía:** Una IA puede encontrar archivos que el lector ya tiene permiso para abrir.
 - **Arquitectura:** Sitio SharePoint de prueba → Permisos excesivos controlados → Purview DSPM para IA → Remediación y reevaluación
 
+![Arquitectura de práctica — Purview DSPM para IA: exposición de datos](../../arquitecturas/demo-13.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-13.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 **Revalidación de IA:** para registrar interacciones de Microsoft 365 Copilot, verifica licencia asignada al usuario, auditoría habilitada y permisos Purview. [Requisitos oficiales DSPM](https://learn.microsoft.com/en-us/purview/ai-microsoft-purview-considerations). No basta con comprobar un SKU a nivel de tenant.
 

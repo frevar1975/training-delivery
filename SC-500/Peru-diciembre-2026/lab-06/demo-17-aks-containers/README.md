@@ -12,6 +12,11 @@ Clase 6 · 6 ene 2027 · propuesta · duración estimada 45 min. Adaptación doc
 - **Analogía:** El contenedor es un paquete; su registro es el almacén que también necesita control.
 - **Arquitectura:** AKS workload → ACR registry → Identidad / red → Defender for Containers
 
+![Arquitectura de práctica — AKS, ACR y Defender for Containers](../../arquitecturas/demo-17.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-17.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 AKS/ACR de laboratorio preaprovisionados; permisos de lectura y administración controlada. Defender y SKU ACR premium pueden facturar.
 

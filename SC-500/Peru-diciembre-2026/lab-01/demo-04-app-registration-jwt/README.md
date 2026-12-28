@@ -14,6 +14,11 @@ Clase 1 · 14 dic 2026 · duración estimada 25 min. Adaptación docente; pendie
 - **Analogía:** La identificación acredita quién eres; la entrada autoriza una actividad.
 - **Arquitectura:** App registration → Token de identidad → Audiencia / claims → API autorizada
 
+![Arquitectura de práctica — App Registration y JWT](../../arquitecturas/demo-04.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-04.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 Python 3, msal, cuenta de práctica. Device code solo si CA lo permite.
 

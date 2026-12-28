@@ -9,6 +9,12 @@ Set-Location C:\clases\training-delivery\SC-500\Peru-diciembre-2026
 .\Start-SC500.cmd
 ```
 
+## Arquitectura de la clase
+
+![Mapa de la clase 6](../arquitecturas/lab-06.svg)
+
+[Ampliar mapa](../arquitecturas/lab-06.svg) · [Ver diagramas individuales](../arquitecturas.html#clase-06).
+
 ## Entornos de esta clase
 - **Azure actual:** demos 15, 16, 17. CLI y suscripción verificada.
 - El tenant anterior AB-650 queda conservado. [Matriz completa](../ENTORNOS.md).

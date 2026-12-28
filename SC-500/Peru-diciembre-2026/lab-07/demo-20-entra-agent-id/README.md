@@ -14,6 +14,11 @@ Clase 7 · 11 ene 2027 · propuesta · duración estimada 45 min. Adaptación do
 - **Analogía:** Una credencial de robot debe tener la misma disciplina de mínimo privilegio que una humana.
 - **Arquitectura:** Agente Copilot Studio → Entra Agent ID / CA → Defender XDR → Administración y protección
 
+![Arquitectura de práctica — Seguridad de agentes: Entra Agent ID y XDR](../../arquitecturas/demo-20.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-20.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos y rutas
 
 **Ruta MCT (preferida):** usa Copilot Studio en el entorno existente, agente de prueba autorizado y datos sintéticos. Si no existe agente con identidad visible, revisa disponibilidad de la función; no crees capacidad facturable ni otro entorno de Power Platform. El MCT debe contar con Agent 365 + licencia base elegible o E7 para aplicar CA específica de agentes; E5 y Copilot no los sustituyen.

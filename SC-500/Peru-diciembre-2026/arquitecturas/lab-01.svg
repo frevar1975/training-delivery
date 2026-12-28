@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 658" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif">
+<title id="title">Identidad y acceso</title><desc id="desc">Separar control de recursos de identidad M365.</desc>
+<rect x="0" y="0" width="1200" height="658" rx="0" fill="#fff" stroke="none" />
+<defs><marker id="data" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8z" fill="#0078d4"/></marker><marker id="control" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8z" fill="#7651ac"/></marker><marker id="evidence" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8z" fill="#008477"/></marker><marker id="optional" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8z" fill="#728198"/></marker><marker id="blocked" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8z" fill="#bd3434"/></marker></defs>
+<text x="32" y="31" font-size="13" font-weight="700" fill="#53677a" text-anchor="start" >SC-500  /  CLASE 01  /  MAPA DE LABORATORIOS</text>
+<text x="32" y="70" font-size="27" font-weight="700" fill="#162f48" text-anchor="start" >Identidad y acceso</text>
+<text x="32" y="96" font-size="16" font-weight="400" fill="#53677a" text-anchor="start" >Separar control de recursos de identidad M365.</text>
+<rect x="20" y="120" width="1160" height="198" rx="8" fill="#f5faff" stroke="#0078d4" stroke-width="1.5"/>
+<text x="36" y="144" font-size="14" font-weight="700" fill="#0078d4" text-anchor="start" >SUSCRIPCIÓN AZURE ACTUAL · DIRECTORIO ASOCIADO</text>
+<rect x="36.0" y="158" width="557.0" height="139" rx="7" fill="#fff" stroke="#bacbdc" />
+<text x="48.0" y="179" font-size="11" font-weight="700" fill="#0078d4" text-anchor="start" >DEMO 01</text>
+<text x="48.0" y="200" font-size="15" font-weight="700" fill="#173550" text-anchor="start" >Usuario → ARM</text>
+<g transform="translate(50.0 211) scale(0.56)" fill="none" stroke="#7651ac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3 28 8v9c0 7-5 11-12 15C9 28 4 24 4 17V8z"/><path d="m10 17 4 4 8-9"/></g>
+<text x="74.0" y="227" font-size="12" font-weight="600" fill="#59447c" text-anchor="start" >RBAC del RG</text>
+<g transform="translate(50.0 239) scale(0.56)" fill="none" stroke="#008477" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="24" height="27" rx="3"/><path d="M9 10h1m5 0h8M9 17h1m5 0h8M9 24h1m5 0h8"/></g>
+<text x="74.0" y="255" font-size="12" font-weight="600" fill="#00796c" text-anchor="start" >Reader / Contributor</text>
+<text x="48.0" y="280" font-size="11" font-weight="400" fill="#53677a" text-anchor="start" >Azure CLI / portal Azure</text>
+<rect x="607.0" y="158" width="557.0" height="139" rx="7" fill="#fff" stroke="#bacbdc" />
+<text x="619.0" y="179" font-size="11" font-weight="700" fill="#0078d4" text-anchor="start" >DEMO 02</text>
+<text x="619.0" y="200" font-size="15" font-weight="700" fill="#173550" text-anchor="start" >App Service → Key Vault</text>
+<g transform="translate(621.0 211) scale(0.56)" fill="none" stroke="#7651ac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3 28 8v9c0 7-5 11-12 15C9 28 4 24 4 17V8z"/><path d="m10 17 4 4 8-9"/></g>
+<text x="645.0" y="227" font-size="12" font-weight="600" fill="#59447c" text-anchor="start" >Identidad administrada / RBAC</text>
+<g transform="translate(621.0 239) scale(0.56)" fill="none" stroke="#008477" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="24" height="27" rx="3"/><path d="M9 10h1m5 0h8M9 17h1m5 0h8M9 24h1m5 0h8"/></g>
+<text x="645.0" y="255" font-size="12" font-weight="600" fill="#00796c" text-anchor="start" >Prueba 403 / 200</text>
+<text x="619.0" y="280" font-size="11" font-weight="400" fill="#53677a" text-anchor="start" >Azure CLI / portal Azure</text>
+<rect x="20" y="338" width="1160" height="198" rx="8" fill="#faf7ff" stroke="#7651ac" stroke-width="1.5"/>
+<text x="36" y="362" font-size="14" font-weight="700" fill="#7651ac" text-anchor="start" >TENANT COPILOT · DIRECTORIO MCT</text>
+<rect x="36.0" y="376" width="366.6666666666667" height="139" rx="7" fill="#fff" stroke="#bacbdc" />
+<text x="48.0" y="397" font-size="11" font-weight="700" fill="#7651ac" text-anchor="start" >DEMO 03</text>
+<text x="48.0" y="418" font-size="15" font-weight="700" fill="#173550" text-anchor="start" >Usuario → Office 365</text>
+<g transform="translate(50.0 429) scale(0.56)" fill="none" stroke="#7651ac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3 28 8v9c0 7-5 11-12 15C9 28 4 24 4 17V8z"/><path d="m10 17 4 4 8-9"/></g>
+<text x="74.0" y="445" font-size="12" font-weight="600" fill="#59447c" text-anchor="start" >CA Report-only</text>
+<g transform="translate(50.0 457) scale(0.56)" fill="none" stroke="#008477" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="24" height="27" rx="3"/><path d="M9 10h1m5 0h8M9 17h1m5 0h8M9 24h1m5 0h8"/></g>
+<text x="74.0" y="473" font-size="12" font-weight="600" fill="#00796c" text-anchor="start" >What If / Sign-in logs</text>
+<text x="48.0" y="498" font-size="11" font-weight="400" fill="#53677a" text-anchor="start" >Graph / portales M365</text>
+<rect x="416.6666666666667" y="376" width="366.6666666666667" height="139" rx="7" fill="#fff" stroke="#bacbdc" />
+<text x="428.6666666666667" y="397" font-size="11" font-weight="700" fill="#7651ac" text-anchor="start" >DEMO 04</text>
+<text x="428.6666666666667" y="418" font-size="15" font-weight="700" fill="#173550" text-anchor="start" >Python MSAL → Entra</text>
+<g transform="translate(430.6666666666667 429) scale(0.56)" fill="none" stroke="#7651ac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3 28 8v9c0 7-5 11-12 15C9 28 4 24 4 17V8z"/><path d="m10 17 4 4 8-9"/></g>
+<text x="454.6666666666667" y="445" font-size="12" font-weight="600" fill="#59447c" text-anchor="start" >Public client / User.Read</text>
+<g transform="translate(430.6666666666667 457) scale(0.56)" fill="none" stroke="#008477" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="24" height="27" rx="3"/><path d="M9 10h1m5 0h8M9 17h1m5 0h8M9 24h1m5 0h8"/></g>
+<text x="454.6666666666667" y="473" font-size="12" font-weight="600" fill="#00796c" text-anchor="start" >Claims sin secretos</text>
+<text x="428.6666666666667" y="498" font-size="11" font-weight="400" fill="#53677a" text-anchor="start" >Graph / portales M365</text>
+<rect x="797.3333333333334" y="376" width="366.6666666666667" height="139" rx="7" fill="#fff" stroke="#bacbdc" />
+<text x="809.3333333333334" y="397" font-size="11" font-weight="700" fill="#7651ac" text-anchor="start" >DEMO 14</text>
+<text x="809.3333333333334" y="418" font-size="15" font-weight="700" fill="#173550" text-anchor="start" >Usuario → PIM</text>
+<g transform="translate(811.3333333333334 429) scale(0.56)" fill="none" stroke="#7651ac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3 28 8v9c0 7-5 11-12 15C9 28 4 24 4 17V8z"/><path d="m10 17 4 4 8-9"/></g>
+<text x="835.3333333333334" y="445" font-size="12" font-weight="600" fill="#59447c" text-anchor="start" >Eligible / Active temporal</text>
+<g transform="translate(811.3333333333334 457) scale(0.56)" fill="none" stroke="#008477" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="24" height="27" rx="3"/><path d="M9 10h1m5 0h8M9 17h1m5 0h8M9 24h1m5 0h8"/></g>
+<text x="835.3333333333334" y="473" font-size="12" font-weight="600" fill="#00796c" text-anchor="start" >Audit history</text>
+<text x="809.3333333333334" y="498" font-size="11" font-weight="400" fill="#53677a" text-anchor="start" >Graph / portales M365</text>
+<rect x="20" y="556" width="1160" height="58" rx="7" fill="#e9f5f0" stroke="#b7d9cb" />
+<text x="36" y="580" font-size="15" font-weight="700" fill="#075b48" text-anchor="start" >Escenarios de práctica independientes; no implican un despliegue compartido.</text>
+<text x="36" y="601" font-size="12" font-weight="400" fill="#2e514b" text-anchor="start" >Cada demo detalla flujos y evidencias. Los cambios y conexiones requieren autorización dentro de su propio entorno.</text>
+</svg>

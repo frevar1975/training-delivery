@@ -14,6 +14,11 @@ Clase 7 · 11 ene 2027 · propuesta · duración estimada 45 min. Adaptación do
 - **Analogía:** Un mapa de riesgos permite priorizar los caminos, no solo contar puertas.
 - **Arquitectura:** Inventario → Secure score / Compliance → Attack paths → Gobernanza
 
+![Arquitectura de práctica — Defender CSPM: postura y rutas de ataque](../../arquitecturas/demo-19.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-19.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 Defender for Cloud, permisos Security Reader; Defender CSPM de pago para ciertas funciones. No activar planes automáticamente.
 

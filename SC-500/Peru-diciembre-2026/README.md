@@ -2,6 +2,12 @@
 
 22 demostraciones docentes sobre ocho clases y el [Lab 00 de preparación MCT](lab-00/index.html); 13 demos existentes adaptados al formato AB-650 y nueve complementarios para cubrir los 16 ejercicios del índice oficial de Microsoft. Las adaptaciones no sustituyen un laboratorio preaprovisionado ni garantizan disponibilidad de licencias, SKU o funciones.
 
+## Diagramas de arquitectura para presentar en clase
+
+[Galería de arquitecturas](arquitecturas.html): 23 diagramas individuales (Lab 00 + 22 demos) y ocho mapas por clase. Cada demo incluye la arquitectura antes de los pasos, con límites de directorio, flujos, controles, evidencias y acceso al SVG ampliable. Los diagramas son originales, inspirados en las recomendaciones del [Azure Architecture Center](https://learn.microsoft.com/azure/well-architected/architect-role/design-diagrams), no diagramas oficiales de Microsoft ni topologías confirmadas en el tenant. Los pictogramas son genéricos. Las líneas condicionales identifican funciones o integraciones que no se garantizan.
+
+Regeneración opcional (Python 3.9+): `python scripts/Build-SC500Architectures.py`. Los SVG ya están incluidos; no es necesario generarlos para abrir el índice.
+
 ## Arquitectura obligatoria de trabajo
 
 - **Nuevo tenant MCT:** 03, 04, 13, 14, 20, 22 y Lab 00. CA, PIM, App Registration, Purview, Microsoft 365 Copilot, Defender XDR, Agent ID, Copilot Studio y Security Copilot según disponibilidad. Solo Graph/portales M365; sin suscripción Azure.

@@ -14,6 +14,11 @@ Clase 6 · 6 ene 2027 · propuesta · duración estimada 60 min. Adaptación doc
 - **Analogía:** Control de entrada, contador de consumo y filtro de contenido son tres capas distintas.
 - **Arquitectura:** Cliente con llave → APIM AI Gateway → Foundry guardrail → Defender for AI
 
+![Arquitectura de práctica — AI Gateway y seguridad de modelos Foundry](../../arquitecturas/demo-15.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-15.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 APIM y Foundry/modelo de laboratorio preaprovisionados, permiso de configuración, cuota y licencia de Defender. No crear APIM costoso automáticamente.
 

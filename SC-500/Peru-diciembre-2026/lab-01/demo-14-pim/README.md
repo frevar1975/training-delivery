@@ -14,6 +14,11 @@ Clase 1 · 14 dic 2026 · duración estimada 35 min. Adaptación docente; pendie
 - **Analogía:** Recibir una llave durante una ventana autorizada, devolverla al terminar.
 - **Arquitectura:** Usuario de prueba → PIM eligible → Activación MFA / aprobación → Expiración / auditoría
 
+![Arquitectura de práctica — PIM: acceso privilegiado Just-in-Time](../../arquitecturas/demo-14.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-14.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 Entra ID P2 o Identity Governance; Privileged Role Administrator autorizado; usuario test, no cuentas de emergencia ni administrativas reales.
 

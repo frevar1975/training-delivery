@@ -12,6 +12,11 @@ Clase 2 · 16 dic 2026 · duración estimada 40 min. Adaptación docente; pendie
 - **Analogía:** Audit es una advertencia; Deny es el torniquete que no permite pasar.
 - **Arquitectura:** Solicitud ARM → Policy CentroCosto → Audit: permitido / no conforme → Deny: rechazado
 
+![Arquitectura de práctica — Azure Policy: Audit frente a Deny](../../arquitecturas/demo-08.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-08.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 Permiso Resource Policy Contributor o equivalente en alcance de práctica; política custom a nivel de suscripción y asignación SOLO al grupo.
 

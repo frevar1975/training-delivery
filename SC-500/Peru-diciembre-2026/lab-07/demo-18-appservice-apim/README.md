@@ -14,6 +14,11 @@ Clase 7 · 11 ene 2027 · propuesta · duración estimada 50 min. Adaptación do
 - **Analogía:** Vigilancia en entrada, credencial del visitante y puerta de servicio restringida.
 - **Arquitectura:** Cliente → WAF / APIM → App Service Auth → Backend restringido
 
+![Arquitectura de práctica — Protección de aplicaciones web y APIs](../../arquitecturas/demo-18.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-18.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 App Service/APIM/WAF de laboratorio o preaprovisionados; no desplegar WAF/APIM facturable ni bloquear apps existentes.
 

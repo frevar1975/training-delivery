@@ -14,6 +14,11 @@ Clase 6 · 6 ene 2027 · propuesta · duración estimada 20 min. Adaptación doc
 - **Analogía:** Un tablero de inspección identifica puntos débiles; no garantiza que haya un incidente.
 - **Arquitectura:** Inventario AI → Defender Data & AI → Recomendaciones y alertas → Plan de remediación
 
+![Arquitectura de práctica — Defender for Cloud: seguridad de cargas de IA](../../arquitecturas/demo-16.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-16.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 Defender for Cloud y recursos AI autorizados; permisos Security Reader; dashboard y datos dependen de plan/ingestión.
 

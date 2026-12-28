@@ -14,6 +14,11 @@ Clase 1 · 14 dic 2026 · duración estimada 35 min. Adaptación docente; pendie
 - **Analogía:** Un simulacro de evacuación no cierra todavía las puertas.
 - **Arquitectura:** Usuario test → CA Report-only → What If → Sign-in logs
 
+![Arquitectura de práctica — Conditional Access: probar antes de aplicar](../../arquitecturas/demo-03.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-03.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 Entra ID P1/P2, lector de políticas/registro o administrador CA; cuenta test sin roles administrativos ni de emergencia.
 

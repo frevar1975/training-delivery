@@ -14,6 +14,11 @@ Clase 8 · 13 ene 2027 · propuesta · duración estimada 40 min. Adaptación do
 - **Analogía:** Un copiloto propone la ruta; el analista verifica las fuentes antes de actuar.
 - **Arquitectura:** Usuario SOC → Security Copilot → Plugins Microsoft → Evidencia y decisión humana
 
+![Arquitectura de práctica — Security Copilot: investigación fundamentada](../../arquitecturas/demo-22.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-22.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 **Revalidación de IA:** el [lab oficial](https://microsoftlearning.github.io/mslearn-sec-identity/Instructions/Labs/Supplemental_Lab-4F-Configure-Security-Copilot.html) contempla aprovisionar capacidad. En el MCT aprovechamos la variante de capacidad incluida, solo si el tenant está habilitado y tiene Default Security Copilot Capacity/workspace. Microsoft aprovisiona automáticamente esa capacidad en tenants E5/E7 habilitados; nuestra licencia MCT temporal no certifica el acceso. [Inclusión E5/E7](https://learn.microsoft.com/en-us/copilot/security/security-copilot-inclusion). Si solo aparece aprovisionamiento de pago, detenerse o usar entorno preaprovisionado.
 

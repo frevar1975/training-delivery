@@ -12,6 +12,11 @@ Clase 2 · 16 dic 2026 · duración estimada 25 min. Adaptación docente; pendie
 - **Analogía:** Instalar una caja fuerte no significa conocer la combinación.
 - **Arquitectura:** Azure ARM → Vault RBAC → Secrets Officer → Secreto ficticio
 
+![Arquitectura de práctica — Key Vault: separar control de datos](../../arquitecturas/demo-05.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-05.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 Permisos de creación y asignación de rol; red autorizada.
 

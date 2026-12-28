@@ -14,6 +14,11 @@ Clase 3 · 21 dic 2026 · duración estimada 55 min. Adaptación docente; pendie
 - **Analogía:** Primero instalar las cámaras, luego cerrar la puerta pública.
 - **Arquitectura:** Grupo Entra → Azure SQL y auditoría → Private Endpoint / DNS → Log Analytics
 
+![Arquitectura de práctica — Azure SQL: Entra, auditoría y Private Link](../../arquitecturas/demo-11.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-11.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 Permisos SQL y red; grupo Entra de laboratorio; región con cuota SQL. Crear SQL server con Entra-only si disponible, nunca guardar contraseña en script.
 

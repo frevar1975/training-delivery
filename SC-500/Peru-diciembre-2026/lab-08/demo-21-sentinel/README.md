@@ -14,6 +14,11 @@ Clase 8 · 13 ene 2027 · propuesta · duración estimada 45 min. Adaptación do
 - **Analogía:** El centro de control reúne alarmas antes de enviar al responsable.
 - **Arquitectura:** Azure Activity / Defender XDR → Sentinel / LAW → KQL / incidente → Automation rule / Playbook
 
+![Arquitectura de práctica — Sentinel: ingestión, investigación y automatización](../../arquitecturas/demo-21.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-21.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 Workspace Sentinel dedicado o proveedor, permisos Sentinel Contributor y Logic App según tarea; conectores Defender XDR autorizados. Ingestión y playbooks pueden facturar.
 

@@ -14,6 +14,11 @@ Clase 1 · 14 dic 2026 · duración estimada 25 min. Adaptación docente; pendie
 - **Analogía:** Una tarjeta de visitante no concede llaves de mantenimiento.
 - **Arquitectura:** Usuario de prueba → RBAC en grupo → Reader: lectura → Contributor: escritura
 
+![Arquitectura de práctica — Azure RBAC y mínimo privilegio](../../arquitecturas/demo-01.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-01.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 Permiso para asignar RBAC; usuario de prueba sin roles heredados de escritura. Dos sesiones con AZURE_CONFIG_DIR distintos.
 

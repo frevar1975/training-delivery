@@ -12,6 +12,11 @@ Clase 4 · 28 dic 2026 · duración estimada 65 min. Adaptación docente; pendie
 - **Analogía:** Dos edificios conectados con puertas por rol y corredor privado.
 - **Arquitectura:** Hub ↔ Spoke → ASG / NSG → VM sin IP pública → Storage Private Endpoint
 
+![Arquitectura de práctica — Hub-spoke, segmentación y Private Link](../../arquitecturas/demo-12.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-12.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 Azure CLI y permisos red/compute; cuota VM y región; clave SSH pública existente (id_ed25519.pub o id_rsa.pub). Azure Firewall se explica sin desplegar por costo.
 

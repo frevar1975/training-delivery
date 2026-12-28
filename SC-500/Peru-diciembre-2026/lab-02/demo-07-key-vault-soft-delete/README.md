@@ -12,6 +12,11 @@ Clase 2 · 16 dic 2026 · duración estimada 30 min. Adaptación docente; pendie
 - **Analogía:** La papelera permite recuperar; el candado impide vaciarla antes de plazo.
 - **Arquitectura:** Secreto activo → Soft deleted → Recover → Purge protection
 
+![Arquitectura de práctica — Key Vault: recuperación y protección de borrado](../../arquitecturas/demo-07.svg)
+
+[Ampliar o descargar SVG](../../arquitecturas/demo-07.svg) · [Galería de arquitecturas](../../arquitecturas.html).
+
+
 ## Requisitos
 Vault de demo con RBAC; no purgar ni activar protección irreversible sin autorización.
 

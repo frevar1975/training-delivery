@@ -9,6 +9,12 @@ Set-Location C:\clases\training-delivery\SC-500\Peru-diciembre-2026
 .\Start-SC500.cmd
 ```
 
+## Arquitectura de la clase
+
+![Mapa de la clase 1](../arquitecturas/lab-01.svg)
+
+[Ampliar mapa](../arquitecturas/lab-01.svg) · [Ver diagramas individuales](../arquitecturas.html#clase-01).
+
 ## Entornos de esta clase
 - **Nuevo MCT:** demos 03, 04, 14. Graph y portales M365.
 - **Azure actual:** demos 01, 02. CLI y suscripción verificada.
