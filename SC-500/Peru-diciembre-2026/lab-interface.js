@@ -24,35 +24,35 @@
   let profile=selector?(last==='azure'?'azure':'mct'):env;
   // Only the selected alias is persisted; the real identifiers stay in the private JSON file.
   let localProfiles=null;
-  let selectedTenant=read('sc500-identity-profile','copilot')==='antiguo'?'antiguo':'copilot';
-  const localTenant=()=>localProfiles?.tenants?.[selectedTenant];
-  const fileOwns=which=>which==='mct'?!!localTenant():!!localProfiles?.azure?.configured;
+  const selectedTenant='copilot'; // Las prácticas MCT siempre usan el beneficio nuevo.
+  const served=/^https?:$/.test(window.location.protocol);
+  const localTenant=()=>localProfiles?.tenants?.copilot;
+  const fileOwns=which=>which==='mct'?!!localTenant():!!localProfiles?.azure?.configured&&!localProfiles?.azure?.sameAs;
   const mask=value=>guid.test(value||'')?String(value).slice(0,4)+'****-****-****-****-********'+String(value).slice(-4):'Sin configurar';
   const visibleCommand=s=>s.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,m=>mask(m));
   const summary=which=>{
+    if(served&&!localProfiles)return 'Perfil privado pendiente de cargar; no se reutiliza la configuración antigua del navegador.';
     if(which==='mct'&&fileOwns('mct')){
       const p=localTenant();
-      return `${p.label} | ID: ${p.maskedId} | Admin: ${p.admin} | Test: ${p.testUser||'sin configurar'} | Comparación: ${p.comparisonUser||'opcional'}${selectedTenant==='antiguo'?' | SOLO CONSULTA':''}`;
+      return `TENANT COPILOT MCT | ID: ${p.maskedId} | Admin: ${p.admin} | Test: ${p.testUser||'sin configurar'} | Comparación: ${p.comparisonUser||'opcional'}`;
     }
     if(which==='azure'&&fileOwns('azure')){
       const a=localProfiles.azure;
-      return `Azure actual | Tenant: ${a.maskedId} | Suscripción: ${a.maskedSubscriptionId} | Cuenta: ${a.admin||'verificar al iniciar sesión'}`;
+      return `TENANT AZURE | Directorio: ${a.domain||'verificar en Entra'} | Tenant: ${a.maskedId} | Suscripción: ${a.maskedSubscriptionId} | Cuenta: ${a.admin||'verificar al iniciar sesión'}`;
     }
+    if(which==='old'){
+      const p=localProfiles?.tenants?.antiguo;
+      return p?`TENANT ANTIGUO (AB-650) | ID: ${p.maskedId} | Admin: ${p.admin} | Solo consulta`:'TENANT ANTIGUO (AB-650) · Sin configurar';
+    }
+    if(which==='azure'&&localProfiles)return localProfiles.azure?.reason==='conflict'||localProfiles.azure?.sameAs?'TENANT AZURE · CONFIGURACIÓN EN CONFLICTO: corrige el archivo; no se usa otro directorio.':'TENANT AZURE · pendiente de guardar la suscripción independiente.';
     return which==='mct'?`Tenant MCT (manual): ${mask(config.mctTenant)} | Admin: ${config.mctAdmin||'sin configurar'} | Test: ${config.mctTestUser||'sin configurar'} | Comparación: ${config.mctComparisonUser||'opcional'}`:`Tenant Azure: ${mask(config.tenant)} | Suscripción: ${mask(config.subscription)} | Cuenta: ${config.azureAdmin||'verificar al iniciar sesión'}`;
   };
-  const sameTenant=()=>guid.test(config.tenant||'')&&guid.test(config.mctTenant||'')&&config.tenant.toLowerCase()===config.mctTenant.toLowerCase();
-  // Required tenant labels are independent of the selected identity profile.
-  // Only an exact match in the saved Azure context identifies the old/Copilot tenant.
+  const sameTenant=()=>((guid.test(config.tenant||'')&&guid.test(config.mctTenant||'')&&config.tenant.toLowerCase()===config.mctTenant.toLowerCase())||(config.domain&&config.mctDomain&&config.domain.toLowerCase()===config.mctDomain.toLowerCase()));
   const tenantLabel=which=>{
-    if(which==='mct')return 'TENANT COPILOT';
-    if(fileOwns('azure')){
-      const a=localProfiles.azure;
-      if(a.sameAs==='antiguo')return 'TENANT ANTIGUO · AZURE';
-      if(a.sameAs==='copilot')return 'TENANT COPILOT · AZURE';
-      return 'TENANT AZURE · OTRO DIRECTORIO';
-    }
-    if(guid.test(config.tenant||'')&&guid.test(config.subscription||''))return 'TENANT AZURE · MANUAL';
-    return 'TENANT AZURE · VERIFICAR';
+    if(which==='mct')return 'TENANT COPILOT MCT';
+    if(fileOwns('azure'))return 'TENANT AZURE';
+    if(localProfiles?.azure?.reason==='conflict'||localProfiles?.azure?.sameAs)return 'TENANT AZURE · CORREGIR';
+    return 'TENANT AZURE · CONFIGURAR';
   };
   const renderTenantLabels=()=>{
     qa('[data-tenant-label]').forEach(el=>{
@@ -60,28 +60,27 @@
       const label=tenantLabel(which);
       const count=el.dataset.tenantCount;
       el.textContent=label+(count?' ('+count+')':'');
-      const id=which==='mct'?(localProfiles?.tenants?.copilot?.maskedId||mask(config.mctTenant)):(localProfiles?.azure?.maskedId||mask(config.tenant));
+      const id=which==='mct'?(localProfiles?.tenants?.copilot?.maskedId||(!served?mask(config.mctTenant):'Sin configurar')):(fileOwns('azure')?localProfiles.azure.maskedId:(!served?mask(config.tenant):'Sin configurar'));
       el.title='Perfil requerido: '+label+' | Tenant ID: '+id+' | Verifica la sesión antes de ejecutar.';
     });
   };
   const renderContext=()=>{
     renderTenantLabels();
-    const match=localProfiles?.azure?.sameAs;
-    const warning=match?(' · Azure pertenece a '+localProfiles.tenants[match].label+'; la suscripción y los permisos se verifican por separado.') : !fileOwns('mct')&&sameTenant()?' · ATENCIÓN: ambos Tenant ID coinciden; confirma la suscripción.':' · Configuración local, no autenticación verificada.';
-    const oldWarning=env==='mct'&&fileOwns('mct')&&selectedTenant==='antiguo'?' · Tenant anterior: solo consultas Graph. Para crear objetos o realizar pasos manuales, vuelve a TENANT COPILOT.':'';
-    qa('[data-active-context]').forEach(el=>el.textContent=summary(env)+warning+oldWarning);
-    qa('[data-profile-summary]').forEach(el=>el.textContent=summary(el.dataset.profileSummary)+warning);
+    qa('[data-active-context]').forEach(el=>el.textContent=summary(env)+' · Perfil fijo de esta demo; verifica la sesión antes de operar.');
+    qa('[data-profile-summary]').forEach(el=>el.textContent=summary(el.dataset.profileSummary));
   };
   const command=(action,write)=>{
     const root=config.rootFolder||defaults.rootFolder;
     const prefix="Set-Location -LiteralPath "+quote(root)+"\n";
+    if(served&&!localProfiles)return prefix+"throw 'No se pudo leer el archivo de perfiles privados. Recarga el archivo e inicia el servidor actualizado; no se usan valores antiguos del navegador.'";
+    if(env==='azure'&&localProfiles&&!fileOwns('azure'))return prefix+"throw 'TENANT AZURE no está configurado o tiene conflicto. Guarda la suscripción independiente con Set-SC500AzureProfile.ps1 y recarga.'";
+    if(env==='azure'&&!localProfiles&&sameTenant())return prefix+"throw 'TENANT AZURE coincide con MCT; no se permite usar ese contexto.'";
     if(env==='mct'&&fileOwns('mct')){
       const p=localTenant();
       const header=prefix+"$sc500Tenant = & .\\Get-SC500LocalProfile.ps1 -Profile "+quote(selectedTenant)+"\nif (-not $sc500Tenant) { throw 'Perfil privado no disponible.' }\n";
       const common=" -TenantId $sc500Tenant.tenantId -ExpectedAccount $sc500Tenant.admin";
       if(action==='jwt-local'){
-        if(selectedTenant==='antiguo')return "throw 'TENANT ANTIGUO es solo consulta. Selecciona TENANT COPILOT para la prueba JWT.'";
-        return header+"Set-Location -LiteralPath .\\demo-04-app-registration-jwt\npython -m venv .venv\n.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt\n$env:TENANT_ID = $sc500Tenant.tenantId\n$env:APP_ID = (Read-Host 'Client ID de la app del TENANT COPILOT')\n.\\.venv\\Scripts\\python.exe demo_jwt.py";
+        return header+"Set-Location -LiteralPath .\\demo-04-app-registration-jwt\npython -m venv .venv\n.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt\n$env:TENANT_ID = $sc500Tenant.tenantId\n$env:APP_ID = (Read-Host 'Client ID de la app del TENANT COPILOT MCT')\n.\\.venv\\Scripts\\python.exe demo_jwt.py";
       }
       const required=(demo==='14'&&action==='Inspect')||(demo==='03'&&action==='Validate');
       const base=(action==='preflight'?"& .\\Test-MCTTenant.ps1":"& .\\Invoke-SC500MCT.ps1 -Demo "+quote(demo)+" -Action "+action)+common;
@@ -112,11 +111,12 @@
     if(env==='azure'&&fileOwns('azure')){
       const a=localProfiles.azure;
       const header=prefix+"$sc500Azure = & .\\Get-SC500LocalProfile.ps1 -Profile 'azure'\nif (-not $sc500Azure) { throw 'Perfil Azure privado no disponible.' }\n";
-      if(action==='login')return header+"az login --tenant $sc500Azure.tenantId";
-      if(action==='select-subscription')return header+"az account set --subscription $sc500Azure.subscriptionId";
-      const common=" -TenantId $sc500Azure.tenantId -SubscriptionId $sc500Azure.subscriptionId"+(a.admin?" -ExpectedAccount $sc500Azure.admin":"");
+      if(action==='login'||action==='select-subscription')return header+"& .\\Connect-SC500AzureProfile.ps1";
+      const userTestAction=demo==='01'&&['TestReader','Validate'].includes(action);
+      const expected=userTestAction?' -ExpectedAccount $sc500Azure.testUser':(a.admin?" -ExpectedAccount $sc500Azure.admin":"");
+      const common=" -TenantId $sc500Azure.tenantId -SubscriptionId $sc500Azure.subscriptionId"+expected;
       if(action==='preflight')return header+"& .\\Test-DemoRequisitos.ps1"+common;
-      if(demo==='01'&&!a.testUser)return header+"throw 'Guarda el UPN de prueba Azure en la propiedad azure.testUser del archivo local; no uses por defecto al usuario MCT.'";
+      if(demo==='01'&&['Prepare','TestReader','Remediate','Validate'].includes(action)&&!a.testUser)return header+"throw 'Guarda el UPN de prueba Azure en la propiedad azure.testUser del archivo local; no uses por defecto al usuario MCT.'";
       let result=header+"& .\\Invoke-SC500Demo.ps1 -Demo "+quote(demo)+" -Action "+action+common;
       if(a.location)result+=" -Location $sc500Azure.location";
       if(a.testUser)result+=" -TestUser $sc500Azure.testUser";
@@ -128,7 +128,9 @@
     const sub=arg(config.subscription,'Subscription ID Azure (GUID)',guid);
     if(action==='login')return "az login --tenant "+tenant;
     if(action==='select-subscription')return "az account set --subscription "+sub;
-    const expectedAzure=config.azureAdmin&&upn.test(config.azureAdmin)?" -ExpectedAccount "+quote(config.azureAdmin):"";
+    const userTestAction=demo==='01'&&['TestReader','Validate'].includes(action);
+    const account=userTestAction?config.testUser:config.azureAdmin;
+    const expectedAzure=account&&upn.test(account)?" -ExpectedAccount "+quote(account):"";
     if(action==='preflight')return prefix+"& .\\Test-DemoRequisitos.ps1 -TenantId "+tenant+" -SubscriptionId "+sub+expectedAzure;
     let result=prefix+"& .\\Invoke-SC500Demo.ps1 -Demo "+quote(demo)+" -Action "+action+" -TenantId "+tenant+" -SubscriptionId "+sub+expectedAzure;
     if(config.location&&/^[a-z0-9]+$/.test(config.location))result+=" -Location "+quote(config.location);
@@ -161,7 +163,9 @@
     pre.textContent=visibleCommand(full);
   });
   const showProfile=()=>{
-    qa('[data-config-profile]').forEach(el=>el.hidden=el.dataset.configProfile!==profile||fileOwns(profile));
+    qa('[data-config-profile]').forEach(el=>el.hidden=el.dataset.configProfile!==profile||!!localProfiles||served);
+    const hint=q('#localProfileHint');
+    if(hint){hint.hidden=!served;hint.textContent=profile==='azure'&&!fileOwns('azure')?'Guarda o corrige TENANT AZURE con Set-SC500AzureProfile.ps1 (ver PERFILES.md); no copies los datos del MCT.':'Los IDs, dominio y usuarios se leen del archivo privado; aquí solo se aplica la carpeta local.';}
     for(const name of ['tenant','subscription','mctTenant']){
       const input=form?.elements.namedItem(name);
       if(input){input.type='password';input.autocomplete='off'}
@@ -176,22 +180,25 @@
   if(main){
     const panel=document.createElement('section');
     panel.className='tenant-file-panel';
-    panel.innerHTML='<div class="sectiontop"><div><h2>Elegir tenant de identidad</h2><p>Perfiles privados del equipo · Azure conserva su suscripción independiente.</p></div><button type="button" class="secondary tenant-reload">Recargar archivo</button></div><div class="tenant-choice-grid"><button type="button" class="tenant-choice" data-tenant-choice="copilot" aria-pressed="false" disabled><b>TENANT COPILOT</b><span class="tenant-choice-id">Sin configurar</span><span class="tenant-choice-users">Predeterminado para SC-500</span></button><button type="button" class="tenant-choice" data-tenant-choice="antiguo" aria-pressed="false" disabled><b>TENANT ANTIGUO</b><span class="tenant-choice-id">Sin configurar</span><span class="tenant-choice-users">Conservar · solo consulta</span></button></div><p class="tenant-file-status" role="status">Buscando archivo privado…</p>';
+    panel.innerHTML='<div class="sectiontop"><div><h2>Tres tenants independientes</h2><p>El entorno requerido por la demo se selecciona automáticamente. El antiguo queda reservado para consulta.</p></div><button type="button" class="secondary tenant-reload">Recargar archivo</button></div><div class="tenant-choice-grid"><div class="tenant-choice" data-tenant-card="copilot"><b>TENANT COPILOT MCT (nuevo)</b><span class="tenant-choice-id">Sin configurar</span><span class="tenant-choice-users">6 demos + Lab 00</span><span class="tenant-use">Microsoft 365 / Graph</span></div><div class="tenant-choice" data-tenant-card="antiguo"><b>TENANT ANTIGUO (AB-650)</b><span class="tenant-choice-id">Sin configurar</span><span class="tenant-choice-users">Solo consulta</span><button type="button" class="secondary old-query-toggle" aria-expanded="false" disabled>Consultar perfil antiguo</button></div><div class="tenant-choice" data-tenant-card="azure"><b>TENANT AZURE</b><span class="tenant-choice-id">Sin configurar</span><span class="tenant-choice-users">16 demos Azure</span><span class="tenant-use">Azure CLI / ARM</span></div></div><div class="old-query" hidden><p class="note">Consulta de solo lectura independiente; no cambia el perfil de ningún demo.</p><div class="codebox"><div class="code-top"><button class="copy" type="button">Copiar comando</button><span class="copy-status" role="status"></span></div><pre></pre></div></div><p class="tenant-file-status" role="status">Buscando archivo privado…</p>';
     main.insertBefore(panel,main.firstChild);
-    const buttons=qa('[data-tenant-choice]',panel);
+    const cards=qa('[data-tenant-card]',panel),oldToggle=q('.old-query-toggle',panel),oldQuery=q('.old-query',panel);
     const status=q('.tenant-file-status',panel);
     const updatePanel=()=>{
-      for(const button of buttons){
-        const k=button.dataset.tenantChoice,p=localProfiles?.tenants?.[k];
-        button.disabled=!p;
-        button.setAttribute('aria-pressed',String(!!p&&selectedTenant===k));
-        q('.tenant-choice-id',button).textContent=p?.maskedId||'Sin configurar';
-        q('.tenant-choice-users',button).textContent=p?`Admin: ${p.admin} | Prueba: ${p.testUser||'no configurada'}${p.comparisonUser?' | Comparación: '+p.comparisonUser:''}`:(k==='copilot'?'Predeterminado para SC-500':'Conservar · solo consulta');
+      for(const card of cards){
+        const k=card.dataset.tenantCard,p=k==='azure'?(fileOwns('azure')?localProfiles.azure:null):localProfiles?.tenants?.[k];
+        const active=demo?(env==='azure'?k==='azure':k==='copilot'):k==='copilot'||k==='azure';
+        card.classList.toggle('required-profile',active);
+        q('.tenant-choice-id',card).textContent=p?.maskedId||'Sin configurar';
+        q('.tenant-choice-users',card).textContent=p?(k==='azure'?`Directorio: ${p.domain||'verificar en Entra'} | Suscripción: ${p.maskedSubscriptionId} | Cuenta: ${p.admin||'verificar'} | Prueba: ${p.testUser||'pendiente'}`:`Dominio: ${p.domain||'sin configurar'} | Admin: ${p.admin} | Prueba: ${p.testUser||'no configurada'}`):(k==='azure'?(localProfiles?.azure?.reason==='conflict'||localProfiles?.azure?.sameAs?'Conflicto: Azure no puede ser el mismo directorio de M365.':'Pendiente de guardar la suscripción independiente.'):k==='copilot'?'6 demos + Lab 00':'Conservar · solo consulta');
       }
-      if(localProfiles){
-        const azure=localProfiles.azure?.configured?'Archivo Azure configurado.':'Azure conserva la configuración manual hasta guardar su suscripción.';
-        status.textContent=`Archivo local cargado · ${localTenant().label} seleccionado. ${env==='azure'&&demo?'Esta demo sigue usando Azure; el selector no cambia su suscripción. ':''}${selectedTenant==='antiguo'?'Solo consultas de identidad; vuelve a COPILOT para pasos manuales y escrituras. ':''}${azure}`;
-      }
+      oldToggle.disabled=!localProfiles?.tenants?.antiguo;
+      if(!oldToggle.disabled){
+        const root=config.rootFolder||defaults.rootFolder;
+        const body="Set-Location -LiteralPath "+quote(root)+"\n$old = & .\\Get-SC500LocalProfile.ps1 -Profile 'antiguo'\n& .\\Test-MCTTenant.ps1 -TenantId $old.tenantId -ExpectedAccount $old.admin";
+        q('pre',oldQuery).textContent=ensurePowerShell7(body);
+      }else{oldQuery.hidden=true;oldToggle.setAttribute('aria-expanded','false')}
+      if(localProfiles)status.textContent='Archivo privado cargado · '+(demo?'Perfil automático para este demo: '+tenantLabel(env)+'. ':'Los demos seleccionan automáticamente su directorio. ')+(fileOwns('azure')?'TENANT AZURE configurado.':'Configura TENANT AZURE con Set-SC500AzureProfile.ps1. No se utilizarán los valores anteriores del navegador.');
       populate();
     };
     const reload=async()=>{
@@ -216,16 +223,11 @@
           ?'El servidor no ofrece el lector de perfiles (versión anterior o respuesta incorrecta). Ejecuta Restart-SC500Server.ps1 y recarga con Ctrl+F5.'
           :reason==='HTTP 403'?'Acceso local rechazado. Abre http://127.0.0.1:8500/index.html y recarga.'
           :reason==='file-protocol'?'Estás abriendo el HTML como archivo. Usa Start-SC500.cmd con Python y abre http://127.0.0.1:8500/index.html.'
-          :'No se pudo conectar al lector de perfiles'+(reason.startsWith('HTTP ')?' ('+reason+')':'')+'. Comprueba el servidor actualizado con Restart-SC500Server.ps1; el formulario manual sigue disponible.';
+          :'No se pudo conectar al lector de perfiles'+(reason.startsWith('HTTP ')?' ('+reason+')':'')+'. Comprueba el servidor actualizado con Restart-SC500Server.ps1; reinicia el servidor para cargar la configuración privada.';
       }
       updatePanel();
     };
-    buttons.forEach(b=>b.addEventListener('click',()=>{
-      if(!localProfiles)return;
-      selectedTenant=b.dataset.tenantChoice;
-      save('sc500-identity-profile',selectedTenant);
-      updatePanel();
-    }));
+    oldToggle.addEventListener('click',()=>{oldQuery.hidden=!oldQuery.hidden;oldToggle.setAttribute('aria-expanded',String(!oldQuery.hidden));});
     q('.tenant-reload',panel).addEventListener('click',reload);
     reload();
   }
@@ -239,7 +241,7 @@
       e.preventDefault();
       const values=Object.fromEntries(Array.from(new FormData(form),([k,v])=>[k,String(v).trim()]));
       const status=q('#configStatus');
-      if(fileOwns(profile)){
+      if(served||localProfiles){
         if(!values.rootFolder){status.textContent='Indica la carpeta local del curso.';return}
         config.rootFolder=values.rootFolder;save(key,config);populate();
         status.textContent='Carpeta aplicada. Los IDs y usuarios se leen del archivo privado; no se editan desde el formulario.';
@@ -265,7 +267,7 @@
       const stored=save(key,config);populate();status.textContent=(profile==='mct'?'Perfil Tenant MCT':'Perfil Azure')+(stored?' aplicado y guardado en este navegador. El otro perfil no fue modificado.':' aplicado en esta página. Almacenamiento no disponible.');
     });
     q('#clearConfig')?.addEventListener('click',()=>{
-      if(fileOwns(profile)){q('#configStatus').textContent='Perfil del archivo privado: no se borra desde el navegador. Edita el archivo local de forma explícita.';return}
+      if(served||localProfiles){q('#configStatus').textContent='Perfil del archivo privado: no se borra desde el navegador. Edita el archivo local de forma explícita.';return}
       if(!confirm('¿Restablecer únicamente el perfil '+(profile==='mct'?'Tenant MCT':'Azure')+'?'))return;
       for(const k of profile==='mct'?mctFields:azureFields)config[k]=defaults[k]||'';
       save(key,config);populate();q('#configStatus').textContent='Perfil restablecido. El otro perfil quedó intacto.';

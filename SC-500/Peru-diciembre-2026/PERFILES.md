@@ -1,77 +1,75 @@
-# Configuración local de tenants — SC-500 Perú
+# Tres tenants independientes — SC-500 Perú
 
-## Elegir ambos tenants, sin escribir cada vez
+Archivo privado: %LOCALAPPDATA%\SC500-Peru\profiles.json (otros sistemas: ~/.config/SC500-Peru/profiles.json). Los alias del JSON no cambian, por lo que se conservan los perfiles existentes.
 
-El servidor Python de Start-SC500.cmd lee el archivo privado:
+| Etiqueta | Alias privado | Uso |
+|---|---|---|
+| TENANT COPILOT MCT (nuevo) | copilot | Lab 00 + demos 03, 04, 13, 14, 20, 22 |
+| TENANT ANTIGUO (AB-650) | antiguo | Conservar; consulta independiente de solo lectura |
+| TENANT AZURE | azure | 16 demos Azure; tercer directorio con suscripción |
 
-- Windows: %LOCALAPPDATA%\SC500-Peru\profiles.json
-- Otros sistemas: ~/.config/SC500-Peru/profiles.json
+Los perfiles se leen automáticamente. No se guardan contraseñas, tokens ni claves, ni se suben IDs reales a Git. Guardar no inicia sesión ni evita MFA.
 
-No se sube a Git, no se sirve el JSON completo ni se guardan contraseñas, tokens o claves. El navegador local recibe solo nombres, usuarios y GUID enmascarados. Los comandos PowerShell leen los identificadores reales desde el archivo. La consola puede seguir mostrando IDs en las evidencias de autenticación.
+## 1. Conservar los dos perfiles M365
+Si profiles.json ya existe, no vuelvas a ejecutar Initialize-SC500Profiles.ps1 con -Force. Para un equipo nuevo, ejecuta Get-Help .\Initialize-SC500Profiles.ps1 -Full y proporciona los dos dominios, cuentas y usuarios autorizados. Los nombres de parámetros existentes se conservan.
 
-## 1. Inicializar (una sola vez)
+## 2. Guardar TENANT AZURE una sola vez
+En Azure → Subscriptions → Overview, identifica el dominio del directorio y Subscription ID. En PowerShell, desde la carpeta del curso:
 
-Desde la carpeta SC-500/Peru-diciembre-2026. Sustituye los ejemplos con tus propios datos; no los copies al repositorio. El script también funciona en Windows PowerShell 5.1. Si no indicas OldTenantId, resuelve el GUID mediante los metadatos OpenID Connect del dominio antiguo (sin autenticación). Si falla, comprueba el GUID en Entra y usa OldTenantId.
+~~~powershell
+$domainAzure = Read-Host 'Dominio .onmicrosoft.com del tercer directorio Azure'
+$subscriptionAzure = Read-Host 'Subscription ID autorizada'
+az login --tenant $domainAzure
+# Espera a recuperar el prompt.
+az account set --subscription $subscriptionAzure
+az account show --query "{TenantId:tenantId,SubscriptionId:id,Cuenta:user.name,Nombre:name}" -o table
+.\Set-SC500AzureProfile.ps1 -TenantDomain $domainAzure -SubscriptionId $subscriptionAzure -Location eastus2
+~~~
 
-```powershell
-.\Initialize-SC500Profiles.ps1 `
-    -CopilotTenantId '00000000-0000-0000-0000-000000000001' `
-    -CopilotDomain 'copilot-example.onmicrosoft.com' `
-    -CopilotAdmin 'admin@copilot-example.onmicrosoft.com' `
-    -CopilotTestUser 'test@copilot-example.onmicrosoft.com' `
-    -CopilotComparisonUser 'compare@copilot-example.onmicrosoft.com' `
-    -OldDomain 'old-example.onmicrosoft.com' `
-    -OldAdmin 'admin@old-example.onmicrosoft.com' `
-    -OldTestUser 'test@old-example.onmicrosoft.com' `
-    -OldComparisonUser 'compare@old-example.onmicrosoft.com'
-```
+El script valida la suscripción activa y la asociación del dominio con su GUID mediante los metadatos públicos de Entra; rechaza coincidencias con los otros dos tenants. No cambia ningún directorio ni transfiere suscripciones. Si quedó guardado un usuario test del tenant incorrecto, añade -ClearTestUser. Para Demo 01, identifica un usuario Azure diferente del administrador y guarda su UPN una vez:
 
-El archivo existente se conserva salvo actualización explícita con -Force. Guarda únicamente identificadores de cuentas autorizadas. Usa los usuarios existentes y verifica licencias/roles en el tenant correcto; no asumas que ambos perfiles tienen idénticos servicios.
+~~~powershell
+.\Set-SC500AzureProfile.ps1 -TestUser (Read-Host 'UPN de prueba del directorio Azure')
+~~~
 
-## 2. Ejecutar el índice
-
-```powershell
+## 3. Abrir el índice
+~~~powershell
 .\Start-SC500.cmd
-```
+~~~
 
-Elige TENANT COPILOT (predeterminado) o TENANT ANTIGUO. Las etiquetas de las 22 tarjetas y demos muestran el tenant requerido, no la selección de consulta: TENANT COPILOT para M365 y TENANT ANTIGUO · AZURE si el GUID del perfil Azure guardado coincide exactamente con el antiguo. Si Azure pertenece a Copilot o a otro directorio, se indica ese contexto; si falta guardar Azure, se muestra TENANT AZURE · VERIFICAR. El GUID se ve con asteriscos. El selector conserva solo el alias seleccionado en el navegador. El antiguo se puede usar en las consultas de solo lectura de Graph, pero no para los pasos de creación de objetos MCT, JWT ni cambios manuales. Vuelve a COPILOT para las prácticas.
+Los tres perfiles aparecen con GUID enmascarado. Cada demo selecciona automáticamente su perfil. La consulta antigua no cambia el tenant del demo. Si el archivo no puede leerse o Azure tiene conflicto, se bloquean los bloques del servidor; no se reutilizan valores anteriores del navegador.
 
-Si el servidor anterior estaba en ejecución, reinicia desde la carpeta del curso (Windows PowerShell 5.1 o 7):
+Si el servidor estaba abierto:
 
-```powershell
+~~~powershell
 .\Restart-SC500Server.ps1
-```
+~~~
 
-El script solo detiene procesos Python cuyo comando corresponde al servidor de esta carpeta. Si no puede comprobarlo, no detiene el proceso. Mantén la nueva consola abierta y actualiza el navegador con Ctrl+F5. En otra consola, verifica el lector:
+Mantén la consola abierta y actualiza con Ctrl+F5. Comprueba el lector:
 
-```powershell
+~~~powershell
 Invoke-RestMethod 'http://127.0.0.1:8500/__sc500/status'
-```
+~~~
 
-Debe mostrar service SC500, serverVersion 2, profileFileExists True y profileStatus ok. Si profileFileExists False, revisa la ruta que imprime el servidor: debe ejecutarse con la misma cuenta de Windows que creó el archivo. Con el índice abierto desde file:// el navegador no puede leer automáticamente el archivo; usa Python con Start-SC500.cmd. El formulario de configuración manual queda como alternativa.
+Debe mostrar serverVersion 3, profileFileExists True y profileStatus ok. Si falta el archivo, inicia con la misma cuenta de Windows que lo creó. El modo file:// conserva la alternativa manual; para cargar el archivo privado usa Python con Start-SC500.cmd.
 
-## 3. Azure (independiente del selector de tenants)
+## 4. Comandos desde PowerShell 7
+~~~powershell
+# COPILOT MCT: usa perfil guardado, sin IDs.
+.\Test-MCTTenant.ps1
+.\Invoke-SC500MCT.ps1 -Demo 03 -Action Inspect
 
-Confirma primero la cuenta y la suscripción Azure CLI autorizadas. Después conserva ese contexto en el mismo archivo privado, sin repetir los UUID. El script no selecciona ni cambia suscripciones automáticamente.
+# AZURE: autentica y selecciona exactamente la suscripción guardada.
+.\Connect-SC500AzureProfile.ps1
+.\Test-DemoRequisitos.ps1
+.\Invoke-SC500Demo.ps1 -Demo 01 -Action Inspect
 
-```powershell
-az account show -o table
-.\Set-SC500AzureProfile.ps1
-```
+# Demo 01: inicia otra consola PowerShell 7 para el usuario test.
+.\Connect-SC500AzureProfile.ps1 -TestUser
 
-Si necesitas el usuario de prueba de Azure RBAC (Demo 01), guarda un UPN del directorio asociado a esa suscripción con -TestUser. No reutilices automáticamente un usuario MCT. La selección MCT/antiguo no altera el perfil Azure.
-
-## 4. PowerShell manual desde la carpeta del curso
-
-En PowerShell 7:
-
-```powershell
-$p = & .\Get-SC500LocalProfile.ps1 -Profile 'copilot'
-.\Test-MCTTenant.ps1 -TenantId $p.tenantId -ExpectedAccount $p.admin -TestUser $p.testUser
-
-$old = & .\Get-SC500LocalProfile.ps1 -Profile 'antiguo'
+# ANTIGUO: consulta independiente, no cambia los demos.
+$old = & .\Get-SC500LocalProfile.ps1 -Profile antiguo
 .\Test-MCTTenant.ps1 -TenantId $old.tenantId -ExpectedAccount $old.admin
+~~~
 
-```
-
-La autenticación, el consentimiento de lectura y la disponibilidad real de servicios se siguen verificando en cada tenant; guardar un perfil no inicia sesión ni evita MFA. Si el beneficio expira, actualiza solo el archivo local (no GitHub), recarga el índice y verifica el nuevo tenant.
+Verifica permisos, licencias y servicios en cada tenant; si expira el beneficio o cambia la suscripción, actualiza únicamente ese perfil. No vincules datos cross-tenant sin autorización.

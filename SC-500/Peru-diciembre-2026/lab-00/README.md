@@ -2,7 +2,7 @@
 
 20–30 minutos de preparación independiente. No inicia sesión en Azure CLI ni necesita Subscription ID. No asigna licencias, crea usuarios ni otros entornos de Power Platform, ni compra capacidad.
 
-**Perfil obligatorio: MCT NUEVO (Copilot for MCTs).** Usa exclusivamente el directorio del beneficio, su administrador y sus usuarios de prueba; Microsoft Graph delegado + portales M365, sin suscripción Azure. Verifica Tenant ID y cuenta en Entra antes de cada paso manual. No uses el tenant anterior de AB-650.
+**Perfil obligatorio: TENANT COPILOT MCT (nuevo).** Usa exclusivamente el directorio del beneficio, su administrador y sus usuarios de prueba; Microsoft Graph delegado + portales M365, sin suscripción Azure. Verifica Tenant ID y cuenta en Entra antes de cada paso manual. No uses el tenant anterior de AB-650.
 
 [Matriz de entornos](../ENTORNOS.md). Valida ambos usuarios existentes; no crees nuevos ni reasignes licencias para forzar resultados.
 
@@ -22,7 +22,7 @@ cd C:\clases\training-delivery\SC-500\Peru-diciembre-2026
 
 ## Perfiles del equipo
 
-[Configura los dos tenants una sola vez](../PERFILES.md). Al abrir con Start-SC500.cmd, el selector muestra los perfiles y los GUID enmascarados. Los comandos de Validar tenant e Inspect leen el archivo; la selección de TENANT ANTIGUO es solo para consulta. Para los pasos prácticos, selecciona TENANT COPILOT.
+[Configura los tres tenants una sola vez](../PERFILES.md). Al abrir con Start-SC500.cmd, el selector muestra los perfiles y los GUID enmascarados. Los comandos de Validar tenant e Inspect leen el archivo; TENANT ANTIGUO (AB-650) está disponible en un bloque de consulta independiente. Los pasos prácticos usan TENANT COPILOT MCT automáticamente.
 
 ## Verificar el tenant
 1. En Entra Overview, copia Tenant ID (GUID), dominio y cuenta administrativa autorizada. Comprueba vencimiento real del beneficio MCT en el correo y portal de administración; no infieras una fecha.
@@ -34,14 +34,15 @@ Get-Module -ListAvailable Microsoft.Graph.Authentication
 ```
 3. Ejecuta el validador.
 ```powershell
-$tenantMct = Read-Host 'Tenant ID MCT (GUID)'
-$adminMct = Read-Host 'UPN cuenta administrativa MCT'
+$sc500Tenant = & .\Get-SC500LocalProfile.ps1 -Profile copilot
+$tenantMct = $sc500Tenant.tenantId
+$adminMct = $sc500Tenant.admin
 & .\Test-MCTTenant.ps1 -TenantId $tenantMct -ExpectedAccount $adminMct
 ```
 
 Para verificar licencias de un usuario test existente (no administrador, no emergencia), usa:
 ```powershell
-$testUserMct = Read-Host 'UPN usuario de prueba MCT'
+$testUserMct = $sc500Tenant.testUser
 & .\Test-MCTTenant.ps1 -TenantId $tenantMct -ExpectedAccount $adminMct -TestUser $testUserMct -AllServicePlans
 ```
 El script comprueba TenantId, cuenta, tipo de autenticación y contexto Process, solicita LicenseAssignment.Read.All y muestra SKU, licencias habilitadas/asignadas y planes. Si falla la autenticación interactiva WAM, puedes usar -UseDeviceCode solo si CA y política del tenant lo permiten; de lo contrario usa el portal. No deshabilitar CA ni aceptar permisos de escritura. El consentimiento inicial a un ámbito de lectura se debe revisar antes de aceptarlo.
@@ -54,7 +55,7 @@ El script comprueba TenantId, cuenta, tipo de autenticación y contexto Process,
 - Copilot Studio: reutilizar entorno actual del beneficio; no crear entornos adicionales.
 - Agent ID: CA para agentes requiere Agent 365 con licencia base elegible o E7; E5 + Copilot no equivale a Agent 365.
 - Security Copilot: workspace y capacidad incluida si habilitada. La elegibilidad comercial E5/E7 no garantiza inclusión de un tenant temporal ni SCU. No aprovisionar capacidad pagada.
-5. Usa el índice para configurar los dos perfiles independientemente. El perfil MCT usa Graph y los demos 03,04,13,14,20,22. El perfil Azure usa suscripción y CLI en los otros 16 demos.
+5. Usa el índice para configurar los tres perfiles independientemente. El perfil MCT usa Graph y los demos 03,04,13,14,20,22. El perfil Azure usa suscripción y CLI en los otros 16 demos.
 6. Cierra Graph cuando termines: `Disconnect-MgGraph`.
 
 ## Corrección de errores

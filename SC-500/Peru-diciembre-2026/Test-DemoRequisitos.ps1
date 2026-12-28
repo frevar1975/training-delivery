@@ -1,6 +1,15 @@
 #requires -Version 7.0
 [CmdletBinding()]param([guid]$TenantId,[guid]$SubscriptionId,[ValidatePattern('^[^\s@]+@[^\s@]+$')][string]$ExpectedAccount)
 $ErrorActionPreference='Stop'
+$base = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { Join-Path $HOME '.config' }
+$file = Join-Path (Join-Path $base 'SC500-Peru') 'profiles.json'
+if (Test-Path -LiteralPath $file) {
+    $sc500Profile = & (Join-Path $PSScriptRoot 'Get-SC500LocalProfile.ps1') -Profile azure
+    if (($TenantId -ne [guid]::Empty -and $TenantId -ne [guid]$sc500Profile.tenantId) -or ($SubscriptionId -ne [guid]::Empty -and $SubscriptionId -ne [guid]$sc500Profile.subscriptionId)) { throw 'Los IDs no coinciden con TENANT AZURE guardado.' }
+    $TenantId = [guid]$sc500Profile.tenantId
+    $SubscriptionId = [guid]$sc500Profile.subscriptionId
+    if (-not $ExpectedAccount -and $sc500Profile.admin) { $ExpectedAccount = $sc500Profile.admin }
+}
 Write-Host 'SC-500 · Perfil AZURE ACTUAL · comprobación local (sin cambios en Azure)'
 if (-not (Get-Command az -ErrorAction SilentlyContinue)) { throw 'Falta Azure CLI: https://learn.microsoft.com/cli/azure/install-azure-cli' }
 Write-Host "[OK] PowerShell $($PSVersionTable.PSVersion)"

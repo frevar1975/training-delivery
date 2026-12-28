@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PRIVATE_DIR = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".config") / "SC500-Peru"
 PROFILE_FILE = PRIVATE_DIR / "profiles.json"
 HOST = "127.0.0.1:8500"
-SERVER_VERSION = 2
+SERVER_VERSION = 3
 GUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 
 def masked(value):
@@ -26,7 +26,7 @@ def summary():
             raise ValueError("schema")
         tenants = data["tenants"]
         result = {}
-        for key, label in (("copilot", "TENANT COPILOT"), ("antiguo", "TENANT ANTIGUO")):
+        for key, label in (("copilot", "TENANT COPILOT MCT"), ("antiguo", "TENANT ANTIGUO (AB-650)")):
             p = tenants[key]
             tenant = masked(p.get("tenantId"))
             if tenant == "Sin configurar" or not p.get("admin"):
@@ -39,13 +39,21 @@ def summary():
         if tenants["copilot"]["tenantId"].lower() == tenants["antiguo"]["tenantId"].lower():
             raise ValueError("duplicate tenant")
         azure = data.get("azure")
-        a = {"configured": False}
+        a = {"configured": False, "label": "TENANT AZURE", "reason": "missing"}
         if azure and masked(azure.get("tenantId")) != "Sin configurar" and masked(azure.get("subscriptionId")) != "Sin configurar":
-            a = {"configured": True, "maskedId": masked(azure["tenantId"]),
-                 "maskedSubscriptionId": masked(azure["subscriptionId"]),
-                 "admin": azure.get("admin", ""), "testUser": azure.get("testUser", ""),
-                 "domain": azure.get("domain", ""), "location": azure.get("location", "eastus2"),
-                 "sameAs": next((k for k in result if tenants[k]["tenantId"].lower() == azure["tenantId"].lower()), None)}
+            same_as = next((k for k in result if tenants[k]["tenantId"].lower() == azure["tenantId"].lower()), None)
+            domain = (azure.get("domain") or "").lower()
+            test_user = (azure.get("testUser") or "").lower()
+            identity_domains = [(p.get("domain") or "").lower() for p in tenants.values() if isinstance(p, dict)]
+            conflict = same_as or any(d and (domain == d or test_user.endswith("@" + d)) for d in identity_domains)
+            if conflict:
+                a = {"configured": False, "label": "TENANT AZURE", "reason": "conflict"}
+            else:
+                a = {"configured": True, "label": "TENANT AZURE", "maskedId": masked(azure["tenantId"]),
+                     "maskedSubscriptionId": masked(azure["subscriptionId"]),
+                     "admin": azure.get("admin", ""), "testUser": azure.get("testUser", ""),
+                     "domain": azure.get("domain", ""), "location": azure.get("location", "eastus2"),
+                     "sameAs": None}
         return {"available": True, "tenants": result, "azure": a}
     except FileNotFoundError:
         return {"available": False, "reason": "missing"}

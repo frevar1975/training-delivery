@@ -2,7 +2,7 @@
 
 Clase 1 · 14 dic 2026 · duración estimada 35 min. Adaptación docente; pendiente de prueba integral en tenant real.
 
-**Perfil obligatorio: MCT NUEVO (Copilot for MCTs).** Usa exclusivamente el directorio del beneficio, su administrador y sus usuarios de prueba; Microsoft Graph delegado + portales M365, sin suscripción Azure. Verifica Tenant ID y cuenta en Entra antes de cada paso manual. No uses el tenant anterior de AB-650.
+**Perfil obligatorio: TENANT COPILOT MCT (nuevo).** Usa exclusivamente el directorio del beneficio, su administrador y sus usuarios de prueba; Microsoft Graph delegado + portales M365, sin suscripción Azure. Verifica Tenant ID y cuenta en Entra antes de cada paso manual. No uses el tenant anterior de AB-650.
 
 **Aplicación a este demo:** Crear SC500-PE-MFA en modo Report-only, incluir solo usuario principal de prueba MCT, excluir administrador y cuentas de emergencia; usuario de comparación fuera del alcance. Target: Office 365. No cambiar la política existente.
 
@@ -37,10 +37,12 @@ Invoke-Item .\lab-01\demo-03-conditional-access\index.html
 Completa el [Lab 00](../../lab-00/index.html) y usa la cuenta administrativa del beneficio MCT. No se requiere Azure CLI ni suscripción. Los permisos que solicita Graph son de lectura; si tu tenant pide consentimiento, revísalo y acéptalo solo si está autorizado.
 
 ```powershell
-$tenantMct = Read-Host 'Tenant ID MCT (GUID)'
-$adminMct = Read-Host 'UPN de la cuenta MCT'
-$testUserMct = Read-Host 'UPN de usuario de prueba MCT distinto al admin (si corresponde)'
-& .\Test-MCTTenant.ps1 -TenantId $tenantMct -ExpectedAccount $adminMct
+$sc500Tenant = & .\Get-SC500LocalProfile.ps1 -Profile copilot
+$tenantMct = $sc500Tenant.tenantId
+$adminMct = $sc500Tenant.admin
+$testUserMct = $sc500Tenant.testUser
+$comparisonUserMct = $sc500Tenant.comparisonUser
+& .\Test-MCTTenant.ps1
 ```
 
 **Perfil MCT:** No aplicar políticas a All users ni al administrador; conservar Report-only y probar con usuario independiente.

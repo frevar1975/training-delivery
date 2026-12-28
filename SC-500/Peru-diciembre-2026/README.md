@@ -10,15 +10,15 @@ Regeneración opcional (Python 3.9+): `python scripts/Build-SC500Architectures.p
 
 ## Arquitectura obligatoria de trabajo
 
-- **Nuevo tenant MCT:** 03, 04, 13, 14, 20, 22 y Lab 00. CA, PIM, App Registration, Purview, Microsoft 365 Copilot, Defender XDR, Agent ID, Copilot Studio y Security Copilot según disponibilidad. Solo Graph/portales M365; sin suscripción Azure.
-- **Suscripción Azure actual:** 01, 02, 05–12, 15–19 y 21. Azure CLI/ARM, recursos y costos de esa suscripción; no asumir que pertenece al tenant anterior o al MCT.
-- **Tenant anterior AB-650:** conservar configuraciones existentes. No migrar, no reutilizar sus UPN ni entornos en MCT. No conectar XDR/Sentinel ni mover datos entre directorios sin un diseño autorizado.
+- **TENANT COPILOT MCT (nuevo):** 03, 04, 13, 14, 20, 22 y Lab 00. CA, PIM, App Registration, Purview, Microsoft 365 Copilot, Defender XDR, Agent ID, Copilot Studio y Security Copilot según disponibilidad. Solo Graph/portales M365; sin suscripción Azure.
+- **TENANT AZURE:** 01, 02, 05–12, 15–19 y 21. Azure CLI/ARM, recursos y costos de la suscripción del tercer directorio independiente.
+- **TENANT ANTIGUO (AB-650):** conservar configuraciones existentes. No migrar, no reutilizar sus UPN ni entornos en MCT. No conectar XDR/Sentinel ni mover datos entre directorios sin un diseño autorizado.
 
-Consulta [ENTORNOS.md](ENTORNOS.md) para la matriz de los 22 demos, inicio de sesión y validación. El perfil de cada demo es fijo; el selector de inicio solo edita los perfiles.
+Consulta [ENTORNOS.md](ENTORNOS.md) para la matriz de los 22 demos, inicio de sesión y validación. El perfil de cada demo es fijo y se lee automáticamente del archivo privado.
 
 ## Perfiles privados (configuración una sola vez)
 
-Usa [PERFILES.md](PERFILES.md). El archivo `%LOCALAPPDATA%\SC500-Peru\profiles.json` queda fuera del repositorio. El índice servido por Python muestra **TENANT COPILOT** y **TENANT ANTIGUO** con GUID enmascarado; los comandos leen los valores reales del archivo al ejecutarse. No vuelve a solicitar los datos guardados. El antiguo queda disponible para consultas Graph; los pasos de práctica y cambios manuales son en Copilot. Azure mantiene su suscripción independiente; puedes guardarla con `./Set-SC500AzureProfile.ps1` una vez seleccionada en Azure CLI.
+Usa [PERFILES.md](PERFILES.md). El archivo %LOCALAPPDATA%\SC500-Peru\profiles.json queda fuera del repositorio y contiene los tres perfiles con sus alias compatibles. El índice muestra **TENANT COPILOT MCT**, **TENANT ANTIGUO (AB-650)** y **TENANT AZURE** con GUID enmascarado; los comandos leen automáticamente los valores reales. El antiguo queda solo para consulta independiente. Los 16 demos Azure usan su suscripción guardada y los seis demos MCT más Lab 00 usan el beneficio nuevo. Si falta Azure o coincide con otro perfil, se bloquea la ejecución. Guarda el contexto Azure una vez con Set-SC500AzureProfile.ps1 y conéctate después con Connect-SC500AzureProfile.ps1.
 
 ## IA: qué utilizar en cada tenant
 
@@ -37,7 +37,7 @@ cd .\SC-500\Peru-diciembre-2026
 
 Si el selector no puede leer el archivo privado aunque exista, ejecuta `.\Restart-SC500Server.ps1` y recarga el navegador. Esto reinicia únicamente un servidor Python de esta carpeta que pueda identificarse con certeza. En otra consola puedes comprobarlo con `Invoke-RestMethod 'http://127.0.0.1:8500/__sc500/status'`.
 
-Si no tienes Python, abre `Invoke-Item .\index.html`; la persistencia entre páginas puede variar para file://. Configura los perfiles por separado: Azure (Tenant ID, Subscription ID, dominio, región y UPN test) y MCT (Tenant ID, administrador UPN, dominio y UPN test; sin suscripción Azure). No se guardan contraseñas ni tokens. Para IDs de Azure, usa `az login` y luego `az account show -o table` en una consola aparte. Para MCT, copia el GUID en Entra Overview y usa el Lab 00, sin Azure CLI.
+Si no tienes Python, abre `Invoke-Item .\index.html`; la persistencia entre páginas puede variar para file://. Con Python se usan los tres perfiles privados; la alternativa manual sin servidor no reutiliza ni escribe el archivo local. No se guardan contraseñas ni tokens. Para IDs de Azure, usa `az login` y luego `az account show -o table` en una consola aparte. Para MCT, copia el GUID en Entra Overview y usa el Lab 00, sin Azure CLI.
 
 Validación sintáctica sin Azure: `pwsh -NoProfile -File .\Test-LabScripts.ps1`. Si el puerto 8500 ya está en uso, cierra la ejecución anterior de Start-SC500.cmd antes de iniciar.
 

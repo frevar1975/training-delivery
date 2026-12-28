@@ -53,6 +53,10 @@ if ($UseCurrentAzureContext) {
     $tid = [guid]$account.tenantId
     $sid = [guid]$account.id
     if ($tid -eq [guid]::Empty -or $sid -eq [guid]::Empty) { throw 'Contexto Azure incompleto.' }
+    if ($tid -eq $CopilotTenantId -or $tid -eq $OldTenantId) { throw 'TENANT AZURE debe ser un tercer directorio independiente.' }
+    foreach ($domain in @($CopilotDomain,$OldDomain)) {
+        if ($AzureTestUser -and $AzureTestUser.EndsWith('@'+$domain,[StringComparison]::OrdinalIgnoreCase)) { throw 'No copies un usuario M365 al perfil Azure.' }
+    }
     $azureAdmin = if ($account.user.name -match '^[^\s@]+@[^\s@]+$') { $account.user.name } else { '' }
     $azure = [ordered]@{tenantId=$tid.ToString();subscriptionId=$sid.ToString();admin=$azureAdmin;testUser=$AzureTestUser;location=$AzureLocation;domain=''}
     Write-Host '[INFO] Se guardará el contexto Azure CLI actual (solo lectura de sesión local).'
@@ -71,5 +75,5 @@ try {
     if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force }
 }
 Write-Host "[OK] Archivo privado: $file" -ForegroundColor Green
-Write-Host 'TENANT COPILOT y TENANT ANTIGUO guardados. Los usuarios se validan al ejecutar los labs; aquí no se autentican.'
+Write-Host 'TENANT COPILOT MCT (nuevo) y TENANT ANTIGUO (AB-650) guardados. Los usuarios se validan al ejecutar los labs; aquí no se autentican.'
 Write-Host 'No se guardaron contraseñas, tokens ni claves; no se modificó ningún tenant. Reinicia Start-SC500.cmd y actualiza el navegador.'

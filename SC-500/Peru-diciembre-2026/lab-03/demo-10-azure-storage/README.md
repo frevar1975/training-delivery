@@ -2,7 +2,7 @@
 
 Clase 3 · 21 dic 2026 · duración estimada 55 min. Adaptación docente; pendiente de prueba integral en tenant real.
 
-**Perfil obligatorio: SUSCRIPCIÓN AZURE ACTUAL.** Usa el Tenant ID del directorio asociado a la suscripción autorizada (verifícalo con Azure CLI y el filtro Directorio + suscripción del portal). No uses los UPN, el Tenant ID ni los permisos del nuevo MCT como sustitutos. El tenant anterior de AB-650 se conserva; solo se usa su directorio para ARM si realmente es el de la suscripción autorizada.
+**Perfil obligatorio: SUSCRIPCIÓN AZURE ACTUAL.** Usa el Tenant ID del directorio asociado a la suscripción autorizada (verifícalo con Azure CLI y el filtro Directorio + suscripción del portal). No uses los UPN, el Tenant ID ni los permisos del nuevo MCT como sustitutos. TENANT AZURE es un tercer directorio independiente; no uses TENANT ANTIGUO (AB-650) ni TENANT COPILOT MCT.
 
 [Matriz de entornos y configuración](../../ENTORNOS.md).
 
@@ -34,13 +34,12 @@ Invoke-Item .\lab-03\demo-10-azure-storage\index.html
 
 Abre una consola PowerShell 7 dedicada a Azure. Completa el inicio de sesión y comprueba el contexto antes de pegar los bloques:
 ```powershell
-$tenantAzure = Read-Host 'Tenant ID de la suscripción Azure (GUID)'
-$subscriptionAzure = Read-Host 'Subscription ID Azure actual (GUID)'
-az login --tenant $tenantAzure
-# Espera hasta terminar el selector y recuperar el prompt.
-az account set --subscription $subscriptionAzure
-& .\Test-DemoRequisitos.ps1 -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
-$testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligatorio para Demo 01, opcional en otros demos)'
+$sc500Azure = & .\Get-SC500LocalProfile.ps1 -Profile azure
+& .\Connect-SC500AzureProfile.ps1
+$tenantAzure = $sc500Azure.tenantId
+$subscriptionAzure = $sc500Azure.subscriptionId
+$testUserAzure = $sc500Azure.testUser
+& .\Test-DemoRequisitos.ps1
 ```
 
 ## 1. Inspeccionar el entorno
@@ -48,7 +47,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** Comprueba el contexto; no crea nada.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 10 -Action Inspect -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
+& .\Invoke-SC500Demo.ps1 -Demo 10 -Action Inspect
 ```
 
 **Ruta gráfica:** Azure → Resource groups → grupo de la demo.
@@ -60,7 +59,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** Bloqueo de acceso anónimo, TLS 1.2, HTTPS y firewall Deny.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 10 -Action Prepare -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 10 -Action Prepare -Apply
 ```
 
 **Ruta gráfica:** Azure → Storage account y Log Analytics; Networking → Selected networks. No abrir All networks.
@@ -80,7 +79,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** Los service endpoints permiten restringir Storage al origen VNet; no son Private Endpoint. Mantener temporalmente la IP del instructor para la línea base.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 10 -Action Network -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 10 -Action Network -Apply
 ```
 
 **Ruta gráfica:** Virtual network → Service endpoints → Microsoft.Storage; Storage → Networking → Virtual networks → Add existing.
@@ -92,7 +91,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** Diagnóstico a tabla específica y categorías de datos.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 10 -Action Diagnostics -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 10 -Action Diagnostics -Apply
 ```
 
 **Ruta gráfica:** Storage account → Monitoring → Diagnostic settings → blob → Add; destino LAW y Resource specific.
@@ -104,7 +103,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** El mismo token prueba dos estados; no se imprime URI ni clave. Se usa exclusivamente una cuenta de práctica y se retira la IP de prueba y conserva la subred permitida al final.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 10 -Action TestFirewall -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 10 -Action TestFirewall -Apply
 ```
 
 **Ruta gráfica:** Storage → Containers → training-data → Stored access policy → SAS read; tras prueba, Networking → Selected networks → retirar la IP del instructor, conservar VNet. Para repetir, volver a agregar únicamente la IP exacta.
@@ -150,7 +149,7 @@ StorageBlobLogs
 **Qué y por qué:** Firewall permanece Deny con VNet autorizada; no confundir red pública seleccionada con acceso anónimo.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 10 -Action Validate -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
+& .\Invoke-SC500Demo.ps1 -Demo 10 -Action Validate
 ```
 
 **Ruta gráfica:** Storage → Configuration y Networking.
@@ -162,7 +161,7 @@ StorageBlobLogs
 **Qué y por qué:** Elimina únicamente el grupo marcado de esta práctica. Guarda primero la evidencia.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 10 -Action Cleanup -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 10 -Action Cleanup -Apply
 ```
 
 **Ruta gráfica:** Azure → Resource groups → verifica la marca SC500Lab → Delete resource group. No borres grupos ajenos.

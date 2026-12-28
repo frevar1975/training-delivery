@@ -2,7 +2,7 @@
 
 Clase 1 · 14 dic 2026 · duración estimada 25 min. Adaptación docente; pendiente de prueba integral en tenant real.
 
-**Perfil obligatorio: MCT NUEVO (Copilot for MCTs).** Usa exclusivamente el directorio del beneficio, su administrador y sus usuarios de prueba; Microsoft Graph delegado + portales M365, sin suscripción Azure. Verifica Tenant ID y cuenta en Entra antes de cada paso manual. No uses el tenant anterior de AB-650.
+**Perfil obligatorio: TENANT COPILOT MCT (nuevo).** Usa exclusivamente el directorio del beneficio, su administrador y sus usuarios de prueba; Microsoft Graph delegado + portales M365, sin suscripción Azure. Verifica Tenant ID y cuenta en Entra antes de cada paso manual. No uses el tenant anterior de AB-650.
 
 **Aplicación a este demo:** Registrar app single-tenant en el nuevo MCT; usar su Tenant ID y Client ID de esa app en Python, nunca los de Azure/AB-650.
 
@@ -37,10 +37,12 @@ Invoke-Item .\lab-01\demo-04-app-registration-jwt\index.html
 Completa el [Lab 00](../../lab-00/index.html) y usa la cuenta administrativa del beneficio MCT. No se requiere Azure CLI ni suscripción. Los permisos que solicita Graph son de lectura; si tu tenant pide consentimiento, revísalo y acéptalo solo si está autorizado.
 
 ```powershell
-$tenantMct = Read-Host 'Tenant ID MCT (GUID)'
-$adminMct = Read-Host 'UPN de la cuenta MCT'
-$testUserMct = Read-Host 'UPN de usuario de prueba MCT distinto al admin (si corresponde)'
-& .\Test-MCTTenant.ps1 -TenantId $tenantMct -ExpectedAccount $adminMct
+$sc500Tenant = & .\Get-SC500LocalProfile.ps1 -Profile copilot
+$tenantMct = $sc500Tenant.tenantId
+$adminMct = $sc500Tenant.admin
+$testUserMct = $sc500Tenant.testUser
+$comparisonUserMct = $sc500Tenant.comparisonUser
+& .\Test-MCTTenant.ps1
 ```
 
 **Perfil MCT:** Usa exactamente el nombre sc500-demo04-jwt para que Inspect encuentre el objeto. No autorices permisos amplios ni muestres tokens.

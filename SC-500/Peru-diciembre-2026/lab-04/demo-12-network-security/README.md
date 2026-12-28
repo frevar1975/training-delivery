@@ -2,7 +2,7 @@
 
 Clase 4 · 28 dic 2026 · duración estimada 65 min. Adaptación docente; pendiente de prueba integral en tenant real.
 
-**Perfil obligatorio: SUSCRIPCIÓN AZURE ACTUAL.** Usa el Tenant ID del directorio asociado a la suscripción autorizada (verifícalo con Azure CLI y el filtro Directorio + suscripción del portal). No uses los UPN, el Tenant ID ni los permisos del nuevo MCT como sustitutos. El tenant anterior de AB-650 se conserva; solo se usa su directorio para ARM si realmente es el de la suscripción autorizada.
+**Perfil obligatorio: SUSCRIPCIÓN AZURE ACTUAL.** Usa el Tenant ID del directorio asociado a la suscripción autorizada (verifícalo con Azure CLI y el filtro Directorio + suscripción del portal). No uses los UPN, el Tenant ID ni los permisos del nuevo MCT como sustitutos. TENANT AZURE es un tercer directorio independiente; no uses TENANT ANTIGUO (AB-650) ni TENANT COPILOT MCT.
 
 [Matriz de entornos y configuración](../../ENTORNOS.md).
 
@@ -34,13 +34,12 @@ Invoke-Item .\lab-04\demo-12-network-security\index.html
 
 Abre una consola PowerShell 7 dedicada a Azure. Completa el inicio de sesión y comprueba el contexto antes de pegar los bloques:
 ```powershell
-$tenantAzure = Read-Host 'Tenant ID de la suscripción Azure (GUID)'
-$subscriptionAzure = Read-Host 'Subscription ID Azure actual (GUID)'
-az login --tenant $tenantAzure
-# Espera hasta terminar el selector y recuperar el prompt.
-az account set --subscription $subscriptionAzure
-& .\Test-DemoRequisitos.ps1 -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
-$testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligatorio para Demo 01, opcional en otros demos)'
+$sc500Azure = & .\Get-SC500LocalProfile.ps1 -Profile azure
+& .\Connect-SC500AzureProfile.ps1
+$tenantAzure = $sc500Azure.tenantId
+$subscriptionAzure = $sc500Azure.subscriptionId
+$testUserAzure = $sc500Azure.testUser
+& .\Test-DemoRequisitos.ps1
 ```
 
 ## 1. Inspeccionar el entorno
@@ -48,7 +47,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** Comprueba el contexto; no crea nada.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 12 -Action Inspect -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
+& .\Invoke-SC500Demo.ps1 -Demo 12 -Action Inspect
 ```
 
 **Ruta gráfica:** Azure → Resource groups → grupo de la demo.
@@ -60,7 +59,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** Hub y spoke emparejados; VM Ubuntu con NIC sin IP pública. Se usa clave SSH local, sin password.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 12 -Action Prepare -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 12 -Action Prepare -Apply
 ```
 
 **Ruta gráfica:** Azure → Virtual networks y Peerings → VM con NIC sin IP pública y Storage.
@@ -72,7 +71,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** ASG identifica función de VM; prioridades 100 y 200 prevalecen sobre reglas default.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 12 -Action ApplyNSG -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 12 -Action ApplyNSG -Apply
 ```
 
 **Ruta gráfica:** Azure → ASG, NIC → Application security groups; NSG → Inbound security rules; asociar NSG a workload-subnet.
@@ -84,7 +83,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** Ruta privada Blob; reutilizar zona, link, PE y grupo DNS para evitar PreconditionFailed. No cerrar red antes de aprobación.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 12 -Action PrivateLink -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 12 -Action PrivateLink -Apply
 ```
 
 **Ruta gráfica:** Storage → Networking → Private endpoint; zona privatelink.blob.core.windows.net, link a Spoke.
@@ -96,7 +95,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** Simula decisiones de NSG; no demuestra que el puerto 443 tenga aplicación escuchando.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 12 -Action Validate -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
+& .\Invoke-SC500Demo.ps1 -Demo 12 -Action Validate
 ```
 
 **Ruta gráfica:** Network Watcher → IP flow verify → VM, TCP Inbound, IP privada y remota de prueba.
@@ -116,7 +115,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** Elimina únicamente el grupo marcado de esta práctica. Guarda primero la evidencia.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 12 -Action Cleanup -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 12 -Action Cleanup -Apply
 ```
 
 **Ruta gráfica:** Azure → Resource groups → verifica la marca SC500Lab → Delete resource group. No borres grupos ajenos.

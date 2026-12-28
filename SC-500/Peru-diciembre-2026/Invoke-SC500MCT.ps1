@@ -3,12 +3,19 @@
 param(
     [Parameter(Mandatory)][ValidateSet('03','04','13','14','20','22')][string]$Demo,
     [ValidateSet('Inspect','Validate')][string]$Action='Inspect',
-    [Parameter(Mandatory)][guid]$TenantId,
-    [Parameter(Mandatory)][ValidatePattern('^[^\s@]+@[^\s@]+$')][string]$ExpectedAccount,
+    [guid]$TenantId,
+    [ValidatePattern('^[^\s@]+@[^\s@]+$')][string]$ExpectedAccount,
     [ValidatePattern('^[^\s@]+@[^\s@]+$')][string]$TestUser,
     [switch]$UseDeviceCode
 )
 $ErrorActionPreference='Stop'
+if ($TenantId -eq [guid]::Empty -or -not $ExpectedAccount) {
+    $sc500Profile = & (Join-Path $PSScriptRoot 'Get-SC500LocalProfile.ps1') -Profile copilot
+    if (($TenantId -ne [guid]::Empty -and $TenantId -ne [guid]$sc500Profile.tenantId) -or ($ExpectedAccount -and $ExpectedAccount -ne $sc500Profile.admin)) { throw 'Los parámetros no corresponden al TENANT COPILOT MCT guardado.' }
+    $TenantId = [guid]$sc500Profile.tenantId
+    $ExpectedAccount = $sc500Profile.admin
+    if (-not $TestUser -and $sc500Profile.testUser -and $Demo -in @('03','13','14','22')) { $TestUser = $sc500Profile.testUser }
+}
 . (Join-Path $PSScriptRoot 'scripts/SC500.MCT.ps1')
 if ($Action -eq 'Validate' -and $Demo -ne '03') { throw 'Validate mediante Graph solo está disponible para demo 03; sigue la ruta gráfica del resto.' }
 if (($Demo -eq '03' -and $Action -eq 'Validate') -or $Demo -eq '14') {

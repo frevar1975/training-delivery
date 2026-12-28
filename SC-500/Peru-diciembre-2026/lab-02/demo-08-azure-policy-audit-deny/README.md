@@ -2,7 +2,7 @@
 
 Clase 2 · 16 dic 2026 · duración estimada 40 min. Adaptación docente; pendiente de prueba integral en tenant real.
 
-**Perfil obligatorio: SUSCRIPCIÓN AZURE ACTUAL.** Usa el Tenant ID del directorio asociado a la suscripción autorizada (verifícalo con Azure CLI y el filtro Directorio + suscripción del portal). No uses los UPN, el Tenant ID ni los permisos del nuevo MCT como sustitutos. El tenant anterior de AB-650 se conserva; solo se usa su directorio para ARM si realmente es el de la suscripción autorizada.
+**Perfil obligatorio: SUSCRIPCIÓN AZURE ACTUAL.** Usa el Tenant ID del directorio asociado a la suscripción autorizada (verifícalo con Azure CLI y el filtro Directorio + suscripción del portal). No uses los UPN, el Tenant ID ni los permisos del nuevo MCT como sustitutos. TENANT AZURE es un tercer directorio independiente; no uses TENANT ANTIGUO (AB-650) ni TENANT COPILOT MCT.
 
 [Matriz de entornos y configuración](../../ENTORNOS.md).
 
@@ -34,13 +34,12 @@ Invoke-Item .\lab-02\demo-08-azure-policy-audit-deny\index.html
 
 Abre una consola PowerShell 7 dedicada a Azure. Completa el inicio de sesión y comprueba el contexto antes de pegar los bloques:
 ```powershell
-$tenantAzure = Read-Host 'Tenant ID de la suscripción Azure (GUID)'
-$subscriptionAzure = Read-Host 'Subscription ID Azure actual (GUID)'
-az login --tenant $tenantAzure
-# Espera hasta terminar el selector y recuperar el prompt.
-az account set --subscription $subscriptionAzure
-& .\Test-DemoRequisitos.ps1 -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
-$testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligatorio para Demo 01, opcional en otros demos)'
+$sc500Azure = & .\Get-SC500LocalProfile.ps1 -Profile azure
+& .\Connect-SC500AzureProfile.ps1
+$tenantAzure = $sc500Azure.tenantId
+$subscriptionAzure = $sc500Azure.subscriptionId
+$testUserAzure = $sc500Azure.testUser
+& .\Test-DemoRequisitos.ps1
 ```
 
 ## 1. Inspeccionar el entorno
@@ -48,7 +47,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** Comprueba el contexto; no crea nada.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 08 -Action Inspect -TenantId $tenantAzure -SubscriptionId $subscriptionAzure
+& .\Invoke-SC500Demo.ps1 -Demo 08 -Action Inspect
 ```
 
 **Ruta gráfica:** Azure → Resource groups → grupo de la demo.
@@ -60,7 +59,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** La definición exige existencia de CentroCosto en recursos compatibles; no valida el valor.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 08 -Action Prepare -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 08 -Action Prepare -Apply
 ```
 
 **Ruta gráfica:** Azure → Policy → Definitions → crear política personalizada modo Indexed, condición tag CentroCosto exists false; efecto parametrizado Audit/Deny; Assign scope solo RG.
@@ -72,7 +71,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** Audit no bloquea la solicitud; la evaluación no es instantánea.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 08 -Action TestAudit -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 08 -Action TestAudit -Apply
 ```
 
 **Ruta gráfica:** RG → Create network security group sin CentroCosto; Policy → Compliance.
@@ -84,7 +83,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** Deny no corrige automáticamente los recursos anteriores; bloquea nuevas solicitudes no conformes.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 08 -Action EnableDeny -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 08 -Action EnableDeny -Apply
 ```
 
 **Ruta gráfica:** Azure Policy → Assignments → nueva asignación con efecto Deny, scope del laboratorio.
@@ -96,7 +95,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** El único cambio entre intentos es la etiqueta CentroCosto.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 08 -Action TestDeny -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 08 -Action TestDeny -Apply
 ```
 
 **Ruta gráfica:** Crear NSG sin etiqueta, leer error; repetir con CentroCosto=Finanzas.
@@ -116,7 +115,7 @@ $testUserAzure = Read-Host 'UPN usuario de prueba del directorio Azure (obligato
 **Qué y por qué:** La definición custom vive en suscripción; quitar solo si es la definición exacta y no se utiliza fuera de la demo.
 
 ```powershell
-& .\Invoke-SC500Demo.ps1 -Demo 08 -Action Cleanup -TenantId $tenantAzure -SubscriptionId $subscriptionAzure -Apply
+& .\Invoke-SC500Demo.ps1 -Demo 08 -Action Cleanup -Apply
 ```
 
 **Ruta gráfica:** Policy → Assignments → sc500-audit/sc500-deny en RG; Definitions → SC500 PE CentroCosto sufijo exacto; eliminar grupo.

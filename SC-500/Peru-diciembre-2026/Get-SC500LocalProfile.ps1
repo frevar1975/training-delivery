@@ -11,6 +11,18 @@ $p = if ($Profile -eq 'azure') { $data.azure } else { $data.tenants.$Profile }
 if (-not $p -or -not $p.tenantId -or [guid]$p.tenantId -eq [guid]::Empty) { throw "Perfil $Profile incompleto. Corrige el archivo privado." }
 if ($Profile -eq 'azure') {
     if (-not $p.subscriptionId -or [guid]$p.subscriptionId -eq [guid]::Empty) { throw 'Suscripción Azure no configurada.' }
+    foreach ($key in @('copilot','antiguo')) {
+        $identity = $data.tenants.$key
+        if ($identity -and [guid]$identity.tenantId -eq [guid]$p.tenantId) {
+            throw 'TENANT AZURE debe ser un tercer directorio independiente. Guarda el contexto correcto con Set-SC500AzureProfile.ps1.'
+        }
+        if ($p.domain -and $identity.domain -and $p.domain -eq $identity.domain) {
+            throw 'El dominio Azure coincide con un perfil Microsoft 365. Corrige el archivo privado.'
+        }
+        if ($p.testUser -and $identity.domain -and $p.testUser.EndsWith('@'+$identity.domain,[StringComparison]::OrdinalIgnoreCase)) {
+            throw 'El usuario de prueba Azure pertenece a un perfil Microsoft 365. Guarda un usuario del directorio Azure.'
+        }
+    }
 } else {
     if ($p.admin -notmatch '^[^\s@]+@[^\s@]+$') { throw 'UPN administrador no válido.' }
     $otherKey = if ($Profile -eq 'copilot') {'antiguo'} else {'copilot'}
