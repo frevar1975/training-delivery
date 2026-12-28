@@ -548,5 +548,113 @@
     "steps": 5,
     "path": "lab-08/demo-22-security-copilot",
     "environment": "mct"
+  },
+  {
+    "id": "23",
+    "cl": 4,
+    "title": "Just-in-Time (JIT) y Trusted Launch",
+    "script": "lab-04/demo-23-jit-vm/scripts/Invoke-Demo23.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      },
+      {
+        "name": "Prepare",
+        "write": true
+      },
+      {
+        "name": "Probe",
+        "write": false
+      },
+      {
+        "name": "Cleanup",
+        "write": true
+      }
+    ],
+    "steps": 6,
+    "path": "lab-04/demo-23-jit-vm",
+    "environment": "azure"
+  },
+  {
+    "id": "24",
+    "cl": 4,
+    "title": "Azure Arc para servidores híbridos",
+    "script": "lab-04/demo-24-azure-arc/scripts/Invoke-Demo24.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      },
+      {
+        "name": "Prepare",
+        "write": true
+      },
+      {
+        "name": "Validate",
+        "write": false
+      },
+      {
+        "name": "Cleanup",
+        "write": true
+      }
+    ],
+    "steps": 5,
+    "path": "lab-04/demo-24-azure-arc",
+    "environment": "azure"
+  },
+  {
+    "id": "25",
+    "cl": 4,
+    "title": "Defender for Servers: planes y vulnerabilidades",
+    "script": "lab-04/demo-25-defender-servers/scripts/Invoke-Demo25.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      },
+      {
+        "name": "Validate",
+        "write": false
+      }
+    ],
+    "steps": 4,
+    "path": "lab-04/demo-25-defender-servers",
+    "environment": "azure"
+  },
+  {
+    "id": "26",
+    "cl": 4,
+    "title": "Cifrado de discos: PMK, CMK y Trusted Launch",
+    "script": "lab-04/demo-26-disk-encryption/scripts/Invoke-Demo26.ps1",
+    "actions": [
+      {
+        "name": "Inspect",
+        "write": false
+      },
+      {
+        "name": "Prepare",
+        "write": true
+      },
+      {
+        "name": "ConfigureKey",
+        "write": true
+      },
+      {
+        "name": "CreateCmkDisk",
+        "write": true
+      },
+      {
+        "name": "Validate",
+        "write": false
+      },
+      {
+        "name": "Cleanup",
+        "write": true
+      }
+    ],
+    "steps": 7,
+    "path": "lab-04/demo-26-disk-encryption",
+    "environment": "azure"
   }
 ]

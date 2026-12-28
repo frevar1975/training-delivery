@@ -132,7 +132,7 @@ CLASS={
 1:("Identidad y acceso","Separar control de recursos de identidad M365."),
 2:("Protección de secretos y gobernanza","Mínimo privilegio, protección de datos y control de cambios."),
 3:("Seguridad de datos","Combinar identidad, conectividad y auditoría para Storage y SQL."),
-4:("Seguridad de red","Aislar las cargas y proteger acceso a PaaS mediante una ruta privada."),
+4:("Seguridad de red y servidores","Segmentación, acceso temporal, Arc, Defender y cifrado de discos."),
 5:("Seguridad de datos para IA","Reducir exposición en Microsoft 365 antes de usar Copilot."),
 6:("Seguridad de workloads de IA y contenedores","Controlar acceso e inferencia y revisar postura de recursos."),
 7:("Aplicaciones, postura y agentes","Proteger apps Azure y agentes M365 sin mezclar directorios."),
@@ -141,6 +141,12 @@ CLASS={
 MINI={
 "01":("Usuario → ARM","RBAC del RG","Reader / Contributor"),"02":("App Service → Key Vault","Identidad administrada / RBAC","Prueba 403 / 200"),"03":("Usuario → Office 365","CA Report-only","What If / Sign-in logs"),"04":("Python MSAL → Entra","Public client / User.Read","Claims sin secretos"),"14":("Usuario → PIM","Eligible / Active temporal","Audit history"),"05":("ARM / Key Vault","Secrets Officer","Versiones y metadata"),"06":("App Service → Key Vault","Grant / Revoke Secrets User","403 → 200 → 403"),"07":("Secreto → Recover","Soft Delete / Purge Protection","Retención y recuperación"),"08":("ARM → Azure Policy","Audit / Deny CentroCosto","Compliance / error"),"09":("ARM → NSG","CanNotDelete / ReadOnly","ScopeLocked"),"10":("Cliente → Blob","SAS / Storage firewall","Blob logs / Defender"),"11":("Cliente privado → SQL","Entra / PE / DNS","Auditoría / Log Analytics"),"12":("Hub ↔ Spoke → Blob","NSG / ASG / Private Link","Network Watcher"),"13":("SharePoint → Copilot","ACL / etiquetas / DLP","DSPM IA y remediación"),"15":("Cliente → APIM → Foundry","Auth / token limit / guardrails","401/403 / 429 / respuesta"),"16":("Inventario → Defender","Plan de AI Services","Recomendaciones / alertas"),"17":("AKS → ACR","Kubelet identity / red","Events / Defender"),"18":("Cliente → WAF / APIM → App","WAF / auth / access restrictions","WAF logs / prueba"),"19":("Inventario → Defender CSPM","Secure Score / Attack paths","Owner y fecha"),"20":("Agente → recursos","Agent ID / CA si elegible","XDR / blast radius"),"21":("Azure Activity → Sentinel","Conector / KQL / automation","Incidente / playbook"),"22":("SOC → Security Copilot","Capacidad / plugins autorizados","Fuentes y validación humana")
 }
+MINI.update({
+"23":("Administrador → JIT → VM","NSG / Trusted Launch","IP flow antes/después"),
+"24":("Servidor externo → Azure Arc","Connected Machine agent","Estado Connected"),
+"25":("VM → Defender for Servers","Plan / cobertura / evaluación","Recomendaciones / CVE"),
+"26":("Key Vault → DES → disco","PMK vs CMK / RBAC","Encryption type / DES ID")
+})
 def render_class(c,cat):
     ds=[i for i in cat if i["cl"]==c]
     if len(ds)==1:

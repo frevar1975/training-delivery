@@ -5,7 +5,7 @@
 | Perfil | Usar | No usar |
 |---|---|---|
 | TENANT COPILOT MCT (nuevo) (6 demos + Lab 00) | Beneficio Copilot for MCTs: E5, Copilot y usuarios existentes. Graph delegado, Entra, M365, Purview, XDR y Copilot Studio. Mantener el entorno Power Platform ya disponible. | Suscripción Azure, credenciales del tenant anterior, cuentas de emergencia como test, capacidad de pago. |
-| TENANT AZURE (16 demos) | Suscripción autorizada y su tercer directorio independiente. Azure CLI, ARM/portal y servicios Azure; permisos, costo y cuota por demo. | IDs o UPN MCT como sustitutos; no mover la suscripción. |
+| TENANT AZURE (20 demos) | Suscripción autorizada y su tercer directorio independiente. Azure CLI, ARM/portal y servicios Azure; permisos, costo y cuota por demo. | IDs o UPN MCT como sustitutos; no mover la suscripción. |
 | TENANT ANTIGUO (AB-650) | Conservar laboratorios y configuraciones existentes; consulta independiente de solo lectura. | Demos de M365 de SC-500 en este tenant; migraciones o cambios globales. |
 
 No guardar Tenant IDs, UPNs, subscription IDs ni datos reales en Git. El índice lee el archivo privado, presenta los tres perfiles con IDs enmascarados y aplica el perfil fijo de la demo; guardar no verifica autenticación. Comprueba directorio/cuenta en portal antes de un cambio manual. Los comandos validan la sesión al ejecutarlos.
@@ -44,6 +44,10 @@ Consulta la [revalidación de tecnología, licencias y prerrequisitos](IA-ENTORN
 | [20 — Seguridad de identidades de agente con Entra y Defender XDR](lab-07/demo-20-entra-agent-id/index.html) | TENANT COPILOT MCT (nuevo) | Agent ID, Defender XDR y Copilot Studio se comprueban en el nuevo MCT; reutilizar su entorno existente. Si la licencia/función no está disponible, solo análisis. |
 | [21 — Microsoft Sentinel: recolección y automatización](lab-08/demo-21-sentinel/index.html) | TENANT AZURE | Sentinel y Azure Activity se mantienen en Azure. No conectar Defender XDR del MCT a un workspace Azure de otro directorio ni reenviar datos entre tenants; solo conectar fuentes autorizadas compatibles del mismo contexto. |
 | [22 — Microsoft Security Copilot: investigación con evidencia](lab-08/demo-22-security-copilot/index.html) | TENANT COPILOT MCT (nuevo) | Security Copilot en el nuevo MCT solo si hay acceso/capacidad incluida y datos de ese tenant. No asumir acceso a Sentinel de la suscripción Azure ni vincular datos entre directorios. No contratar SCU. |
+| [23 — Just-in-Time (JIT) y Trusted Launch](lab-04/demo-23-jit-vm/index.html) | TENANT AZURE | VM y disco generan cargos. Plan 2 puede generar cargos en toda la suscripción; NO se activa desde el laboratorio. Sin P2, realiza la prueba inicial y explica JIT con el diagrama. |
+| [24 — Azure Arc para servidores híbridos](lab-04/demo-24-azure-arc/index.html) | TENANT AZURE | Arc básico puede tener servicios asociados facturables. No habilitar extensiones, Machine Configuration, Log Analytics ni Defender sin autorización. Si no hay servidor externo, preparar RG y mostrar generación del script sin ejecutarlo. |
+| [25 — Defender for Servers: planes y vulnerabilidades](lab-04/demo-25-defender-servers/index.html) | TENANT AZURE | Solo lectura desde CLI y portal. No habilitar P2, MDE, agentless scanning, extensiones ni generar malware. No solicitar capacidad adicional. |
+| [26 — Cifrado de discos: PMK, CMK y Trusted Launch](lab-04/demo-26-disk-encryption/index.html) | TENANT AZURE | Dos discos de 4 GiB, vault y operaciones de claves facturables. No adjuntar a ninguna VM. El vault eliminado conserva protección de purga durante retención; no purgar ni reutilizar nombres a la fuerza. |
 
 ## Inicio local (PowerShell 7)
 

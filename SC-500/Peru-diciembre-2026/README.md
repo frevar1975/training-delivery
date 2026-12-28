@@ -1,24 +1,24 @@
 # SC-500 Perú · Centro de laboratorios
 
-22 demostraciones docentes sobre ocho clases y el [Lab 00 de preparación MCT](lab-00/index.html); 13 demos existentes adaptados al formato AB-650 y nueve complementarios para cubrir los 16 ejercicios del índice oficial de Microsoft. Las adaptaciones no sustituyen un laboratorio preaprovisionado ni garantizan disponibilidad de licencias, SKU o funciones.
+26 demostraciones docentes sobre ocho clases y el [Lab 00 de preparación MCT](lab-00/index.html); 13 demos existentes adaptados al formato AB-650 y nueve complementarios para cubrir los 16 ejercicios del índice oficial de Microsoft, más cuatro prácticas complementarias de PPT 07 (seguridad de servidores). Las adaptaciones no sustituyen un laboratorio preaprovisionado ni garantizan disponibilidad de licencias, SKU o funciones.
 
 ## Diagramas de arquitectura para presentar en clase
 
-[Galería de arquitecturas](arquitecturas.html): 23 diagramas individuales (Lab 00 + 22 demos) y ocho mapas por clase. Cada demo incluye la arquitectura antes de los pasos, con límites de directorio, flujos, controles, evidencias y acceso al SVG ampliable. Los diagramas son originales, inspirados en las recomendaciones del [Azure Architecture Center](https://learn.microsoft.com/azure/well-architected/architect-role/design-diagrams), no diagramas oficiales de Microsoft ni topologías confirmadas en el tenant. Los pictogramas son genéricos. Las líneas condicionales identifican funciones o integraciones que no se garantizan.
+[Galería de arquitecturas](arquitecturas.html): 27 diagramas individuales (Lab 00 + 26 demos) y ocho mapas por clase. Cada demo incluye la arquitectura antes de los pasos, con límites de directorio, flujos, controles, evidencias y acceso al SVG ampliable. Los diagramas son originales, inspirados en las recomendaciones del [Azure Architecture Center](https://learn.microsoft.com/azure/well-architected/architect-role/design-diagrams), no diagramas oficiales de Microsoft ni topologías confirmadas en el tenant. Los pictogramas son genéricos. Las líneas condicionales identifican funciones o integraciones que no se garantizan.
 
 Regeneración opcional (Python 3.9+): `python scripts/Build-SC500Architectures.py`. Los SVG ya están incluidos; no es necesario generarlos para abrir el índice.
 
 ## Arquitectura obligatoria de trabajo
 
 - **TENANT COPILOT MCT (nuevo):** 03, 04, 13, 14, 20, 22 y Lab 00. CA, PIM, App Registration, Purview, Microsoft 365 Copilot, Defender XDR, Agent ID, Copilot Studio y Security Copilot según disponibilidad. Solo Graph/portales M365; sin suscripción Azure.
-- **TENANT AZURE:** 01, 02, 05–12, 15–19 y 21. Azure CLI/ARM, recursos y costos de la suscripción del tercer directorio independiente.
+- **TENANT AZURE:** 01, 02, 05–12, 15–19, 21 y 23–26. Azure CLI/ARM, recursos y costos de la suscripción del tercer directorio independiente.
 - **TENANT ANTIGUO (AB-650):** conservar configuraciones existentes. No migrar, no reutilizar sus UPN ni entornos en MCT. No conectar XDR/Sentinel ni mover datos entre directorios sin un diseño autorizado.
 
-Consulta [ENTORNOS.md](ENTORNOS.md) para la matriz de los 22 demos, inicio de sesión y validación. El perfil de cada demo es fijo y se lee automáticamente del archivo privado.
+Consulta [ENTORNOS.md](ENTORNOS.md) para la matriz de los 26 demos, inicio de sesión y validación. El perfil de cada demo es fijo y se lee automáticamente del archivo privado.
 
 ## Perfiles privados (configuración una sola vez)
 
-Usa [PERFILES.md](PERFILES.md). El archivo %LOCALAPPDATA%\SC500-Peru\profiles.json queda fuera del repositorio y contiene los tres perfiles con sus alias compatibles. El índice muestra **TENANT COPILOT MCT**, **TENANT ANTIGUO (AB-650)** y **TENANT AZURE** con GUID enmascarado; los comandos leen automáticamente los valores reales. El antiguo queda solo para consulta independiente. Los 16 demos Azure usan su suscripción guardada y los seis demos MCT más Lab 00 usan el beneficio nuevo. Si falta Azure o coincide con otro perfil, se bloquea la ejecución. Guarda el contexto Azure una vez con Set-SC500AzureProfile.ps1 y conéctate después con Connect-SC500AzureProfile.ps1.
+Usa [PERFILES.md](PERFILES.md). El archivo %LOCALAPPDATA%\SC500-Peru\profiles.json queda fuera del repositorio y contiene los tres perfiles con sus alias compatibles. El índice muestra **TENANT COPILOT MCT**, **TENANT ANTIGUO (AB-650)** y **TENANT AZURE** con GUID enmascarado; los comandos leen automáticamente los valores reales. El antiguo queda solo para consulta independiente. Los 20 demos Azure usan su suscripción guardada y los seis demos MCT más Lab 00 usan el beneficio nuevo. Si falta Azure o coincide con otro perfil, se bloquea la ejecución. Guarda el contexto Azure una vez con Set-SC500AzureProfile.ps1 y conéctate después con Connect-SC500AzureProfile.ps1.
 
 ## IA: qué utilizar en cada tenant
 
@@ -41,7 +41,7 @@ Si no tienes Python, abre `Invoke-Item .\index.html`; la persistencia entre pág
 
 Validación sintáctica sin Azure: `pwsh -NoProfile -File .\Test-LabScripts.ps1`. Si el puerto 8500 ya está en uso, cierra la ejecución anterior de Start-SC500.cmd antes de iniciar.
 
-**Seguridad:** los scripts verifican tenant y suscripción, detienen errores de CLI, no crean grupos hasta acciones de escritura confirmadas y solo limpian grupos con la etiqueta específica de la demo. Nunca uses producción. Los pasos manuales requieren anotación de los IDs exactos y restauración explícita. Los planes Defender, capacity de Security Copilot, APIM, Firewall y contenedores preaprovisionados no se activan/provisionan automáticamente. Los demos 03, 04, 13, 14, 20 y 22 usan el perfil MCT: Graph delegado de solo lectura, cuenta y tenant verificados, sin suscripción Azure. Los 16 restantes conservan el ejecutor Azure CLI y su contexto verificable. El demo 13 incluye una alternativa PnP separada. Ningún resultado en Azure ha sido certificado en esta entrega; valida cuota, licencia, permisos, API y propagación.
+**Seguridad:** los scripts verifican tenant y suscripción, detienen errores de CLI, no crean grupos hasta acciones de escritura confirmadas y solo limpian grupos con la etiqueta específica de la demo. Nunca uses producción. Los pasos manuales requieren anotación de los IDs exactos y restauración explícita. Los planes Defender, capacity de Security Copilot, APIM, Firewall y contenedores preaprovisionados no se activan/provisionan automáticamente. Los demos 03, 04, 13, 14, 20 y 22 usan el perfil MCT: Graph delegado de solo lectura, cuenta y tenant verificados, sin suscripción Azure. Los 20 restantes conservan el ejecutor Azure CLI y su contexto verificable. El demo 13 incluye una alternativa PnP separada. Ningún resultado en Azure ha sido certificado en esta entrega; valida cuota, licencia, permisos, API y propagación.
 
 ## Lab 00 — Tenant MCT y perfiles
 - [Preparación MCT](lab-00/index.html) · [README](lab-00/README.md)
@@ -55,7 +55,7 @@ Validación sintáctica sin Azure: `pwsh -NoProfile -File .\Test-LabScripts.ps1`
 - [Clase 1: Identidad y acceso](lab-01/README.md) · 14 dic 2026
 - [Clase 2: Secretos y gobierno](lab-02/README.md) · 16 dic 2026
 - [Clase 3: Seguridad de datos](lab-03/README.md) · 21 dic 2026
-- [Clase 4: Seguridad de red](lab-04/README.md) · 28 dic 2026
+- [Clase 4: Seguridad de red y servidores (PPT 06–07)](lab-04/README.md) · 28 dic 2026
 - [Clase 5: Riesgos de datos para IA](lab-05/README.md) · 4 ene 2027
 - [Clase 6: Foundry y contenedores](lab-06/README.md) · 6 ene 2027 · propuesta
 - [Clase 7: Aplicaciones, postura y agentes](lab-07/README.md) · 11 ene 2027 · propuesta
@@ -94,3 +94,10 @@ Validación sintáctica sin Azure: `pwsh -NoProfile -File .\Test-LabScripts.ps1`
 - Private Endpoint revisa recursos existentes, DNS zone group y conexión Approved.
 - La limpieza es explícita y limita alcance; la protección de purga no se habilita automáticamente.
 - Telemetría, costos y licencias se etiquetan como dependencias, no resultados garantizados.
+
+## PPT 07 · Seguridad de servidores y máquinas virtuales (Módulo 4.1)
+
+- [Demo 23 · Just-in-Time (JIT) y Trusted Launch](lab-04/demo-23-jit-vm/index.html) · TENANT AZURE · 25 min · diapositivas 3–14 y 40–42.
+- [Demo 24 · Azure Arc para servidores híbridos](lab-04/demo-24-azure-arc/index.html) · TENANT AZURE · 20 min · diapositivas 15–22.
+- [Demo 25 · Defender for Servers: planes y vulnerabilidades](lab-04/demo-25-defender-servers/index.html) · TENANT AZURE · 20 min · diapositivas 23–34.
+- [Demo 26 · Cifrado de discos: PMK, CMK y Trusted Launch](lab-04/demo-26-disk-encryption/index.html) · TENANT AZURE · 30 min · diapositivas 35–42.

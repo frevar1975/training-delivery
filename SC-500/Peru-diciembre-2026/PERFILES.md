@@ -6,7 +6,7 @@ Archivo privado: %LOCALAPPDATA%\SC500-Peru\profiles.json (otros sistemas: ~/.con
 |---|---|---|
 | TENANT COPILOT MCT (nuevo) | copilot | Lab 00 + demos 03, 04, 13, 14, 20, 22 |
 | TENANT ANTIGUO (AB-650) | antiguo | Conservar; consulta independiente de solo lectura |
-| TENANT AZURE | azure | 16 demos Azure; tercer directorio con suscripción |
+| TENANT AZURE | azure | 20 demos Azure; tercer directorio con suscripción |
 
 Los perfiles se leen automáticamente. No se guardan contraseñas, tokens ni claves, ni se suben IDs reales a Git. Guardar no inicia sesión ni evita MFA.
 

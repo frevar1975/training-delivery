@@ -355,3 +355,52 @@ D["12"]["nodes"]=[(n[0],n[1],n[2],n[3],n[4],n[5].replace("DNS¹","DNS"),n[6]) fo
 D["05"]["nodes"]=[(*n[:5],"RBAC habilitado","Endpoint de datos") if n[0]=="vault" else n for n in D["05"]["nodes"]]
 D["10"]["edges"]=[("storage","defender","optional","cobertura") if e[0]=="defender" else e for e in D["10"]["edges"]]
 D["12"]["edges"]=[("client","hub","optional","inspección") if e[0]=="client" else e for e in D["12"]["edges"]]
+
+add("23","JIT: acceso administrativo temporal","azure","Suscripción autorizada · VM privada y NSG de práctica",
+[
+("admin",0,1,"person","Administrador","Origen simulado /32","Ventana de 1 hora"),
+("defender",1,1,"shield","Defender for Servers P2","JIT si plan habilitado","No activar plan desde script"),
+("nsg",2,1,"network","NSG de VM","TCP 22: regla temporal","Sin IP pública"),
+("vm",3,1,"vm","VM Ubuntu Gen2","Trusted Launch","Secure Boot / vTPM"),
+("audit",1,2,"log","Activity log","Solicitud y configuración","Registro si disponible"),
+("probe",2,2,"check","Network Watcher","IP flow verify","Deny / Allow / Deny"),
+],
+[("admin","defender","control","solicita"),("defender","nsg","optional","si P2"),("nsg","vm","control","filtra"),("defender","audit","evidence","audita"),("nsg","probe","evidence","simula")],
+"Un permiso temporal y de origen limitado reduce la exposición administrativa.",
+"La prueba verifica reglas NSG; no demuestra una conexión SSH real. VM sin IP pública.")
+add("24","Azure Arc: administrar un servidor híbrido","azure","Suscripción autorizada · recurso Arc en grupo de práctica",
+[
+("server",0,1,"vm","Servidor externo","VM desechable compatible","No usar portátil instructor"),
+("agent",0,2,"agent","Connected Machine agent","Instalación manual","Salida HTTPS"),
+("arc",1,2,"cloud","Azure Arc","Recurso HybridCompute","Estado Connected"),
+("arm",2,2,"api","Azure Resource Manager","Inventario / RBAC","Grupo aislado"),
+("policy",2,1,"shield","Azure Policy","Machine Configuration","Solo revisar disponibilidad"),
+("portal",3,2,"dashboard","Portal Azure","Agente, SO, estado","Evidencia de conexión"),
+],
+[("server","agent","control","instala"),("agent","arc","optional","HTTPS"),("arc","arm","data","registra"),("policy","arm","optional","gobierna"),("arm","portal","evidence","muestra")],
+"Un servidor externo puede aparecer como recurso administrado en Azure.",
+"Arc no convierte el servidor en una VM Azure; extensiones y planes pueden facturar.")
+add("25","Defender for Servers: cobertura y vulnerabilidades","azure","Suscripción autorizada · análisis de solo lectura",
+[
+("soc",0,1,"person","Analista","Revisa plan autorizado","No activa servicios"),
+("vm",1,1,"vm","VM de Demo 23","Servidor de práctica","Inventario / exposición"),
+("plan",2,0,"shield","Defender for Servers","Free / P1 / P2","Cobertura por recurso"),
+("scan",2,1,"shield","Evaluación de servidor","MDE / agentless","Según plan y cobertura"),
+("findings",3,1,"dashboard","Recomendaciones","Vulnerabilidades / estado","Evidencia disponible"),
+("review",3,2,"check","Priorización","Impacto + exposición","Owner y verificación"),
+],
+[("soc","vm","control","consulta"),("vm","scan","optional","evaluación"),("plan","scan","control","cobertura"),("scan","findings","evidence","hallazgos"),("findings","review","evidence","prioriza")],
+"Diferenciar licencia, cobertura, recomendación, vulnerabilidad y alerta.",
+"Sin hallazgos no equivale a servidor seguro; comprobar permisos, cobertura y tiempo.")
+add("26","Cifrado SSE: claves de plataforma vs cliente","azure","Suscripción autorizada · dos discos vacíos independientes",
+[
+("admin",0,1,"person","Operador Azure","RBAC alcance del vault","Sin exportar claves"),
+("vault",1,1,"key","Azure Key Vault","RSA 2048 / CMK","Purge Protection"),
+("des",2,1,"shield","Disk Encryption Set","Managed identity","Crypto Service Encryption User"),
+("cmk",3,1,"database","Disco CMK","SSE con clave propia","Sin adjuntar"),
+("pmk",3,0,"database","Disco PMK","SSE clave de plataforma","Sin adjuntar"),
+("check",3,2,"check","Evidencia ARM","encryption.type / DES ID","Comparar dos discos"),
+],
+[("admin","vault","control","crea clave"),("vault","des","control","autoriza MI"),("des","cmk","control","referencia"),("cmk","check","evidence","valida"),("pmk","cmk","optional","comparar")],
+"Los dos discos están cifrados en reposo; cambia quién controla la clave.",
+"SSE no equivale a cifrado en host ni Trusted Launch; no modificar discos de VM existentes.")
