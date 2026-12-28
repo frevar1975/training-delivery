@@ -41,7 +41,31 @@
     return which==='mct'?`Tenant MCT (manual): ${mask(config.mctTenant)} | Admin: ${config.mctAdmin||'sin configurar'} | Test: ${config.mctTestUser||'sin configurar'} | Comparación: ${config.mctComparisonUser||'opcional'}`:`Tenant Azure: ${mask(config.tenant)} | Suscripción: ${mask(config.subscription)} | Cuenta: ${config.azureAdmin||'verificar al iniciar sesión'}`;
   };
   const sameTenant=()=>guid.test(config.tenant||'')&&guid.test(config.mctTenant||'')&&config.tenant.toLowerCase()===config.mctTenant.toLowerCase();
+  // Required tenant labels are independent of the selected identity profile.
+  // Only an exact match in the saved Azure context identifies the old/Copilot tenant.
+  const tenantLabel=which=>{
+    if(which==='mct')return 'TENANT COPILOT';
+    if(fileOwns('azure')){
+      const a=localProfiles.azure;
+      if(a.sameAs==='antiguo')return 'TENANT ANTIGUO · AZURE';
+      if(a.sameAs==='copilot')return 'TENANT COPILOT · AZURE';
+      return 'TENANT AZURE · OTRO DIRECTORIO';
+    }
+    if(guid.test(config.tenant||'')&&guid.test(config.subscription||''))return 'TENANT AZURE · MANUAL';
+    return 'TENANT AZURE · VERIFICAR';
+  };
+  const renderTenantLabels=()=>{
+    qa('[data-tenant-label]').forEach(el=>{
+      const which=el.dataset.tenantLabel;
+      const label=tenantLabel(which);
+      const count=el.dataset.tenantCount;
+      el.textContent=label+(count?' ('+count+')':'');
+      const id=which==='mct'?(localProfiles?.tenants?.copilot?.maskedId||mask(config.mctTenant)):(localProfiles?.azure?.maskedId||mask(config.tenant));
+      el.title='Perfil requerido: '+label+' | Tenant ID: '+id+' | Verifica la sesión antes de ejecutar.';
+    });
+  };
   const renderContext=()=>{
+    renderTenantLabels();
     const match=localProfiles?.azure?.sameAs;
     const warning=match?(' · Azure pertenece a '+localProfiles.tenants[match].label+'; la suscripción y los permisos se verifican por separado.') : !fileOwns('mct')&&sameTenant()?' · ATENCIÓN: ambos Tenant ID coinciden; confirma la suscripción.':' · Configuración local, no autenticación verificada.';
     const oldWarning=env==='mct'&&fileOwns('mct')&&selectedTenant==='antiguo'?' · Tenant anterior: solo consultas Graph. Para crear objetos o realizar pasos manuales, vuelve a TENANT COPILOT.':'';

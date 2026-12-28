@@ -34,7 +34,7 @@ El archivo existente se conserva salvo actualización explícita con -Force. Gua
 .\Start-SC500.cmd
 ```
 
-Elige TENANT COPILOT (predeterminado) o TENANT ANTIGUO. El GUID se ve con asteriscos. El selector conserva solo el alias seleccionado en el navegador. El antiguo se puede usar en las consultas de solo lectura de Graph, pero no para los pasos de creación de objetos MCT, JWT ni cambios manuales. Vuelve a COPILOT para las prácticas.
+Elige TENANT COPILOT (predeterminado) o TENANT ANTIGUO. Las etiquetas de las 22 tarjetas y demos muestran el tenant requerido, no la selección de consulta: TENANT COPILOT para M365 y TENANT ANTIGUO · AZURE si el GUID del perfil Azure guardado coincide exactamente con el antiguo. Si Azure pertenece a Copilot o a otro directorio, se indica ese contexto; si falta guardar Azure, se muestra TENANT AZURE · VERIFICAR. El GUID se ve con asteriscos. El selector conserva solo el alias seleccionado en el navegador. El antiguo se puede usar en las consultas de solo lectura de Graph, pero no para los pasos de creación de objetos MCT, JWT ni cambios manuales. Vuelve a COPILOT para las prácticas.
 
 Si el servidor anterior estaba en ejecución, reinicia desde la carpeta del curso (Windows PowerShell 5.1 o 7):
 
