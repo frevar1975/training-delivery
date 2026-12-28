@@ -14,6 +14,10 @@ No guardar Tenant IDs, UPNs, subscription IDs ni datos reales en Git. El índice
 
 Usa [PERFILES.md](PERFILES.md) para guardar los dos tenants fuera del repositorio. El selector de identidad permite consultar el tenant anterior expresamente; para las operaciones y rutas manuales de los demos M365 vuelve a TENANT COPILOT. Azure permanece independiente de esta selección. El índice muestra IDs enmascarados y los comandos usan los valores del archivo en PowerShell.
 
+## Demos de IA: Copilot vs. Azure
+
+Consulta la [revalidación de tecnología, licencias y prerrequisitos](IA-ENTORNOS.md). La IA empresarial de M365 (13, 20, 22) aprovecha TENANT COPILOT; Foundry/Gateway, Defender for AI, CSPM y Sentinel conservan la suscripción Azure. El lab oficial Agent ID también contempla Foundry y exige una suscripción autorizada para esa preparación; es una diferencia con la adaptación MCT. Security Copilot depende de capacidad incluida efectivamente habilitada.
+
 ## Matriz de demos
 
 | Demo | Perfil obligatorio | Escenario |

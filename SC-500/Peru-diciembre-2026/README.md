@@ -14,6 +14,10 @@ Consulta [ENTORNOS.md](ENTORNOS.md) para la matriz de los 22 demos, inicio de se
 
 Usa [PERFILES.md](PERFILES.md). El archivo `%LOCALAPPDATA%\SC500-Peru\profiles.json` queda fuera del repositorio. El índice servido por Python muestra **TENANT COPILOT** y **TENANT ANTIGUO** con GUID enmascarado; los comandos leen los valores reales del archivo al ejecutarse. No vuelve a solicitar los datos guardados. El antiguo queda disponible para consultas Graph; los pasos de práctica y cambios manuales son en Copilot. Azure mantiene su suscripción independiente; puedes guardarla con `./Set-SC500AzureProfile.ps1` una vez seleccionada en Azure CLI.
 
+## IA: qué utilizar en cada tenant
+
+[Revisión de los demos IA y requisitos oficiales](IA-ENTORNOS.md). Copilot empresarial, seguridad de datos y agentes M365 se aprovechan en el nuevo MCT; Foundry, Gateway, Defender for Cloud y Sentinel requieren Azure. No sustituir un servicio por otro ni vincular tenants para suplir licencias.
+
 ## Abrir (Windows PowerShell 7)
 
 ```powershell

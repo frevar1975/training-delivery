@@ -6,7 +6,7 @@ Clase 7 · 11 ene 2027 · propuesta · duración estimada 45 min. Adaptación do
 
 **Aplicación a este demo:** Agent ID, Defender XDR y Copilot Studio se comprueban en el nuevo MCT; reutilizar su entorno existente. Si la licencia/función no está disponible, solo análisis.
 
-[Matriz de entornos y configuración](../../ENTORNOS.md).
+[Matriz de entornos y configuración](../../ENTORNOS.md) · [Revalidación IA](../../IA-ENTORNOS.md).
 
 ## Problema → solución
 - **Problema:** Un agente autónomo tiene permisos que exceden su tarea.
@@ -14,10 +14,15 @@ Clase 7 · 11 ene 2027 · propuesta · duración estimada 45 min. Adaptación do
 - **Analogía:** Una credencial de robot debe tener la misma disciplina de mínimo privilegio que una humana.
 - **Arquitectura:** Agente Copilot Studio → Entra Agent ID / CA → Defender XDR → Administración y protección
 
-## Requisitos
+## Requisitos y rutas
+
+**Ruta MCT (preferida):** usa Copilot Studio en el entorno existente, agente de prueba autorizado y datos sintéticos. Si no existe agente con identidad visible, revisa disponibilidad de la función; no crees capacidad facturable ni otro entorno de Power Platform. El MCT debe contar con Agent 365 + licencia base elegible o E7 para aplicar CA específica de agentes; E5 y Copilot no los sustituyen.
+
+**Ruta oficial completa:** el [lab oficial actual de Agent ID](https://microsoftlearning.github.io/mslearn-sec-identity/Instructions/Labs/Supplemental_Lab-3B-Secure-Entra-AgentID.html) incorpora preparación de agente en Microsoft Foundry con suscripción Azure. Esta adaptación MCT sin Azure no reproduce ese aprovisionamiento. Para esa preparación utiliza una suscripción autorizada asociada al directorio correcto o un entorno preaprovisionado del proveedor; no reutilices identidades del tenant Azure separado ni muevas suscripciones. [Licenciamiento CA de agentes](https://learn.microsoft.com/en-us/entra/identity/conditional-access/agent-id).
+
 Agente preaprovisionado, licencias/feature disponibles para Agent ID y Copilot Studio, permisos explícitos. No crear políticas sobre todos los agentes.
 
-**Costo y alcance:** Licencias y capacidades M365/Entra dependientes del tenant. Solo tenant MCT de laboratorio; no requiere suscripción Azure. No elijas dos rutas de escritura para el mismo recurso.
+**Costo y alcance:** Licencias y capacidades M365/Entra dependientes del tenant. La adaptación MCT no crea Azure; la preparación Foundry del lab oficial sí necesita una suscripción autorizada. No elijas dos rutas de escritura para el mismo recurso.
 
 ## Abrir desde PowerShell 7
 

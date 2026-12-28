@@ -6,7 +6,7 @@ Clase 8 · 13 ene 2027 · propuesta · duración estimada 40 min. Adaptación do
 
 **Aplicación a este demo:** Security Copilot en el nuevo MCT solo si hay acceso/capacidad incluida y datos de ese tenant. No asumir acceso a Sentinel de la suscripción Azure ni vincular datos entre directorios. No contratar SCU.
 
-[Matriz de entornos y configuración](../../ENTORNOS.md).
+[Matriz de entornos y configuración](../../ENTORNOS.md) · [Revalidación IA](../../IA-ENTORNOS.md).
 
 ## Problema → solución
 - **Problema:** El analista necesita resumir señales sin inventar hechos.
@@ -15,9 +15,11 @@ Clase 8 · 13 ene 2027 · propuesta · duración estimada 40 min. Adaptación do
 - **Arquitectura:** Usuario SOC → Security Copilot → Plugins Microsoft → Evidencia y decisión humana
 
 ## Requisitos
+**Revalidación de IA:** el [lab oficial](https://microsoftlearning.github.io/mslearn-sec-identity/Instructions/Labs/Supplemental_Lab-4F-Configure-Security-Copilot.html) contempla aprovisionar capacidad. En el MCT aprovechamos la variante de capacidad incluida, solo si el tenant está habilitado y tiene Default Security Copilot Capacity/workspace. Microsoft aprovisiona automáticamente esa capacidad en tenants E5/E7 habilitados; nuestra licencia MCT temporal no certifica el acceso. [Inclusión E5/E7](https://learn.microsoft.com/en-us/copilot/security/security-copilot-inclusion). Si solo aparece aprovisionamiento de pago, detenerse o usar entorno preaprovisionado.
+
 Capacidad provisionada y licencias Security Copilot, rol autorizado, plugins y datos autorizados. No crear capacidad de pago sin autorización.
 
-**Costo y alcance:** Capacidad Security Copilot puede facturar, no se provisiona automáticamente. Solo tenant MCT de laboratorio; no requiere suscripción Azure. No elijas dos rutas de escritura para el mismo recurso.
+**Costo y alcance:** El MCT no aprovisiona capacidad de pago desde esta demo. La modalidad incluida puede estar aprovisionada automáticamente si el tenant está habilitado; no comprar SCU ni usar una suscripción Azure ajena. No elijas dos rutas de escritura para el mismo recurso.
 
 ## Abrir desde PowerShell 7
 

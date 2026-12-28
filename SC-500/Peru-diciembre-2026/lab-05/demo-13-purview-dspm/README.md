@@ -6,7 +6,7 @@ Clase 5 · 4 ene 2027 · duración estimada 45 min. Adaptación docente; pendien
 
 **Aplicación a este demo:** SharePoint, Purview, etiquetas, DLP y Microsoft 365 Copilot se investigan en el MCT; usa dos usuarios existentes con licencias y datos sintéticos. No crear entornos Power Platform.
 
-[Matriz de entornos y configuración](../../ENTORNOS.md).
+[Matriz de entornos y configuración](../../ENTORNOS.md) · [Revalidación IA](../../IA-ENTORNOS.md).
 
 ## Problema → solución
 - **Problema:** Copilot puede amplificar acceso excesivo que ya existe.
@@ -15,6 +15,8 @@ Clase 5 · 4 ene 2027 · duración estimada 45 min. Adaptación docente; pendien
 - **Arquitectura:** Sitio SharePoint de prueba → Permisos excesivos controlados → Purview DSPM para IA → Remediación y reevaluación
 
 ## Requisitos
+**Revalidación de IA:** para registrar interacciones de Microsoft 365 Copilot, verifica licencia asignada al usuario, auditoría habilitada y permisos Purview. [Requisitos oficiales DSPM](https://learn.microsoft.com/en-us/purview/ai-microsoft-purview-considerations). No basta con comprobar un SKU a nivel de tenant.
+
 Tenant M365 dedicado, SharePoint y Purview con licencias apropiadas, usuarios test, Copilot si se desea generar señales reales. No usar datos personales reales ni Everyone except external users en producción.
 
 **Costo y alcance:** Licencias M365/Purview/Copilot; sin recursos Azure. Solo tenant MCT de laboratorio; no requiere suscripción Azure. No elijas dos rutas de escritura para el mismo recurso.
