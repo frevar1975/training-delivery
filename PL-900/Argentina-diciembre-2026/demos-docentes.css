@@ -1,0 +1,90 @@
+:root{--bg:#071525;--panel:#0e233b;--panel2:#132d49;--line:#2b4864;--blue:#45b8ff;--green:#4de0a5;--ink:#eef8ff;--muted:#a9bdd0;--text:#15304a;--light:#f1f6fc;--border:#c5d6e7}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 12% 0,#16436c,transparent 35%),var(--bg);font:15px/1.55 "Segoe UI",system-ui,sans-serif;color:var(--ink)}
+header{background:#0d2035;border-bottom:1px solid var(--line);padding:18px max(4vw,18px)}
+header h1{font-size:clamp(24px,3.5vw,38px);line-height:1.14;margin:6px 0 4px}
+header small,small{font-weight:650;letter-spacing:.04em}header small{color:var(--blue)}header p{color:var(--muted);margin:0}
+a{color:#0b5899;text-decoration:none;font-weight:650}a:hover{text-decoration:underline}header a{color:var(--blue)}
+.back{display:block;font-size:13px;margin-bottom:9px}
+main{max-width:1160px;margin:auto;padding:15px 18px 60px}
+section,article{background:var(--light);color:var(--text);border:1px solid #acc1d6;border-radius:12px;padding:17px 20px;margin:0 0 14px;min-width:0;overflow-wrap:anywhere}
+h2{font-size:22px;line-height:1.25;margin:0 0 8px}h3{font-size:17px;line-height:1.35;margin:0 0 5px}p{margin:7px 0}.muted{font-size:13px;color:#4c657c}
+.sectiontop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.sectiontop>div{flex:1;min-width:0}
+.theory-grid,.cards,.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.theory-grid>div,.lab-card,.stats>div{background:#fff;border:1px solid var(--border);border-radius:9px;padding:13px;min-width:0}
+.theory-grid h3{color:#095d95}
+.analogy,.note,.expected,.warn{padding:10px 13px;border-radius:8px;background:#dcebf8;border-left:4px solid #0571b8;margin:12px 0}
+.warn{background:#fff2d5;border-color:#da9827;color:#643b07}.expected{background:#e0f6ee;border-color:#1b9b6e;color:#124d3c}.expected p{margin:3px 0 0}
+.architecture{display:flex;gap:9px;align-items:center;justify-content:space-between;margin:12px 0 18px;flex-wrap:wrap}
+.node{display:flex;align-items:center;justify-content:center;flex:1 1 125px;min-height:65px;text-align:center;font-weight:700;border-radius:10px;color:#eaf6ff;background:#173d60;border:1px solid #396c94;padding:11px}
+.node:last-child{background:#155941;border-color:#23966d}.arrow{color:#1164a1;font-size:24px;font-weight:700}
+.config{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
+label{display:block;font-weight:650;min-width:0}input:not([type=checkbox]),select{width:100%;padding:9px 10px;margin-top:3px;background:#fff;color:#102943;border:1px solid #a0b8cb;border-radius:7px;font:inherit;min-width:0}
+input[type=checkbox]{accent-color:#178661;width:19px;height:19px;flex-shrink:0}
+button,.primary{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:7px 11px;min-height:35px;border-radius:7px;background:#0d385d;color:white;border:1px solid #315a7e;font:650 13px/1.35 "Segoe UI",system-ui,sans-serif;text-decoration:none;cursor:pointer}
+button:hover,.primary:hover{background:#12659c;text-decoration:none}button.secondary{background:#f9fcff;color:#163850;border-color:#91abc1}button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #eaa631;outline-offset:2px}
+.links{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.pill,.status{font-size:12px;font-weight:750;white-space:normal;background:#d9ebf9;color:#155284;padding:4px 8px;border-radius:7px;display:inline-block}.pill.write{background:#ffe3b4;color:#753c08}
+.toolbar{position:sticky;z-index:5;top:0;background:linear-gradient(145deg,#132d49,#0e233b);border:1px solid var(--line);padding:10px 12px;border-radius:12px;margin:0 0 14px;color:var(--ink);box-shadow:0 8px 18px #0003}
+.toolbar button{background:#132d49;border-color:#42627e}.toolbar button[aria-current=step],.toolbar button[aria-pressed=true]{background:linear-gradient(135deg,#45b8ff,#7793ff);color:#071525;border-color:transparent}
+.toolbar .complete{border-color:var(--green);color:#a7f5d7}.toolbar .complete[aria-current=step]{color:#071525}
+.toolbar .muted{color:var(--muted);margin:4px 0 0}
+progress{width:100%;height:9px;accent-color:var(--green);margin:7px 0}
+.tools,#stepNav{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}
+#stepNav button{min-width:33px;padding:4px 8px;min-height:30px}.step{scroll-margin-top:210px}
+.step[hidden],.lab-card[hidden],.class-group[hidden]{display:none!important}
+.stephead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}
+.stephead label{font-size:18px;display:flex;align-items:center;gap:9px;line-height:1.3}
+.explain{border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:9px}
+details{border:1px solid var(--border);border-radius:8px;background:#fff;padding:9px 12px;margin:10px 0}
+summary{cursor:pointer;font-weight:650;color:#15436a}
+.codebox{margin:10px 0;background:#0b1f33;color:#e9f6ff;overflow:hidden;border-radius:8px}
+.codehead{background:#183853;padding:7px 11px;display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:13px}
+.codehead button{background:#0067a8}.copy-status{color:#9ee7be}
+pre{margin:0;padding:12px 14px;overflow:auto;max-height:420px;white-space:pre;font:13px/1.55 Consolas,"Cascadia Code",monospace;background:#0b1f33;color:#e6f3ff;user-select:text;tab-size:4}
+.logic pre{margin-top:10px;border-radius:7px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{padding:10px 11px;text-align:left;vertical-align:top;border-bottom:1px solid var(--border)}th{background:#dcebf8}th:first-child{width:34%}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.stats strong{font-size:26px;display:block;color:#075c98;font-variant-numeric:tabular-nums;line-height:1.25}.stats span{font-size:13px;color:#49627a}
+.filters{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.filters label:first-child{flex:2 1 240px}.filters label:nth-child(2){flex:1 1 140px}.filters span{font-size:13px}
+.class-group small{color:#27618b}.cards{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:0}.lab-card{display:flex;flex-direction:column}.lab-card p{margin:6px 0}.lab-card .links{margin-top:auto;padding-top:10px}
+@media(max-width:850px){.cards,.config{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar{position:static}.step{scroll-margin-top:8px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){main{padding:12px 10px 35px}section,article{padding:13px}.theory-grid,.config,.cards{grid-template-columns:1fr}.architecture{flex-direction:column;align-items:stretch}.node{flex:initial;min-height:44px}.arrow{text-align:center;transform:rotate(90deg);line-height:1}.stephead{align-items:flex-start}.stephead label{font-size:16px}.pill{font-size:11px}th,td{padding:7px 5px;font-size:13px}}
+@media print{body{background:white;color:black}header{background:white;color:black}.toolbar,.copy,.config,.links button{display:none!important}.step[hidden]{display:block!important;break-inside:avoid}section,article{border-color:#999}}
+
+/* Perfiles SC-500: conservar dimensiones AB-650 y campos separados. */
+.profile-fields{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}.profile-fields[hidden]{display:none!important}.profile-message{grid-column:1/-1;margin:0}.profile-select{min-width:180px}.env-mct{background:#e5ddf9;color:#4e2881}.env-azure{background:#d9ebf9;color:#155284}.filters label:nth-child(3){flex:1 1 150px}.preparation-group{border-left:4px solid #8055bb}
+@media(max-width:850px){.profile-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.profile-fields{grid-template-columns:1fr}}
+
+/* Entorno obligatorio: visible al inicio y contexto local activo (sin datos en el repo). */
+.environment-banner{border-left:5px solid #176ba1}.environment-banner.mct{border-left-color:#8055bb}.environment-banner h2{margin:0 0 5px}.environment-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}.environment-tile{padding:14px;border:1px solid var(--border);border-radius:9px;border-top:4px solid #176ba1;background:#fff}.environment-tile.mct{border-top-color:#8055bb}.environment-tile.preserve{border-top-color:#60758a}.environment-tile h3{margin:10px 0 4px}.environment-context{font-size:13px;line-height:1.5;overflow-wrap:anywhere;padding:9px 11px;border:1px solid var(--border);border-radius:6px;background:#f3f7fb;color:#123650}.environment-tile.mct .environment-context,.environment-banner.mct .environment-context{background:#f5f0fc;color:#4e2881}.environment-plan h2{margin-bottom:4px}@media(max-width:850px){.environment-grid{grid-template-columns:1fr}}
+
+/* Selector de perfiles privados. Los GUID se muestran únicamente enmascarados. */
+.tenant-file-panel{border-left:4px solid #8055bb}.tenant-file-panel h2{margin:0 0 4px}.tenant-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}.tenant-choice{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;border:1px solid var(--border);border-radius:9px;padding:13px;background:#fff;color:#123650;white-space:normal;overflow-wrap:anywhere;min-width:0}.tenant-choice[aria-pressed="true"]{border:2px solid #8055bb;background:#f5f0fc;color:#4e2881;padding:12px}.tenant-choice:disabled{opacity:.65;cursor:default}.tenant-choice-id{font-family:Consolas,"Cascadia Code",monospace;font-size:14px;opacity:.75}.tenant-choice-users{font-size:12px;line-height:1.45;font-weight:400}.tenant-file-status{border-radius:7px;padding:8px 10px;background:#f1f5f9;color:#24405b;font-size:13px;margin-bottom:0}@media(max-width:650px){.tenant-choice-grid{grid-template-columns:1fr}}
+
+/* Tenant requerido en tarjetas y encabezados: no depende del selector de consulta. */
+.header-tenant{display:inline-flex;vertical-align:middle;margin-left:10px;max-width:100%}.tenant-label{overflow-wrap:anywhere;white-space:normal;max-width:100%;font-weight:750;letter-spacing:.015em}.lab-card .sectiontop .tenant-label{max-width:100%;order:2;flex:0 0 auto;width:fit-content}.lab-card .sectiontop .status{order:1;margin-left:auto}.lab-card .sectiontop{gap:7px}.lab-card .sectiontop small{order:0}.environment-banner h2 [data-tenant-label]{font-weight:750}@media(max-width:650px){.header-tenant{margin-left:0;margin-top:6px;display:flex;width:fit-content}}
+
+/* Diagramas de arquitectura SC-500: SVG vectorial y ampliación nativa. */
+.architecture-figure{margin:10px 0 18px;background:#fff;border:1px solid #b8cbdc;border-radius:10px;overflow:hidden}
+.architecture-scroll{overflow-x:auto;overscroll-behavior-x:contain;max-width:100%;background:#fff;outline-offset:-3px}
+.architecture-scroll:focus-visible{outline:2px solid #0078d4}
+.architecture-diagram{width:100%;min-width:780px;height:auto;display:block}
+.architecture-figure figcaption{padding:12px 15px;background:#f2f7f9;border-top:1px solid #cfdee7;color:#15304a;display:grid;gap:4px}
+.architecture-figure figcaption span{font-size:13px;color:#4c657c}
+.architecture-figure .links{margin-top:7px}
+.architecture-gallery-nav{display:flex;gap:9px;flex-wrap:wrap}
+.architecture-gallery-nav a{padding:7px 10px;border:1px solid #b8cbdc;border-radius:7px;background:white}
+.architecture-gallery-card{background:#fff;border:1px solid #c5d6e7;border-radius:9px;overflow:hidden;display:flex;flex-direction:column}
+.architecture-gallery-card a.preview{display:block;background:#fff;border-bottom:1px solid #d4e2eb;overflow:hidden}
+.architecture-gallery-card img{display:block;width:100%;height:auto}
+.architecture-gallery-card .architecture-card-body{padding:12px;display:flex;flex-direction:column;gap:7px;flex:1}
+.architecture-gallery-card .architecture-card-body .links{margin-top:auto}
+.architecture-gallery section{scroll-margin-top:14px}
+@media(max-width:600px){.architecture-diagram{min-width:840px}.architecture-figure figcaption{padding:10px}.architecture-gallery-card .links a{font-size:12px}}
+@media print{.architecture-scroll{overflow:visible}.architecture-diagram{min-width:0}.architecture-figure{break-inside:avoid}.architecture-figure figcaption .links{display:none}}
+
+.tenant-choice.required-profile{border:2px solid #8055bb;background:#f5f0fc;color:#4e2881;padding:12px}.tenant-choice[data-tenant-card="azure"].required-profile{border-color:#1479bf;background:#eaf5fd;color:#0c5585}.tenant-use{font-size:12px;font-weight:650;margin-top:auto}.old-query .codebox{margin:8px 0}.tenant-choice .secondary{margin-top:auto}.tenant-choice[data-tenant-card="antiguo"]{border-color:#a0aebe}.tenant-file-panel [hidden]{display:none!important}@media(max-width:850px){.tenant-choice-grid{grid-template-columns:1fr}}
+
+/* Ajustes PL-900: mismo layout operativo que SC-500, sin teoría. */
+[hidden]{display:none!important}.lab-card h3{margin-top:8px}.lab-card .links{gap:7px}.lab-card .sectiontop{align-items:center}.lab-card .status{margin-left:auto}.env-course{background:#d9ebf9;color:#155284}.env-old{background:#e3e8ee;color:#41566b}.tenant-choice[data-profile="copilot"][aria-pressed="true"]{border-color:#8055bb}.tenant-choice[data-profile="curso"][aria-pressed="true"]{border-color:#1479bf;background:#eaf5fd;color:#0c5585}.tenant-choice[data-profile="antiguo"][aria-pressed="true"]{border-color:#60758a;background:#eef2f5;color:#344c60}.config-panel details{margin:10px 0 0}.config-panel .config{grid-template-columns:repeat(2,minmax(0,1fr))}.stephead label{flex:1;min-width:0;cursor:pointer}.step-content{margin:8px 0;white-space:pre-line}.step.done{border-left:4px solid #1b9b6e}.step.done .stephead label{color:#18634b}.toolbar .action-group{margin-left:auto;display:flex;gap:7px;flex-wrap:wrap}.codehead{justify-content:space-between}.codehead .copy-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.codebox pre{white-space:pre-wrap;overflow-wrap:anywhere}.architecture-figure figcaption .links{margin:0}.compact-section{padding:13px 17px}.compact-section .links{margin:0}.course-nav{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 0}.course-nav a{color:#8ed0ff;font-size:13px}.course-nav a[aria-current="page"]{color:white;text-decoration:underline}.class-group .secondary-cards{margin-top:15px}.secondary-cards summary{padding:3px 0}.table-scroll{overflow-x:auto}.table-scroll table{min-width:600px;table-layout:auto}.table-scroll th:first-child{width:auto}.lab-card .title-link{font-weight:700;color:#15304a}.lab-card .title-link:hover{color:#075c98}.result-status{margin-left:auto;align-self:center;font-weight:650}.local-status{min-height:1.3em}.stephead .pill{flex-shrink:0}.detail-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:15px 0}.architecture-gallery-card img{aspect-ratio:1000/425;object-fit:contain}.status.done{background:#dff5eb;color:#155941}.optional-tag{background:#f2ead7;color:#684b15}.step label .step-title{overflow-wrap:anywhere}.codebox .copy-status{min-width:0}.profile-summary{font-weight:400}.user-copy-status{min-height:1em}.generated-flow .node{min-width:100px;flex-direction:column}.generated-flow .node small{display:block;font-weight:400;font-size:12px;margin-top:3px;letter-spacing:0}.generated-flow .arrow{flex-shrink:0}.stephead button{flex-shrink:0}.step-content strong{font-weight:650}.official-card .links{flex-wrap:wrap}.steps-list{min-width:0}.note.inline{margin:6px 0}.codebox pre:focus{outline:2px solid #45b8ff;outline-offset:-2px}@media(max-width:520px){.config-panel .config{grid-template-columns:1fr}.toolbar .action-group{margin-left:0}.stephead{flex-wrap:wrap}.result-status{margin-left:0}.stephead label{font-size:16px}.architecture-figure .architecture-diagram{min-width:775px}}
