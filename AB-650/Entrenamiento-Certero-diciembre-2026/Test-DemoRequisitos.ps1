@@ -35,7 +35,7 @@ $demos = @{
     '02.03' = @($teams)
     '02.04' = @($spo, $auth)
     '02.05' = @($spo, $auth)
-    '03.01' = @($auth)
+    '03.01' = @($auth, $users)
     '03.02' = @($auth)
     '03.03' = @($exchange, $auth)
     '03.04' = @($auth)
@@ -227,7 +227,7 @@ foreach ($command in $localCommands) {
 
 $checks = @{
     'Microsoft.Graph.Authentication' = @('Connect-MgGraph', 'Invoke-MgGraphRequest')
-    'Microsoft.Graph.Users' = @('Get-MgUser')
+    'Microsoft.Graph.Users' = @('Get-MgUser', 'New-MgUser')
     'Microsoft.Graph.Users.Actions' = @('Set-MgUserLicense')
     'Microsoft.Graph.Groups' = @('Get-MgGroup')
     'Microsoft.Graph.Identity.DirectoryManagement' = @('Get-MgOrganization', 'Get-MgSubscribedSku')

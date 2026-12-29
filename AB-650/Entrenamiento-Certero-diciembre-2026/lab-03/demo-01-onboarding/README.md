@@ -2,7 +2,7 @@
 
 ## Paso 0 — Ubicación y comprobación previa (obligatorio)
 
-**Carpeta relativa a la raíz del curso:** `lab-03\demo-01-onboarding`. No importa en qué carpeta se instaló el repositorio; no copies rutas de otra máquina. Abre Windows PowerShell 5.1 con `powershell.exe -NoProfile` (salvo que el demo indique otra versión). Ejecuta el siguiente bloque completo desde cualquier carpeta. Escribe la ruta absoluta de la raíz del curso (Enter usa la predeterminada). Si falta, se crea; los scripts y datos faltantes se descargan sin reemplazar archivos locales. Alternativamente, desde el panel local, usa **Ver preparación completa**; detecta la raíz y los botones de los pasos incluyen descarga y comprobación.
+**Carpeta relativa a la raíz del curso:** `lab-03\demo-01-onboarding`. No importa en qué carpeta se instaló el repositorio; no copies rutas de otra máquina. Abre PowerShell 7 con `pwsh -NoProfile` (recomendado). Ejecuta el siguiente bloque completo desde cualquier carpeta. Escribe la ruta absoluta de la raíz del curso (Enter usa la predeterminada). Si falta, se crea; los scripts y datos faltantes se descargan sin reemplazar archivos locales. Alternativamente, desde el panel local, usa **Ver preparación completa**; detecta la raíz y los botones de los pasos incluyen descarga y comprobación.
 
 ```powershell
 . {
@@ -69,7 +69,7 @@ Write-Host "[OK] Archivos disponibles; se conservaron los existentes." -Foregrou
 $ab650Folder = Join-Path $ab650Root 'lab-03\demo-01-onboarding'
 Set-Location -LiteralPath $ab650Folder -ErrorAction Stop
 Get-Location
-foreach ($ab650Module in @('Microsoft.Graph.Authentication')) {
+foreach ($ab650Module in @('Microsoft.Graph.Authentication','Microsoft.Graph.Users')) {
     if (!(Get-Module -ListAvailable -Name $ab650Module)) { Write-Warning "Modulo faltante: $ab650Module. Revisa los requisitos antes de continuar." }
 }
 }
@@ -92,12 +92,14 @@ Introduce el dominio real en el índice o en la página. No utilices el marcador
 
 ## PowerShell
 
-Requisitos: tenant de práctica autorizado, Windows PowerShell 5.1, módulo Microsoft.Graph.Authentication para Graph. Si hay conflictos de autenticación/ensamblados, abre una sesión con `powershell.exe -NoProfile`. Inspecciona el script antes de ejecutarlo.
+Requisitos: tenant de práctica autorizado, PowerShell 7 recomendado, módulos Microsoft.Graph.Authentication y Microsoft.Graph.Users. Si hay conflictos de autenticación/ensamblados, abre una sesión con `pwsh -NoProfile`. Inspecciona el script antes de ejecutarlo.
 
 Desde la carpeta del demo, ejecuta cada modo por separado. Los modos de escritura requieren `-Apply` y confirmación explícita. Sustituye los marcadores locales:
 
 ```powershell
 $tenant = Read-Host 'Dominio real .onmicrosoft.com'
+& '.\scripts\Invoke-Onboarding.ps1' -Tenant $tenant -Mode Setup -InstallMissing
+& '.\scripts\Invoke-Onboarding.ps1' -Tenant $tenant -Mode List
 & '.\scripts\Invoke-Onboarding.ps1' -Tenant $tenant -Mode Validate
 & '.\scripts\Invoke-Onboarding.ps1' -Tenant $tenant -Mode Inventory
 & '.\scripts\Invoke-Onboarding.ps1' -Tenant $tenant -Mode Create -Apply
@@ -108,7 +110,7 @@ Las rutas mostradas ya corresponden a la carpeta del demo.
 
 ## Evidencia y límites
 
-El alta y lectura de las cuentas de prueba se verificaron durante la preparación. El script consolidado debe probarse en el tenant de práctica antes de impartirlo.
+El script actualizado requiere prueba en el tenant de práctica antes de impartirlo. Setup detecta e instala solo módulos faltantes de una versión compatible común; List usa Get-MgUser con User.Read.All. Create solicita User.ReadWrite.All, utiliza New-MgUser y exige confirmación CREAR. El reporte CSV por usuario se guarda en `%LOCALAPPDATA%\AB650\Reports\03.01`, sin contraseñas. Los fallos de inventario bloquean la escritura; los fallos de creación/verificación se registran por fila. Las cuentas se preservan para los siguientes ejercicios; si existen, se reutilizan solo si coinciden con el escenario. No modifiques el CSV de cinco alias.
 
 ## Explicación docente
 
@@ -123,28 +125,36 @@ El alta y lectura de las cuentas de prueba se verificaron durante la preparació
 
 Abre el portal indicado con la identidad de laboratorio correspondiente. Las rutas son guías de navegación, no capturas de un tenant; los nombres pueden cambiar según idioma, licenciamiento, roles y despliegue del servicio. **Para cada escritura usa una sola modalidad.** Si la ruta por script conserva IDs, marcas o respaldos, no intercales cambios de la ruta visual sin reconciliar el estado; completa la limpieza con el mismo flujo. “Parcial” y “Simulación” no reproducen todos los efectos del comando; se indican sus límites.
 
-### Paso 1 — Validar archivo (Parcial)
+### Paso 1 — Preparar SDK
+
+- Ejecuta Setup -InstallMissing. Comprueba Connect-MgGraph, Get-MgUser y New-MgUser, sin cambios al tenant.
+
+### Paso 2 — Consultar usuarios
+
+- Ejecuta List para autenticar y listar usuarios. Alternativa de lectura: Entra ID → Usuarios → Todos los usuarios.
+
+### Paso 3 — Validar archivo (Parcial)
 
 - **Ruta:** Explorador / simulador local → Explorador → data/new-hires.csv → Editor de texto o Excel.
 - **En pantalla:** Revisa alias y nombres; usa el comando para validación completa. Si deseas alta masiva vía Entra, descarga su propia plantilla desde Usuarios > Bulk create; este CSV no se sube tal cual.
 - **Evidencia:** Cinco filas únicas; no incluir contraseñas en el repositorio.
 - [Documentación oficial: Alta masiva y plantilla CSV](https://learn.microsoft.com/en-us/entra/identity/users/users-bulk-add).
 
-### Paso 2 — Consultar directorio (Lectura)
+### Paso 4 — Consultar directorio (Lectura)
 
 - **Ruta:** [Microsoft Entra admin center](https://entra.microsoft.com/) → Entra ID → Usuarios → Todos los usuarios → Buscar UPN.
 - **En pantalla:** Busca cada uno de los cinco UPN exactos del CSV y comprueba si existen. No confundir nombre visible con identidad única.
 - **Evidencia:** Inventario de faltantes y existentes.
 - [Documentación oficial: Crear y administrar usuarios](https://learn.microsoft.com/en-us/entra/fundamentals/how-to-create-delete-users).
 
-### Paso 3 — Crear solo faltantes (Acción alternativa)
+### Paso 5 — Crear solo faltantes (Acción alternativa)
 
 - **Ruta:** [Microsoft Entra admin center](https://entra.microsoft.com/) → Entra ID → Usuarios → Nuevo usuario → Crear usuario.
 - **En pantalla:** Por cada fila ausente, usa nombre y UPN del CSV, departamento AB650 Lab 3 y desmarca Account enabled para mantener la cuenta bloqueada. No asignes licencia ni roles. En Bulk create usa la plantilla oficial, no el CSV del demo; si no garantiza cuentas deshabilitadas, usa alta individual.
 - **Evidencia:** Cada cuenta existe y permanece bloqueada, sin licencia.
 - [Documentación oficial: Crear y administrar usuarios](https://learn.microsoft.com/en-us/entra/fundamentals/how-to-create-delete-users).
 
-### Paso 4 — Verificar por usuario (Lectura)
+### Paso 6 — Verificar por usuario (Lectura)
 
 - **Ruta:** [Microsoft Entra admin center](https://entra.microsoft.com/) → Entra ID → Usuarios → Cuenta de prueba → Información general y Propiedades.
 - **En pantalla:** Revisa UPN, Object ID, estado de cuenta, departamento, roles y licencias; compara con CSV, anotando solo IDs localmente.
