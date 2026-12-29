@@ -1,0 +1,9 @@
+Codigo,Titulo,Area,Tipo,ImporteARS,Prioridad,EstadoSolicitud,StockActual,StockMinimo
+P001,Compra de insumos,Agro,Compra,75000,Alta,Nueva,0,0
+P002,Pago de factura,Contabilidad,Factura,120000,Alta,Nueva,0,0
+P003,Reposicion de mercaderia,Logistica,Inventario,35000,Normal,Nueva,3,5
+P004,Material de oficina,Administracion,Compra,15000,Normal,Nueva,0,0
+P005,Rendicion de gastos,Contabilidad,Rendicion,55000,Alta,Nueva,0,0
+P006,Stock suficiente,Logistica,Inventario,25000,Normal,Nueva,10,5
+P007,Factura revisada,Contabilidad,Factura,60000,Alta,Aprobada,0,0
+P008,Solicitud descartada,Administracion,Compra,50000,Normal,Rechazada,0,0

@@ -1,0 +1,167 @@
+/* Demos originales del instructor PL-900. No contiene usuarios ni credenciales reales. */
+const docDemos = [
+{
+ id:"03-01",cl:3,title:"Entornos y preparación del tenant",slides:"70–72",time:"3 min · dentro de teoría",kind:"Microdemo",portal:"admin",
+ problem:"Un creador entra a otro tenant y no encuentra sus tablas ni sus flujos.",solution:"Comprueba identidad, entorno, tipo, Dataverse y permisos antes de tocar los recursos.",analogy:"Un edificio (tenant) con laboratorios independientes (entornos).",
+ nodes:[["Cuenta autorizada","Microsoft Entra"],["Centro de administración","Lista de entornos"],["Entorno seleccionado","Tipo y región"],["Dataverse","Tablas y soluciones"]],
+ steps:[
+ ["Abrir el centro de administración","Entra en el portal con la cuenta habilitada de {{TENANT}}. En Administrar → Entornos (o sección Entornos), verifica la organización visible. No crees ni elimines entornos."],
+ ["Identificar el entorno","Abre {{ENTORNO}}. Señala el tipo, región, URL del entorno (si tiene Dataverse) y si es administrado. Compara con el entorno predeterminado solo si está visible."],
+ ["Confirmar en Maker","Abre make.powerapps.com y selecciona {{ENTORNO}}. Verifica que las tablas estén disponibles. Explica por qué no se comparten recursos automáticamente entre entornos."]
+ ],checks:["La cuenta y el entorno coinciden con el perfil seleccionado.","Se distingue Developer, Sandbox, Production y Default sin confundirlos con tenants."],
+ fallback:"Si no tienes rol administrativo, muestra el selector de entornos del Maker Portal y utiliza la comparación conceptual; no solicites elevación para el laboratorio.",
+ links:[["Centro de administración","https://admin.powerplatform.microsoft.com/"],["Tipos de entorno","https://learn.microsoft.com/power-platform/admin/environments-overview"]],
+ copy:[["Validación opcional (PAC CLI ya instalado)","pac auth list\npac env list"]]
+},
+{
+ id:"03-02",cl:3,title:"Seguridad de datos y políticas DLP",slides:"73–75",time:"4 min · dentro de teoría",kind:"Microdemo",portal:"admin",
+ problem:"El área contable debe ver sus solicitudes sin poder copiar información a servicios no autorizados.",solution:"Diferencia permiso sobre registros (rol de Dataverse) y compatibilidad de conectores (política de datos).",analogy:"El llavero abre las habitaciones; la política de salida controla qué herramientas pueden transportar datos.",
+ nodes:[["Usuario de prueba","Identidad"],["Rol de seguridad","Permisos sobre tablas"],["Dataverse","Datos ficticios"],["Política de datos","Grupos de conectores"]],
+ steps:[
+ ["Inspeccionar un rol","En {{ENTORNO}}, abre Configuración → Usuarios y permisos → Roles de seguridad (si disponible). Inspecciona un rol existente. Señala lectura, creación y escritura; no lo edites."],
+ ["Mostrar una política","En el centro de administración abre Políticas de datos. Selecciona una política aplicable, si existe, y muestra grupos Empresarial, No empresarial y Bloqueado. Solo inspección."],
+ ["Comparar escenarios","Un usuario sin lectura no accede a la fila aunque la política permita los conectores. Un usuario con lectura puede tener un flujo bloqueado por una política de datos. Explica que clasificar conectores en grupos distintos restringe su uso conjunto."]
+ ],checks:["Se explica correctamente rol versus DLP.","No se cambió ninguna política ni permiso de la organización."],
+ fallback:"Si no hay roles/políticas visibles, utiliza el diagrama: no alteres una política real, especialmente en un tenant compartido.",
+ links:[["Roles de seguridad","https://learn.microsoft.com/power-platform/admin/database-security-configure"],["Políticas de datos","https://learn.microsoft.com/power-platform/admin/wp-data-loss-prevention"]]
+},
+{
+ id:"03-03",cl:3,title:"ALM y soluciones",slides:"80–83",time:"3 min · dentro de teoría",kind:"Microdemo",portal:"apps",
+ problem:"Una app, tabla y flujo se modifican directamente en producción y no se puede reproducir el cambio.",solution:"Agrupa componentes en una solución no administrada de desarrollo y explica la exportación administrada a otro entorno.",analogy:"La receta editable se prepara en cocina; el paquete sellado se entrega a otro local.",
+ nodes:[["Desarrollo","Solución no administrada"],["Exportar","Paquete administrado"],["Prueba / Producción","Importar y validar"],["Control de cambios","Versiones y dependencias"]],
+ steps:[
+ ["Abrir soluciones","En make.powerapps.com selecciona {{ENTORNO}} y ve a Soluciones. Inspecciona una solución de práctica y sus tablas, apps y flujos."],
+ ["Explicar las dos modalidades","Muestra la opción de exportación (sin ejecutarla si no hay autorización). No administrada: edición en desarrollo. Administrada: distribución a destino. No se puede asumir que todos los componentes se puedan editar directamente en destino."],
+ ["Identificar dependencias","Señala conexiones, referencias de conexión y variables de entorno cuando existan. No exportes datos reales, ni importes paquetes en producción."]
+ ],checks:["Se distingue entorno de solución y managed de unmanaged.","Se identifica una dependencia antes de mover un componente."],
+ fallback:"Si no hay una solución preparada, abre el área Soluciones y usa la arquitectura como explicación.",
+ links:[["Conceptos de soluciones","https://learn.microsoft.com/power-platform/alm/solution-concepts-alm"]]
+},
+{
+ id:"03-04",cl:3,title:"Power Apps: del registro a la automatización",slides:"84–95",time:"5 min · dentro de teoría",kind:"Microdemo",portal:"apps",
+ problem:"Una persona captura ingresos de mercadería por móvil y un supervisor necesita gestionar los registros.",solution:"Reutiliza la app construida en la clase anterior y contrasta canvas con model-driven, sin reconstruirla.",analogy:"Un formulario diseñado a medida frente a un formulario organizado alrededor del modelo de datos.",
+ nodes:[["Operador","Canvas app"],["Dataverse","Tabla e ingreso"],["Supervisor","Vistas y formularios"],["Power Automate","Reacciona al alta"]],
+ steps:[
+ ["Abrir la app previa","En {{ENTORNO}} abre la aplicación de mercadería que se creó el 22/12. Ejecuta vista previa o reproducción, sin modificar datos reales."],
+ ["Mostrar la tabla","Identifica la tabla y sus columnas. Crea un registro ficticio si está autorizado; señala cómo queda guardado y cómo aparece en una vista."],
+ ["Comparar modelos","Canvas: experiencia de usuario y controles. Model-driven: formularios y vistas de Dataverse. Explica que guardar datos no equivale a enviar una notificación; eso viene en el siguiente flujo."]
+ ],checks:["El registro de prueba aparece en la tabla correcta.","El grupo puede elegir canvas o model-driven para un escenario."],
+ fallback:"Si la app no está publicada o disponible, abre la tabla en Maker y agrega un registro de prueba; no rehagas la app durante clase.",
+ links:[["Maker Portal","https://make.powerapps.com/"],["Tipos de Power Apps","https://learn.microsoft.com/power-apps/powerapps-overview"]]
+},
+{
+ id:"03-05",cl:3,title:"Alerta automática por importe",slides:"96–105, 108, 112–114",time:"15 min · 19:10–19:25 BO",kind:"Demo principal",portal:"flows",
+ problem:"Compras y contabilidad revisan manualmente cada solicitud para saber si requiere revisión.",solution:"Una fila agregada inicia un flujo y una condición decide si el importe ficticio de ARS 50.000 exige una alerta.",analogy:"Un timbre avisa que llegó una ficha; una regla separa las fichas que necesitan atención.",
+ nodes:[["Power Apps / tabla","Alta de solicitud"],["Dataverse","Trigger: agregado"],["Condición","ImporteARS ≥ 50000"],["Outlook / Componer","Sí: alerta · No: omitir"]],
+ branch:true,prep:true,
+ steps:[
+ ["Preparar la tabla (antes de clase)","En {{ENTORNO}}, crea o reutiliza una tabla de prueba según la sección Preparación. Usa propietario usuario/equipo para ámbito Usuario. Si reutilizas la app de mercadería, confirma que existan campos equivalentes y adapta únicamente los mapeos."],
+ ["Crear el flujo","En make.powerautomate.com y el entorno {{ENTORNO}}, Crear → Flujo de nube automatizado. Nombre: PL900-Alerta-<sufijo>. Selecciona Microsoft Dataverse → Cuando se agrega, modifica o elimina una fila. Tipo de cambio: Agregado. Tabla: Solicitudes operativas PL900 (o la propia con sufijo). Ámbito: Usuario si registras tus propias filas. Organización solo en entorno aislado autorizado."],
+ ["Agregar condición","Añade Control → Condición. Izquierda: contenido dinámico ImporteARS; operador es mayor o igual que; derecha: número 50000 (sin separador de miles, no como texto)."],
+ ["Configurar la rama verdadera","Agrega Office 365 Outlook → Enviar un correo electrónico (V2). Para: tu propio buzón de prueba autorizado. Asunto: PL900 | Revisión requerida | [Titulo dinámico]. Cuerpo: Código, Área e ImporteARS tomados del desencadenador. Si no hay buzón, usa Operaciones de datos → Componer con el mismo contenido."],
+ ["Dejar rama falsa sin acción","No envía correo. Guarda y activa el flujo. No cambies al tipo Modificado: así evitas volver a disparar el flujo por una actualización posterior."],
+ ["Probar las dos ramas","Crea dos filas NUEVAS, después de guardar: P-ALTA 75000 y P-BAJA 15000. Abre el historial de ejecuciones y los detalles de la condición; confirma correo/Componer en alta y omisión en baja."]
+ ],checks:["P-ALTA: condición verdadera y acción ejecutada.","P-BAJA: condición falsa y acción omitida; el flujo puede haber terminado correctamente.","Se muestra el historial y se identifica el trigger, condición y acción."],
+ fallback:"Si no hay ejecución, revisa tenant, entorno, tabla, que esté activo, propiedad de la fila y permisos del trigger. En caso de conector premium no disponible, demuestra con una lista privada de SharePoint: al crear elemento → condición ImporteARS → Componer. No presenta la simulación como ejecución de Dataverse.",
+ links:[["Desencadenador de Dataverse","https://learn.microsoft.com/power-automate/dataverse/create-update-delete-trigger"],["Power Automate","https://make.powerautomate.com/"]],
+ copy:[["Datos de prueba · crear después de activar el flujo","P-ALTA | Compra de insumos | Agro | 75000 | Alta | Nueva\nP-BAJA | Material de oficina | Administración | 15000 | Normal | Nueva"],["Plantilla de mensaje (insertar contenido dinámico)","PL900 | Revisión requerida | [Titulo]\nCódigo: [Codigo]\nÁrea: [Area]\nImporte ARS: [ImporteARS]"]]
+},
+{
+ id:"03-06",cl:3,title:"Aprobación de facturas y compras",slides:"106",time:"10 min · respaldo preconfigurado",kind:"Demo opcional",portal:"flows",
+ problem:"Una alerta no significa que el responsable haya autorizado el pago.",solution:"Solicitar una decisión y actualizar el estado según el resultado. Recibir correo no equivale a aprobar.",analogy:"El correo avisa; la firma decide y deja constancia.",
+ nodes:[["Dataverse","Alta > umbral"],["Aprobaciones","Primera respuesta"],["Resultado","Approve / Reject"],["Dataverse","Estado aprobado / rechazado"]],
+ branch:true,prep:true,
+ steps:[
+ ["Crear copia o flujo independiente","Usa una tabla personal de práctica y un flujo llamado PL900-Aprobacion-<sufijo>. Dataverse: fila agregada, ámbito Usuario. Condición ImporteARS ≥ 50000. Evita activar simultáneamente alertas innecesarias en el mismo entorno; no borres el flujo principal."],
+ ["Solicitar decisión","En rama verdadera agrega Iniciar y esperar una aprobación → Aprobar/Rechazar: primera respuesta. Título: PL900 - [Titulo]. Asignado a: tu buzón de prueba autorizado o compañero designado. Detalles: Código e ImporteARS."],
+ ["Evaluar resultado","Debajo de aprobación, condición Resultado (Outcome) es igual a Approve (valor interno; verifica en una ejecución de prueba). Si sí: Dataverse → Actualizar una fila, ID de fila del desencadenador, EstadoSolicitud = Aprobada. Si no: EstadoSolicitud = Rechazada. Deja rama de importe bajo sin acción."],
+ ["Probar sin bloquear clase","Crea una fila nueva de 75000, abre la aprobación en Centro de aprobaciones, aprueba y revisa EstadoSolicitud e historial. Repite con una fila nueva única y rechaza. Prepara ambos resultados antes de clase."]
+ ],checks:["El correo invita a decidir; no se interpreta como decisión.","Una prueba Aprobada y otra Rechazada quedan visibles en Dataverse.","No se re-dispara por actualizar estado (tipo Agregado)."],
+ fallback:"Si el aprovisionamiento de aprobaciones o licencias bloquea, muestra una ejecución previamente preparada o simula la decisión con una condición manual. No emplees facturas ni aprobadores reales.",
+ links:[["Acciones de aprobación","https://learn.microsoft.com/troubleshoot/power-platform/power-automate/approvals/differences-between-flow-approval-actions"]]
+},
+{
+ id:"03-07",cl:3,title:"Reporte programado de pendientes",slides:"103, 109",time:"8 min · respaldo",kind:"Demo opcional",portal:"flows",
+ problem:"El supervisor debe abrir la aplicación cada mañana para saber qué solicitudes siguen pendientes.",solution:"Un flujo programado recupera filas de prueba con estado Nueva y envía un resumen, sin dispararse por cada alta.",analogy:"Un reloj recuerda revisar el buzón a una hora fija.",
+ nodes:[["Recurrencia","Cada día"],["Dataverse","Listar filas"],["Filtrar matriz","EstadoSolicitud = Nueva"],["Componer / correo","Resumen"]],
+ prep:true,
+ steps:[
+ ["Crear flujo","Crea flujo de nube programado PL900-Pendientes-<sufijo>. Recurrencia diaria a las 08:00, zona horaria del usuario. No habilites una frecuencia corta en tenant compartido."],
+ ["Consultar filas","Microsoft Dataverse → Listar filas. Tabla personal de prueba, limita filas a 20 para demo. Agrega Filtrar matriz (origen value de Listar filas) y condición EstadoSolicitud igual a Nueva."],
+ ["Generar resumen","Agrega Crear tabla HTML con la salida de Filtrar matriz y columnas personalizadas Código, Título, Área y EstadoSolicitud; en el diseñador usa contenido dinámico o selecciona cada campo del elemento actual. Usa Componer para inspección o enviar correo al propio buzón."],
+ ["Validar","Guarda, ejecuta prueba manual si está disponible y revisa historial; confirma que excluye Aprobada y Rechazada. Desactiva el flujo programado al terminar para no enviar mensajes diarios."]
+ ],checks:["Solo solicitudes Nuevas aparecen en el resumen.","Se contrasta disparo programado frente al evento de alta."],
+ fallback:"Si no puedes consultar Dataverse, usa un array de ejemplo con Componer y Filtrar matriz como demostración conceptual.",
+ links:[["Flujos programados","https://learn.microsoft.com/power-automate/run-scheduled-tasks"]]
+},
+{
+ id:"03-LAB",cl:3,title:"Laboratorio individual: cinco procesos empresariales",slides:"96–115",time:"35 min · 19:25–20:00 BO",kind:"Lab individual",portal:"flows",
+ problem:"Cada sector tiene reglas diferentes, pero repetir cinco flujos desde cero consume la clase.",solution:"Mismo patrón de disparador → condición → acción → prueba. Selecciona un perfil y modifica dos valores.",analogy:"La misma máquina, cinco recetas distintas.",
+ nodes:[["Alumno","Elegir perfil"],["Tabla privada","Dos pruebas nuevas"],["Condición","Regla del área"],["Historial","Evidencia positiva y negativa"]],
+ prep:true,variants:[
+ ["Contabilidad · Facturas","ImporteARS ≥ 50000","75000 / 15000","Revisión de facturas"],
+ ["Agro · Insumos","ImporteARS ≥ 50000","90000 / 25000","Compra de insumos"],
+ ["Logística · Stock","StockActual menor o igual que StockMinimo (ambos enteros dinámicos)","3/5 y 10/5","Alerta de reposición"],
+ ["Administración · Escalación","Prioridad igual a Alta (texto)","Alta / Normal","Solicitud urgente"],
+ ["Contabilidad · Rendiciones","ImporteARS ≥ 50000","55000 / 15000","Revisión de rendiciones"]
+ ],
+ steps:[
+ ["0–7 min · Preparar","Verifica tu cuenta, selecciona {{ENTORNO}} y tu tabla propia precreada con sufijo. Elige una variante. Si la tabla es compartida, usa propietario usuario/equipo, ámbito Usuario y pruebas propias; no copies conectores de otros."],
+ ["7–16 min · Crear","Crea un flujo automatizado Dataverse → agregado con ámbito Usuario. Añade una condición según tu variante y un Componer en la rama verdadera (correo opcional al buzón propio)."],
+ ["16–28 min · Probar","Guarda, activa y crea dos filas nuevas con los valores de la variante. Comprueba ambas ejecuciones y documenta la regla y la evidencia de rama verdadera y falsa."],
+ ["28–35 min · Explicar","Muestra capturas del trigger y ambas ramas, explica qué pasaría si cambias el tipo a Modificado y qué rol o política podría bloquear el flujo."]
+ ],checks:["Existe una ejecución válida de cada rama.","El alumno explica qué cambia entre su proceso y el de otro sector.","El flujo de demostración no contiene correos ni registros reales."],
+ fallback:"Si falta preconfiguración o licencia, realiza la variante con un flujo instantáneo manual: entradas número/texto → condición → Componer; no afirmar que es un disparador Dataverse. Si solo se permite observar, explica y registra ambas decisiones con el simulador lógico.",
+ links:[["Lab oficial 4 (referencia)","https://microsoftlearning.github.io/PL-900-Microsoft-Power-Platform-Fundamentals/Instructions/Labs/LAB%5BPL-900%5DLab4_Create_flow.html"]]
+},
+{
+ id:"04-01",cl:4,title:"Agente empresarial con conocimiento RAG",slides:"116–122, 129–130",time:"20 min · 18:40–19:00 BO",kind:"Demo principal",portal:"agents",
+ problem:"Los empleados preguntan cómo autorizar compras y rendir gastos; el equipo responde manualmente y puede inventar requisitos.",solution:"Un agente consulta una política ficticia, responde con evidencia y reconoce preguntas fuera de alcance.",analogy:"Un bibliotecario busca primero el manual antes de responder.",
+ nodes:[["Usuario","Pregunta"],["Copilot Studio","Orquestación"],["Conocimiento","Política ficticia"],["Respuesta","Fundamentada o no disponible"]],
+ steps:[
+ ["Crear agente","En copilotstudio.microsoft.com, selecciona {{ENTORNO}}. Si hay licencia/capacidad autorizada, crea un agente desde la descripción o blanco. Nombre: PL900-Asistente-<sufijo>. Usa las instrucciones copiables."],
+ ["Agregar conocimiento","En Conocimiento o Build → Knowledge, agrega el archivo Politica_Operativa_PL900.txt si el tipo está admitido. Alternativa: guarda el texto en Word .docx y súbelo o usa biblioteca SharePoint de prueba autorizada. Espera estado Listo/Ready (prepara antes)."],
+ ["Configurar límites","Indica que use la política proporcionada y diga cuando no encuentre evidencia. Deshabilita web/conocimiento general si la experiencia permite ese ajuste; si no, prueba los límites mediante instrucciones. No uses documentos reales ni habilites canales externos."],
+ ["Probar tres preguntas","En el chat de prueba pregunta monto, logística y tema fuera de alcance (ver datos de prueba). Verifica que las respuestas coincidan con política, que reconozca ausencia de información y muestre referencia/fuente si la experiencia la ofrece."],
+ ["Explicar RAG y evaluación","Recuperación → contexto → generación. No equivale a entrenamiento del modelo ni garantiza ausencia de error. Registra cada pregunta y respuesta esperada. No publicar: usar solo chat de prueba."]
+ ],checks:["El límite 50000 ARS se obtiene de la política, no de memoria.","Responde qué hacer ante mercadería dañada.","No inventa pasos para el tema no documentado; si falla, corrige instrucciones y vuelve a probar."],
+ fallback:"Si la carga aún procesa, licencia/política no permite crear, muestra el agente previamente preparado o una demostración guiada de recuperación manual. No contrates capacidad ni publiques automáticamente.",
+ links:[["Agregar conocimiento","https://learn.microsoft.com/microsoft-copilot-studio/knowledge-add-existing-copilot"],["Archivos de conocimiento","https://learn.microsoft.com/microsoft-copilot-studio/nlu-documents"]],
+ copy:[["Instrucciones del agente","Eres un asistente de gestión empresarial ficticia. Responde en español utilizando únicamente la política de práctica disponible. Menciona la fuente cuando sea posible. No inventes importes, autorizaciones, plazos ni procedimientos. Si la política no cubre la pregunta, indica que no dispones de información verificada y remite al responsable. Nunca solicites contraseñas ni datos personales. No apruebes solicitudes."],["Preguntas de prueba","¿Desde qué importe requiere revisión una solicitud?\n¿Qué hago si llega mercadería dañada?\n¿Cuál es el plazo de pago de una factura internacional?"]]
+},
+{
+ id:"04-02",cl:4,title:"Agente con herramienta de flujo",slides:"123, 126",time:"12 min · respaldo preconfigurado",kind:"Demo opcional",portal:"agents",
+ problem:"El agente puede contestar con conocimiento, pero no ejecutar una regla determinista cuando un usuario necesita clasificar una compra.",solution:"Un flujo del agente recibe un importe numérico y devuelve un resultado sin modificar datos. Distingue conocimiento de herramienta.",analogy:"El bibliotecario consulta el manual; una calculadora aplica la regla exacta.",
+ nodes:[["Usuario","¿Revisión para 75000?"],["Copilot Studio","Selecciona herramienta"],["Flujo del agente","Entrada importe → condición"],["Respuesta al agente","Revisión requerida / normal"]],
+ steps:[
+ ["Agregar herramienta","En tu agente de prueba en {{ENTORNO}} ve a Herramientas → Añadir herramienta → Flujo del agente (o Workflow en la experiencia nueva). Comprueba permisos y licencia. Se añade el trigger Cuando un agente llama al flujo y la acción Responder al agente."],
+ ["Configurar entrada y resultado","Añade entrada de tipo Número llamada importeARS. Agrega acción Inicializar variable texto resultado. Condición: importeARS mayor o igual a 50000; si sí, Establecer variable resultado = Revisión requerida; si no, resultado = Proceso normal."],
+ ["Responder y publicar el flujo","En Responder al agente agrega salida de texto resultado con la variable. Verifica respuesta síncrona (respuesta asíncrona desactivada si aparece). Guarda y publica solo el flujo de práctica, no el agente ni canales. Agrega la herramienta al agente y describe su uso para clasificar un importe ficticio."],
+ ["Probar","Preguntas: ¿Una compra de 75000 requiere revisión? ¿Y una de 15000? Confirma que se invoca la herramienta en el chat de prueba y que el resultado coincide. No se crea ni aprueba ningún registro."]
+ ],checks:["75000 devuelve Revisión requerida; 15000 devuelve Proceso normal.","Se distingue respuesta fundamentada por documento de resultado determinista de una herramienta.","Solo se invoca una operación sin efectos secundarios."],
+ fallback:"Si el flujo de agente no está habilitado, proyecta el flujo equivalente instantáneo de Power Automate y la arquitectura conceptual. No asegures que está conectado al agente.",
+ links:[["Crear flujo como herramienta","https://learn.microsoft.com/power-virtual-agents/advanced-flow-create"],["Agregar flujo al agente","https://learn.microsoft.com/power-virtual-agents/flow-agent"]],
+ copy:[["Descripción de herramienta","Clasifica el importe ficticio de una compra según la política de revisión: a partir de 50000 ARS requiere revisión. Devuelve solo el resultado; no autoriza pagos ni cambia registros."]]
+},
+{
+ id:"04-LAB",cl:4,title:"Laboratorio individual: agentes por sector",slides:"116–132",time:"50 min · 19:00–19:50 BO",kind:"Lab individual",portal:"agents",
+ problem:"Cada área responde preguntas repetidas y necesita un asistente que no invente información.",solution:"Construye un agente propio con conocimiento ficticio y somételo a pruebas positivas y fuera de alcance.",analogy:"Un nuevo empleado bien entrenado en un manual y con capacidad de preguntar cuando no sabe.",
+ nodes:[["Alumno","Elegir área"],["Agente","Instrucciones"],["Política ficticia","Fuente de conocimiento"],["Evaluación","3 preguntas con evidencia"]],
+ variants:[
+ ["Contabilidad · Facturas","¿Qué documentos exige una factura?","Código, proveedor, importe y comprobante","¿Cómo se declara el IVA?"],
+ ["Agro · Compras","¿Cuándo se revisa la compra de insumos?","A partir de 50000 ARS","¿Cuál es el precio del trigo hoy?"],
+ ["Logística · Stock","¿Cuándo debo alertar por stock?","Stock actual ≤ mínimo","¿Qué camión llegará hoy?"],
+ ["Administración · Solicitudes","¿Cuándo debo escalar una solicitud?","Prioridad Alta por impacto operativo","¿Quién está de vacaciones?"],
+ ["Contabilidad · Rendiciones","¿Qué presento para rendir gastos?","Motivo, importe y comprobante","¿Qué retención fiscal aplica?"]
+ ],
+ steps:[
+ ["0–10 min · Diseñar","Elige un perfil, define propósito y nombre único PL900-Agente-<sufijo>. Confirma cuenta, licencia y {{ENTORNO}}."],
+ ["10–20 min · Conocimiento","Crea agente, agrega política ficticia con estado listo. Si no hay archivo admitido, usa .docx de práctica o SharePoint autorizado. Copia instrucciones de la demo 04-01 y adapta el área."],
+ ["20–35 min · Evaluar","Prueba la pregunta de tu sector y la pregunta fuera de alcance. Agrega una tercera pregunta reformulada o una que fuerce inventar un plazo. Compara contra el texto."],
+ ["35–45 min · Refinar","Si el agente inventa, ajusta instrucciones y vuelve a probar. Si hay acceso a evaluación, registra las preguntas y resultados; si no, usa una tabla de evaluación manual."],
+ ["45–50 min · Entregar","Comparte 3 resultados de prueba, fuente usada y límites. No publiques a Teams ni a sitios externos. Explica cuándo necesitarías herramienta o aprobación humana."]
+ ],checks:["Dos respuestas verificables y una negativa/derivación evaluadas.","El agente no recoge información sensible ni toma decisiones de pago.","El alumno explica diferencias entre conocimiento, herramienta y flujo."],
+ fallback:"Si no es posible crear agentes, trabaja por parejas con el agente docente y un registro de pruebas manual. No excedas licencia/capacidad.",
+ links:[["Evaluar agentes","https://learn.microsoft.com/microsoft-copilot-studio/analytics-overview"]]
+}
+];

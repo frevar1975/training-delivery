@@ -1,0 +1,23 @@
+POLÍTICA OPERATIVA FICTICIA — PL-900
+Versión 1.0 · exclusivamente para capacitación; no es normativa legal, fiscal ni corporativa real.
+
+1. Compras y revisión
+Toda solicitud contiene código, título, área, importe en ARS, prioridad y estado. Las solicitudes con importe mayor o igual que 50.000 ARS requieren revisión humana. Una solicitud con un importe inferior sigue el proceso normal. Una notificación no representa autorización de compra o pago.
+
+2. Facturas
+Para registrar una factura se requiere código, proveedor, importe y comprobante. Si alcanza el umbral de revisión, el responsable de contabilidad debe revisar la documentación antes de autorizar el trámite.
+
+3. Agro y compras de insumos
+Registra el insumo, cantidad, importe y motivo. Las compras de insumos desde 50.000 ARS inclusive requieren revisión del responsable.
+
+4. Logística e inventario
+Cuando llega mercadería dañada, registra una incidencia, conserva evidencia del daño y notifica al responsable de logística. Si stock actual es menor o igual que stock mínimo, notifica reposición. No se autoriza una compra automáticamente.
+
+5. Administración
+Prioridad Alta significa impacto operativo importante que requiere escalar la solicitud al responsable. Prioridad Normal corresponde al proceso ordinario.
+
+6. Rendición de gastos
+Registra motivo, importe y comprobante. Las rendiciones de 50.000 ARS o más necesitan revisión; no se dispone de información sobre plazos de pago ni requisitos fiscales.
+
+7. Límites
+No se informan precios de mercado, horarios de transportes, información personal, normativa fiscal ni plazos de pago. Si una pregunta no está cubierta, remite al responsable humano. Nunca solicites credenciales.

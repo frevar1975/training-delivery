@@ -1,0 +1,22 @@
+# PL-900 · Demos docentes · EducaciónIT Argentina
+Plan confirmado: reanudar en la diapositiva 68 de 132. Clase 3: 29/12/2026; clase 4: 05/01/2027. Ambas 18:00–20:00 Bolivia / 19:00–21:00 Argentina.
+
+## Inicio local (Windows PowerShell)
+```powershell
+Set-Location C:\clases\training-delivery
+git pull --ff-only origin main
+Set-Location .\PL-900\Argentina-diciembre-2026
+python -m http.server 8090
+```
+En otra ventana: `Start-Process 'http://localhost:8090/index.html#docentes'`.
+También se puede abrir index.html localmente; se recomienda HTTP para la función de copiar y descargar.
+
+## Antes de impartir
+1. Selecciona perfil (tenant del curso, M365 antiguo o Copilot MCT). Introduce dominio y entorno; comprueba manualmente la sesión de los portales.
+2. Prepara una tabla de prueba propia según la guía; CSV disponible en datos/. No sobreescribas aplicaciones de alumnos.
+3. Verifica licencias, roles, conectores, buzón de prueba. Prepara las dos ramas de alerta y prepara el conocimiento del agente con tiempo.
+4. El flujo opcional de aprobación se deja listo antes de clase. No habilites la programación recurrente al finalizar.
+5. Utiliza únicamente datos ficticios; sin nombres de alumnos, tokens, correos reales o credenciales. El progreso es local al navegador.
+
+El índice original y los labs oficiales 0–4 se conservan. Las microdemos se integran en los bloques de teoría de la clase 3. El laboratorio de 35 min y el de 50 min de clase 4 son ejercicios individuales por sector. Demos opcionales: aprobación, reporte diario y herramienta del agente; no se contabilizan en el timing principal.
+Los diagramas son originales y explicativos; no reproducen capturas de Microsoft. Los portales pueden cambiar de interfaz. El material debe verificarse en el tenant real antes de la sesión: no se han creado recursos ni se han ejecutado flujos ni agentes desde este repositorio.
