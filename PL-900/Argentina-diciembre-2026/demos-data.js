@@ -284,32 +284,199 @@ const docDemos = [
   ]
 },
 {
- id:"03-06",cl:3,title:"Aprobación de facturas y compras",slides:"106",time:"10 min · respaldo preconfigurado",kind:"Demo opcional",portal:"flows",
- problem:"Una alerta no significa que el responsable haya autorizado el pago.",solution:"Solicitar una decisión y actualizar el estado según el resultado. Recibir correo no equivale a aprobar.",analogy:"El correo avisa; la firma decide y deja constancia.",
- nodes:[["Dataverse","Alta > umbral"],["Aprobaciones","Primera respuesta"],["Resultado","Approve / Reject"],["Dataverse","Estado aprobado / rechazado"]],
- branch:true,prep:true,
- steps:[
- ["Crear copia o flujo independiente","Usa una tabla personal de práctica y un flujo llamado PL900-Aprobacion-<sufijo>. Dataverse: fila agregada, ámbito Usuario. Condición ImporteARS ≥ 50000. Evita activar simultáneamente alertas innecesarias en el mismo entorno; no borres el flujo principal."],
- ["Solicitar decisión","En rama verdadera agrega Iniciar y esperar una aprobación → Aprobar/Rechazar: primera respuesta. Título: PL900 - [Titulo]. Asignado a: tu buzón de prueba autorizado o compañero designado. Detalles: Código e ImporteARS."],
- ["Evaluar resultado","Debajo de aprobación, condición Resultado (Outcome) es igual a Approve (valor interno; verifica en una ejecución de prueba). Si sí: Dataverse → Actualizar una fila, ID de fila del desencadenador, EstadoSolicitud = Aprobada. Si no: EstadoSolicitud = Rechazada. Deja rama de importe bajo sin acción."],
- ["Probar sin bloquear clase","Crea una fila nueva de 75000, abre la aprobación en Centro de aprobaciones, aprueba y revisa EstadoSolicitud e historial. Repite con una fila nueva única y rechaza. Prepara ambos resultados antes de clase."]
- ],checks:["El correo invita a decidir; no se interpreta como decisión.","Una prueba Aprobada y otra Rechazada quedan visibles en Dataverse.","No se re-dispara por actualizar estado (tipo Agregado)."],
- fallback:"Si el aprovisionamiento de aprobaciones o licencias bloquea, muestra una ejecución previamente preparada o simula la decisión con una condición manual. No emplees facturas ni aprobadores reales.",
- links:[["Acciones de aprobación","https://learn.microsoft.com/troubleshoot/power-platform/power-automate/approvals/differences-between-flow-approval-actions"]]
+  "id": "03-06",
+  "revision": 2,
+  "cl": 3,
+  "title": "Flujo instantáneo · Aprobación de compra",
+  "slides": "103, 106, 112–114",
+  "time": "15 min · demo opcional",
+  "kind": "Demo opcional",
+  "portal": "flows",
+  "problem": "Tras identificar stock bajo, el responsable de almacén necesita solicitar una compra sin aprobarla por su cuenta.",
+  "solution": "Un flujo de nube instantáneo recibe los datos de una solicitud ficticia, envía una aprobación a Outlook y espera la decisión humana. No crea un pedido, ni actualiza mercadería, ni autoriza pagos reales.",
+  "analogy": "La solicitud llega a la bandeja; el supervisor decide, no el sistema.",
+  "nodes": [
+    [
+      "Disparador manual",
+      "Producto, cantidad, importe"
+    ],
+    [
+      "Aprobaciones",
+      "Iniciar y esperar"
+    ],
+    [
+      "Outlook / aprobaciones",
+      "Decisión humana"
+    ],
+    [
+      "Historial",
+      "Resultado"
+    ]
+  ],
+  "branch": true,
+  "verification": "Prueba docente del 29/12/2026 en Labs: se observó la ejecución En espera y se recibió la solicitud de aprobación en Outlook. Los marcadores del cuerpo aparecieron como texto literal; sustituirlos por contenido dinámico. La respuesta final y ambas ramas opcionales no están verificadas.",
+  "steps": [
+    [
+      "0–2 min · Crear un flujo instantáneo",
+      "Abre Power Automate en {{ENTORNO}}. Crear → Flujo de nube instantáneo (no automatizado). Nombre: PL900 - Aprobacion de Compra. Selecciona Desencadenar un flujo manualmente → Crear. Deja intacto el flujo de alerta de stock. Usa tu cuenta de prueba y no crees otra tabla de solicitudes."
+    ],
+    [
+      "2–4 min · Agregar entradas",
+      "Abre el desencadenador y pulsa Agregar una entrada tres veces: Texto → Producto; Número → Cantidad; Número → ImporteARS. Estas entradas representan una solicitud de compra de prueba. No se leen automáticamente de Dataverse."
+    ],
+    [
+      "4–8 min · Configurar aprobación",
+      "Agrega una acción del conector Aprobaciones → Iniciar y esperar una aprobación. Tipo: Aprobar/Rechazar - Primero en responder. Título: PL900 - Solicitud de compra. Asignado a: tu propio correo autorizado en el tenant. Notificaciones: Sí, si aparece. En Detalles pega la plantilla y elimina los marcadores [Producto], [Cantidad] e [ImporteARS], sustituyéndolos por los tres tokens desde Contenido dinámico del desencadenador manual.",
+      [
+        [
+          "Título",
+          "PL900 - Solicitud de compra"
+        ],
+        [
+          "Detalles (sustituir cada marcador por token dinámico)",
+          "Solicitud de reposición de mercadería\n\nProducto: [Producto]\nCantidad solicitada: [Cantidad]\nImporte ARS: [ImporteARS]\n\nMotivo: reposición de inventario.\nPor favor, aprobar o rechazar la solicitud."
+        ]
+      ]
+    ],
+    [
+      "8–10 min · Probar la solicitud",
+      "Guarda o publica. Probar → Manualmente → Ejecutar flujo (también desde Mis flujos → Ejecutar). Introduce Producto = Aceite lubricante 5 L; Cantidad = 10; ImporteARS = 243000. El monto es un dato ficticio para la prueba (10 × 24300). Verifica que la acción queda En espera: eso es normal, porque espera respuesta humana."
+    ],
+    [
+      "10–13 min · Recibir y decidir",
+      "Abre Outlook y busca PL900 - Solicitud de compra, o Power Automate → Aprobaciones → Recibidas. Confirma que llegó el correo con producto, cantidad e importe reales; si aparecen marcadores literales, vuelve a editar y usa contenido dinámico. Selecciona Approve/Aprobar, escribe un comentario de prueba y pulsa Submit/Enviar. También puedes rechazar en una ejecución distinta. No dejes aprobaciones de prueba pendientes."
+    ],
+    [
+      "13–15 min · Revisar resultado",
+      "Regresa a Power Automate y revisa el historial; tras responder, el estado debe cambiar de En espera a Correcto y mostrar la salida Resultado (Outcome). La recepción del correo es evidencia de notificación, no prueba de aprobación completada. Para PL-900 basta con demostrar recepción, espera y decisión; no hace falta crear otro flujo."
+    ],
+    [
+      "Extensión opcional · Notificar el resultado",
+      "Si queda tiempo, agrega Control → Condición después de aprobación. Izquierda: Resultado (Outcome) de Aprobaciones; operador: es igual a; derecha: Approve. En rama verdadera envía un correo de prueba con asunto Compra aprobada; en falsa, Compra rechazada. Ejecuta pruebas separadas y verifica el resultado. No es necesario para el alcance principal ni modifica una tabla."
+    ]
+  ],
+  "checks": [
+    "El flujo instantáneo se inicia por decisión del usuario, no por evento en Dataverse.",
+    "La solicitud llega a Outlook y la ejecución queda En espera (evidencia docente).",
+    "Los datos de entrada deben llegar como valores, no marcadores literales (corrección pendiente de confirmar).",
+    "El historial debe mostrar la respuesta humana, tras enviar el formulario (pendiente de validar)."
+  ],
+  "fallback": "Si la acción permanece En espera, responde en Outlook o Aprobaciones → Recibidas; comprueba el destinatario y que sea una cuenta válida. Si el servicio no está aprovisionado o los permisos/licencias no permiten aprobar, muestra la ejecución previa y explica el proceso sin afirmar que la aprobación terminó.",
+  "links": [
+    [
+      "Introducción a las aprobaciones",
+      "https://learn.microsoft.com/power-automate/get-started-approvals"
+    ],
+    [
+      "Diferencias entre acciones de aprobación",
+      "https://learn.microsoft.com/troubleshoot/power-platform/power-automate/approvals/differences-between-flow-approval-actions"
+    ]
+  ],
+  "copy": [
+    [
+      "Datos de prueba",
+      "Producto: Aceite lubricante 5 L\nCantidad: 10\nImporteARS: 243000"
+    ],
+    [
+      "Comentario de aprobación (solo prueba)",
+      "Compra autorizada para reposición de inventario."
+    ]
+  ]
 },
 {
- id:"03-07",cl:3,title:"Reporte programado de pendientes",slides:"103, 109",time:"8 min · respaldo",kind:"Demo opcional",portal:"flows",
- problem:"El supervisor debe abrir la aplicación cada mañana para saber qué solicitudes siguen pendientes.",solution:"Un flujo programado recupera filas de prueba con estado Nueva y envía un resumen, sin dispararse por cada alta.",analogy:"Un reloj recuerda revisar el buzón a una hora fija.",
- nodes:[["Recurrencia","Cada día"],["Dataverse","Listar filas"],["Filtrar matriz","EstadoSolicitud = Nueva"],["Componer / correo","Resumen"]],
- prep:true,
- steps:[
- ["Crear flujo","Crea flujo de nube programado PL900-Pendientes-<sufijo>. Recurrencia diaria a las 08:00, zona horaria del usuario. No habilites una frecuencia corta en tenant compartido."],
- ["Consultar filas","Microsoft Dataverse → Listar filas. Tabla personal de prueba, limita filas a 20 para demo. Agrega Filtrar matriz (origen value de Listar filas) y condición EstadoSolicitud igual a Nueva."],
- ["Generar resumen","Agrega Crear tabla HTML con la salida de Filtrar matriz y columnas personalizadas Código, Título, Área y EstadoSolicitud; en el diseñador usa contenido dinámico o selecciona cada campo del elemento actual. Usa Componer para inspección o enviar correo al propio buzón."],
- ["Validar","Guarda, ejecuta prueba manual si está disponible y revisa historial; confirma que excluye Aprobada y Rechazada. Desactiva el flujo programado al terminar para no enviar mensajes diarios."]
- ],checks:["Solo solicitudes Nuevas aparecen en el resumen.","Se contrasta disparo programado frente al evento de alta."],
- fallback:"Si no puedes consultar Dataverse, usa un array de ejemplo con Componer y Filtrar matriz como demostración conceptual.",
- links:[["Flujos programados","https://learn.microsoft.com/power-automate/run-scheduled-tasks"]]
+  "id": "03-07",
+  "revision": 2,
+  "cl": 3,
+  "title": "Flujo programado · Reporte diario de inventario",
+  "slides": "103, 109, 112–114",
+  "time": "10 min · demo opcional",
+  "kind": "Demo opcional",
+  "portal": "flows",
+  "problem": "El supervisor necesita revisar el inventario cada mañana sin abrir manualmente la aplicación de mercadería.",
+  "solution": "Un flujo programado recupera hasta 20 registros de la misma tabla Dataverse, genera una tabla HTML y envía un correo al buzón de prueba.",
+  "analogy": "Un despertador que prepara y entrega un informe a una hora establecida.",
+  "nodes": [
+    [
+      "Recurrence",
+      "Cada día · 08:00"
+    ],
+    [
+      "Dataverse",
+      "Enumerar filas · hasta 20"
+    ],
+    [
+      "Operaciones de datos",
+      "Crear tabla HTML"
+    ],
+    [
+      "Outlook",
+      "Un correo con la tabla"
+    ]
+  ],
+  "verification": "El docente configuró el flujo 03-07 en Labs el 29/12/2026 y comunicó que terminó la demo. La captura muestra la acción de correo y el token Output disponible. No se verificó de forma independiente el correo recibido ni el historial; validar ambos en la siguiente reproducción.",
+  "downloads": [
+    [
+      "Descargar Excel de mercadería (si aún no tienes la tabla)",
+      "datos/Mercaderia_PL900.xlsx"
+    ]
+  ],
+  "steps": [
+    [
+      "0–2 min · Crear flujo programado",
+      "En {{ENTORNO}}, Crear → Flujo de nube programado (no automatizado). Nombre: PL900 - Reporte Diario de Inventario. Frecuencia Día, intervalo 1; configura 08:00 en zona horaria de Bolivia (UTC-4) o la zona de práctica que corresponda. Selecciona fecha de inicio adecuada y confirma la periodicidad en Recurrence. No habilites recurrencia frecuente en un entorno compartido."
+    ],
+    [
+      "2–4 min · Enumerar filas de Dataverse",
+      "Agrega Microsoft Dataverse → Enumerar filas (Listar filas / List rows). Selecciona Agricultural Inventory Items, o el nombre visible de la tabla de mercadería importada en 03-04. Seleccionar columnas y Filtrar filas: vacíos en esta demo de datos ficticios. Recuento de filas: 20 (máximo, no garantía de 20). Si los desplegables están vacíos, usa diseñador clásico o revisa conexión y entorno. No crees otra tabla."
+    ],
+    [
+      "4–6 min · Crear tabla HTML",
+      "Agrega Operaciones de datos → Crear tabla HTML. Desde: selecciona value de Enumerar filas desde Contenido dinámico; puede mostrarse como lista de elementos. No escribas value como texto ni selecciones un campo de una sola fila. Columnas: Automático para la primera prueba: incluye campos técnicos, por eso usa solo datos de práctica autorizados."
+    ],
+    [
+      "6–8 min · Enviar correo",
+      "Agrega Office 365 Outlook → Enviar correo electrónico (V2). Para: tu propio buzón de prueba. Asunto: PL900 - Reporte Diario de Inventario. Escribe la plantilla en Cuerpo, coloca el cursor al final y selecciona Output (Salida) de Crear tabla HTML desde contenido dinámico. No uses tokens individuales de Enumerar filas (podrían causar un bucle de correos). Si el conector muestra opción Is HTML, actívala; en V2 el cuerpo admite HTML.",
+      [
+        [
+          "Asunto",
+          "PL900 - Reporte Diario de Inventario"
+        ],
+        [
+          "Cuerpo (al final insertar el token Output)",
+          "Buenos días,\n\nAdjunto el reporte diario de existencias de mercadería.\n\nInventario actualizado:"
+        ]
+      ]
+    ],
+    [
+      "8–10 min · Publicar y probar",
+      "Guarda/publica; Probar → Manualmente → Ejecutar flujo. Si la prueba manual no está disponible, programa una única ejecución de prueba para una hora próxima, verifica y desactiva. No es necesario esperar al día siguiente. Revisa historial de Recurrence → Enumerar filas → Crear tabla HTML → Enviar correo: todas deben terminar correctamente. Comprueba en Outlook que llegó un solo mensaje con el conjunto de mercadería, no uno por fila."
+    ],
+    [
+      "Cerrar la demo y mejora opcional",
+      "Desactiva el flujo programado al terminar (Mis flujos → Desactivar) para evitar correos diarios. Opcionalmente personaliza columnas de Crear tabla HTML: Producto, Codigo, StockActual y StockMinimo. Verifica los nombres lógicos reales de esa tabla en Dataverse antes de usar expresiones item(); no inventes prefijos ni nombres. Si el diseñador genera un bucle al elegir el token de una fila, vuelve a usar el array value y mapea con el elemento actual. No envíes campos técnicos o datos reales a destinatarios externos."
+    ]
+  ],
+  "checks": [
+    "Se demuestra el disparador por periodicidad frente a un trigger manual o un evento de actualización.",
+    "La salida value contiene hasta 20 filas de mercadería; HTML recibe el array.",
+    "El destinatario recibe un solo mensaje con tabla (comprobar correo e historial).",
+    "La recurrencia se desactiva tras la prueba."
+  ],
+  "fallback": "Si falla Enumerar filas, revisa la conexión, licencia/permiso Dataverse, tenant y tabla. Si no hay buzón, usa Componer con la salida HTML y revisa el historial, sin afirmar que se envió correo. Verifica que usas el Output de Crear tabla HTML y no el token de una fila dentro de un bucle.",
+  "links": [
+    [
+      "Flujos programados",
+      "https://learn.microsoft.com/power-automate/run-scheduled-tasks"
+    ],
+    [
+      "Enumerar filas de Dataverse",
+      "https://learn.microsoft.com/power-automate/dataverse/list-rows"
+    ],
+    [
+      "Operaciones de datos · Crear tabla HTML",
+      "https://learn.microsoft.com/power-automate/data-operations"
+    ]
+  ]
 },
 {
  id:"03-LAB",cl:3,title:"Laboratorio individual: cinco procesos empresariales",slides:"96–115",time:"35 min · 19:25–20:00 BO",kind:"Lab individual",portal:"flows",
