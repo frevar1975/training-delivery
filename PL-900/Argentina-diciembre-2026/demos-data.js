@@ -38,16 +38,132 @@ const docDemos = [
  links:[["Conceptos de soluciones","https://learn.microsoft.com/power-platform/alm/solution-concepts-alm"]]
 },
 {
- id:"03-04",cl:3,title:"Power Apps: del registro a la automatización",slides:"84–95",time:"5 min · dentro de teoría",kind:"Microdemo",portal:"apps",
- problem:"Una persona captura ingresos de mercadería por móvil y un supervisor necesita gestionar los registros.",solution:"Reutiliza la app construida en la clase anterior y contrasta canvas con model-driven, sin reconstruirla.",analogy:"Un formulario diseñado a medida frente a un formulario organizado alrededor del modelo de datos.",
- nodes:[["Operador","Canvas app"],["Dataverse","Tabla e ingreso"],["Supervisor","Vistas y formularios"],["Power Automate","Reacciona al alta"]],
- steps:[
- ["Abrir la app previa","En {{ENTORNO}} abre la aplicación de mercadería que se creó el 22/12. Ejecuta vista previa o reproducción, sin modificar datos reales."],
- ["Mostrar la tabla","Identifica la tabla y sus columnas. Crea un registro ficticio si está autorizado; señala cómo queda guardado y cómo aparece en una vista."],
- ["Comparar modelos","Canvas: experiencia de usuario y controles. Model-driven: formularios y vistas de Dataverse. Explica que guardar datos no equivale a enviar una notificación; eso viene en el siguiente flujo."]
- ],checks:["El registro de prueba aparece en la tabla correcta.","El grupo puede elegir canvas o model-driven para un escenario."],
- fallback:"Si la app no está publicada o disponible, abre la tabla en Maker y agrega un registro de prueba; no rehagas la app durante clase.",
- links:[["Maker Portal","https://make.powerapps.com/"],["Tipos de Power Apps","https://learn.microsoft.com/power-apps/powerapps-overview"]]
+  "id": "03-04",
+  "revision": 2,
+  "cl": 3,
+  "title": "Power Apps: Canvas y Model-driven con la misma tabla",
+  "slides": "84–95 · 87 y 88",
+  "time": "10 min en clase · 13–15 min recorrido completo",
+  "kind": "Microdemo",
+  "portal": "apps",
+  "problem": "El operador necesita registrar mercadería en una interfaz sencilla; el supervisor requiere buscar, ordenar y administrar el mismo inventario.",
+  "solution": "Importar una tabla desde Excel a Dataverse, generar una Canvas App, personalizarla y crear una Model-driven App sobre la misma tabla. Verificar que ambas muestran el mismo registro.",
+  "analogy": "Dos puertas de atención con una sola base de datos: una interfaz personalizada y un puesto de gestión estructurado.",
+  "nodes": [
+    [
+      "Canvas App",
+      "Operador · captura"
+    ],
+    [
+      "Dataverse",
+      "Una tabla de mercadería"
+    ],
+    [
+      "Model-driven App",
+      "Supervisor · gestión"
+    ],
+    [
+      "Power Automate",
+      "Siguiente clase de automatización"
+    ]
+  ],
+  "downloads": [
+    [
+      "Descargar Excel de mercadería (20 productos)",
+      "datos/Mercaderia_PL900.xlsx"
+    ]
+  ],
+  "steps": [
+    [
+      "PREPARACIÓN · Descargar el Excel",
+      "Descarga Mercaderia_PL900.xlsx de esta página. Tiene 20 productos ficticios, StockActual, StockMinimo, CostoUnitarioARS y otras columnas. Si ya importaste la tabla en {{ENTORNO}}, no vuelvas a cargarla: pasa directamente al paso 3."
+    ],
+    [
+      "CANVAS · Importar y generar aplicación",
+      "En make.powerapps.com verifica el entorno {{ENTORNO}}. Inicio → Comenzar con datos → Cargar archivo → Seleccionar desde el dispositivo. Elige el Excel. Revisa el nombre de tabla; puede generarse como Agricultural Inventory Item. Producto debe ser texto y servir de nombre principal si está disponible; Codigo, Categoria, Proveedor y Ubicacion son texto, StockActual y StockMinimo son enteros; CostoUnitarioARS es decimal o moneda. Si seleccionas propiedad de fila, usa Usuario o equipo para la práctica personal. Pulsa Guardar y abrir aplicación. Espera a que estén importados los 20 registros."
+    ],
+    [
+      "CANVAS · Probar registro existente",
+      "Ya en Power Apps Studio, pulsa el triángulo ▶ (vista previa, o F5). Busca Semillas de soja (M002). Pulsa el lápiz de edición, cambia StockActual de 35 a 45 y guarda con la marca de verificación. Si la tabla ya fue modificada antes, usa otro valor de prueba y anótalo. Vuelve al diseñador con Esc."
+    ],
+    [
+      "CANVAS · Cambiar título y color",
+      "En la vista de árbol expande ScreenContainer1 y selecciona la etiqueta o encabezado que muestra el nombre de la app. En el selector de propiedades superior, elige Text e introduce el título. Para la propiedad Fill, selecciona el contenedor o encabezado que tiene el fondo azul y aplica la fórmula. Si el color está vinculado a una propiedad de tema, usa una opción personalizada disponible. No apliques Fill a toda la pantalla accidentalmente.",
+      [
+        [
+          "Text (título)",
+          "\"Sistema de Inventario\""
+        ],
+        [
+          "Fill (color morado, editor en español)",
+          "RGBA(116; 39; 116; 1)"
+        ]
+      ]
+    ],
+    [
+      "CANVAS · Agregar botón con Power Fx",
+      "En el menú izquierdo pulsa + (Insertar) → Botón. Inserta el botón dentro de un contenedor que permita mostrarlo. Selecciona el botón, configura su texto como Verificar inventario y elige OnSelect en el selector de propiedades. Aplica la fórmula. El botón muestra un aviso; no valida ni cambia realmente los datos.",
+      [
+        [
+          "Text o etiqueta del botón",
+          "\"Verificar inventario\""
+        ],
+        [
+          "OnSelect (editor en español)",
+          "Notify(\"Inventario verificado\"; NotificationType.Success)"
+        ]
+      ]
+    ],
+    [
+      "CANVAS · Guardar y publicar",
+      "Pulsa F5 o ▶ y verifica que el botón muestra una notificación. Regresa al diseñador. Guarda (icono de disquete); si quieres mostrar la app publicada, haz clic en Publicar en el entorno de práctica. No compartas con usuarios fuera del laboratorio. La aplicación puede conservar el nombre Agricultural Inventory Item o renombrarse desde sus detalles."
+    ],
+    [
+      "MODEL-DRIVEN · Crear solución de práctica",
+      "Regresa a make.powerapps.com y confirma {{ENTORNO}}. Menú izquierdo → Soluciones. Abre una solución no administrada de práctica o selecciona Nueva solución. Nombre: PL900 Gestión de Mercadería; elige un publicador permitido (si ya tienes uno de laboratorio, reutilízalo). Crea la solución. En ella selecciona Agregar existente → Tabla y elige la tabla importada si aún no forma parte de la solución. No crees una segunda tabla ni elijas una tabla de otro alumno."
+    ],
+    [
+      "MODEL-DRIVEN · Crear aplicación",
+      "Dentro de la solución selecciona Nuevo → Aplicación → Aplicación basada en modelo (Model-driven app). Nombre: PL900 Gestión de Mercadería. Pulsa Crear para abrir el diseñador moderno."
+    ],
+    [
+      "MODEL-DRIVEN · Agregar la tabla existente",
+      "En el diseñador pulsa Agregar página → Tabla de Dataverse. Busca Agricultural Inventory Item (o el nombre con que importaste Mercaderia). Selecciona esa tabla y Agregar. Observa la vista previa de la lista y el formulario generados. No diseñes pantallas desde cero. Si no aparecen todas las columnas, utiliza una vista o formulario de práctica existente; opcionalmente ajusta su diseño en otra sesión."
+    ],
+    [
+      "MODEL-DRIVEN · Guardar, publicar y ejecutar",
+      "Pulsa Guardar y publicar (o Guardar y luego Publicar). Pulsa ▶ Reproducir para abrir la aplicación. Busca el código M002 o el producto Semillas de soja. Abre el registro y confirma el stock 45 (o el valor de prueba anotado). Si no lo ves, actualiza la vista y confirma tabla, entorno y permisos."
+    ],
+    [
+      "INTEGRACIÓN · Evidencia entre ambas apps",
+      "Desde Canvas ajusta StockActual de M002 a 48 y guarda. En Model-driven actualiza la vista o vuelve a abrir M002: debe aparecer 48 sin reimportar Excel. Prueba el sentido inverso si hay tiempo: edita a 50 desde Model-driven, guarda y actualiza Canvas; vuelve a abrir el registro. Explica: una tabla, dos interfaces. La importación creó una tabla en Dataverse, no una sincronización en vivo con el Excel original."
+    ],
+    [
+      "CIERRE · Comparar y conectar con Power Automate",
+      "Canvas prioriza diseño y controles personalizados, con varios orígenes posibles. Model-driven utiliza Dataverse, con vistas y formularios estructurados. Pregunta: ¿qué usarías para registrar stock desde móvil y qué para el supervisor? Muestra el caso de stock actual ≤ mínimo (p. ej. M010 Film stretch: 0 y 15), que servirá de ejemplo para un flujo. El recorrido completo tarda 13–15 min; durante el bloque de 10 min, prepara la importación antes de la clase y usa los pasos de visualización y comprobación."
+    ]
+  ],
+  "checks": [
+    "El Excel se importa una sola vez y la tabla muestra 20 productos ficticios.",
+    "Canvas permite editar el registro M002 y muestra una notificación con el botón.",
+    "Model-driven utiliza exactamente la misma tabla y muestra el stock modificado al actualizar la vista.",
+    "Se explica diferencia entre interfaz de usuario y datos, sin confundir app publicada con solución administrada."
+  ],
+  "fallback": "Si no hay permiso o licencia para crear una de las apps, utiliza la tabla de prueba desde Maker y muestra ambas experiencias en un entorno autorizado. Si faltan registros, espera a que finalice la importación y valida todas las filas. Si Power Fx usa comas en tu configuración, sustituye los separadores de argumentos por comas. No vuelvas a importar el Excel si la tabla ya existe.",
+  "links": [
+    [
+      "Importar Excel a Dataverse y crear Canvas",
+      "https://learn.microsoft.com/power-apps/maker/canvas-apps/get-started-create-from-data"
+    ],
+    [
+      "Crear Canvas a partir de Dataverse",
+      "https://learn.microsoft.com/power-apps/maker/canvas-apps/data-platform-create-app-scratch"
+    ],
+    [
+      "Crear Model-driven desde una solución",
+      "https://learn.microsoft.com/power-apps/maker/model-driven-apps/create-model-driven-app"
+    ]
+  ]
 },
 {
  id:"03-05",cl:3,title:"Alerta automática por importe",slides:"96–105, 108, 112–114",time:"15 min · 19:10–19:25 BO",kind:"Demo principal",portal:"flows",

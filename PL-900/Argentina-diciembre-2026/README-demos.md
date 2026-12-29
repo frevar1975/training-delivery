@@ -13,7 +13,7 @@ También se puede abrir index.html localmente; se recomienda HTTP para la funci�
 
 ## Antes de impartir
 1. Selecciona perfil (tenant del curso, M365 antiguo o Copilot MCT). Introduce dominio y entorno; comprueba manualmente la sesión de los portales.
-2. Prepara una tabla de prueba propia según la guía; CSV disponible en datos/. No sobreescribas aplicaciones de alumnos.
+2. Para la demo 03-04, descarga datos/Mercaderia_PL900.xlsx (20 productos) e importa una sola vez; sigue el recorrido Canvas y Model-driven en el índice. Para las otras demos, prepara una tabla de solicitudes propia con el CSV disponible en datos/. No sobreescribas aplicaciones de alumnos.
 3. Verifica licencias, roles, conectores, buzón de prueba. Prepara las dos ramas de alerta y prepara el conocimiento del agente con tiempo.
 4. El flujo opcional de aprobación se deja listo antes de clase. No habilites la programación recurrente al finalizar.
 5. Utiliza únicamente datos ficticios; sin nombres de alumnos, tokens, correos reales o credenciales. El progreso es local al navegador.
