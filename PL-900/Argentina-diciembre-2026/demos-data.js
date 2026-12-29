@@ -166,21 +166,122 @@ const docDemos = [
   ]
 },
 {
- id:"03-05",cl:3,title:"Alerta automática por importe",slides:"96–105, 108, 112–114",time:"15 min · 19:10–19:25 BO",kind:"Demo principal",portal:"flows",
- problem:"Compras y contabilidad revisan manualmente cada solicitud para saber si requiere revisión.",solution:"Una fila agregada inicia un flujo y una condición decide si el importe ficticio de ARS 50.000 exige una alerta.",analogy:"Un timbre avisa que llegó una ficha; una regla separa las fichas que necesitan atención.",
- nodes:[["Power Apps / tabla","Alta de solicitud"],["Dataverse","Trigger: agregado"],["Condición","ImporteARS ≥ 50000"],["Outlook / Componer","Sí: alerta · No: omitir"]],
- branch:true,prep:true,
- steps:[
- ["Preparar la tabla (antes de clase)","En {{ENTORNO}}, crea o reutiliza una tabla de prueba según la sección Preparación. Usa propietario usuario/equipo para ámbito Usuario. Si reutilizas la app de mercadería, confirma que existan campos equivalentes y adapta únicamente los mapeos."],
- ["Crear el flujo","En make.powerautomate.com y el entorno {{ENTORNO}}, Crear → Flujo de nube automatizado. Nombre: PL900-Alerta-<sufijo>. Selecciona Microsoft Dataverse → Cuando se agrega, modifica o elimina una fila. Tipo de cambio: Agregado. Tabla: Solicitudes operativas PL900 (o la propia con sufijo). Ámbito: Usuario si registras tus propias filas. Organización solo en entorno aislado autorizado."],
- ["Agregar condición","Añade Control → Condición. Izquierda: contenido dinámico ImporteARS; operador es mayor o igual que; derecha: número 50000 (sin separador de miles, no como texto)."],
- ["Configurar la rama verdadera","Agrega Office 365 Outlook → Enviar un correo electrónico (V2). Para: tu propio buzón de prueba autorizado. Asunto: PL900 | Revisión requerida | [Titulo dinámico]. Cuerpo: Código, Área e ImporteARS tomados del desencadenador. Si no hay buzón, usa Operaciones de datos → Componer con el mismo contenido."],
- ["Dejar rama falsa sin acción","No envía correo. Guarda y activa el flujo. No cambies al tipo Modificado: así evitas volver a disparar el flujo por una actualización posterior."],
- ["Probar las dos ramas","Crea dos filas NUEVAS, después de guardar: P-ALTA 75000 y P-BAJA 15000. Abre el historial de ejecuciones y los detalles de la condición; confirma correo/Componer en alta y omisión en baja."]
- ],checks:["P-ALTA: condición verdadera y acción ejecutada.","P-BAJA: condición falsa y acción omitida; el flujo puede haber terminado correctamente.","Se muestra el historial y se identifica el trigger, condición y acción."],
- fallback:"Si no hay ejecución, revisa tenant, entorno, tabla, que esté activo, propiedad de la fila y permisos del trigger. En caso de conector premium no disponible, demuestra con una lista privada de SharePoint: al crear elemento → condición ImporteARS → Componer. No presenta la simulación como ejecución de Dataverse.",
- links:[["Desencadenador de Dataverse","https://learn.microsoft.com/power-automate/dataverse/create-update-delete-trigger"],["Power Automate","https://make.powerautomate.com/"]],
- copy:[["Datos de prueba · crear después de activar el flujo","P-ALTA | Compra de insumos | Agro | 75000 | Alta | Nueva\nP-BAJA | Material de oficina | Administración | 15000 | Normal | Nueva"],["Plantilla de mensaje (insertar contenido dinámico)","PL900 | Revisión requerida | [Titulo]\nCódigo: [Codigo]\nÁrea: [Area]\nImporte ARS: [ImporteARS]"]]
+  "id": "03-05",
+  "revision": 2,
+  "cl": 3,
+  "title": "Alerta automática de stock",
+  "slides": "96–105, 108, 112–114",
+  "time": "15 min · 19:10–19:25 BO",
+  "kind": "Demo principal",
+  "portal": "flows",
+  "problem": "Almacén y compras necesitan detectar a tiempo el nivel mínimo de mercadería sin revisar manualmente cada registro.",
+  "solution": "Una actualización de la tabla de mercadería en Dataverse inicia un flujo de nube automatizado; si StockActual es menor o igual que StockMinimo, se envía una alerta por Outlook.",
+  "analogy": "Un sensor de depósito avisa al responsable de compras cuando el inventario alcanza el umbral de reposición.",
+  "nodes": [
+    [
+      "Power Apps",
+      "Modificar stock"
+    ],
+    [
+      "Dataverse",
+      "Trigger: actualizar"
+    ],
+    [
+      "Condición",
+      "StockActual ≤ StockMinimo"
+    ],
+    [
+      "Outlook",
+      "Sí: alerta · No: omitir"
+    ]
+  ],
+  "branch": true,
+  "verification": "Prueba docente del 29/12/2026: se recibió el correo de reposición M014 con stock actual 5 y mínimo 8 (captura de Outlook). Falta confirmar la rama negativa y el historial de ejecución. No se incluyen capturas con identidades o información del tenant.",
+  "downloads": [
+    [
+      "Descargar Excel de mercadería (si aún no tienes la tabla)",
+      "datos/Mercaderia_PL900.xlsx"
+    ]
+  ],
+  "steps": [
+    [
+      "0–2 min · Reutilizar la tabla de la demo 03-04",
+      "Abre Power Apps en {{ENTORNO}} (Labs en la prueba docente). Verifica que existe Agricultural Inventory Item (puede mostrarse en plural) y la aplicación basada en modelo PL900 - Gestión de Mercadería. Confirma que M014 Aceite lubricante 5 L tiene StockActual y StockMinimo numéricos; el mínimo de la prueba es 8. No vuelvas a importar Excel ni crees otra tabla si ya existe."
+    ],
+    [
+      "2–4 min · Elegir el entorno y crear el flujo",
+      "Abre make.powerautomate.com con la misma cuenta y selecciona {{ENTORNO}} arriba a la derecha, no el entorno predeterminado si la tabla está en Labs. Crear → Flujo de nube automatizado. Nombre: PL900 - Alerta de Stock (agrega un sufijo si compartes entorno). Selecciona Microsoft Dataverse → Cuando se agrega, modifica o elimina una fila → Crear."
+    ],
+    [
+      "Elegir el diseñador",
+      "Si Tipo de cambio, Nombre de tabla o Ámbito no muestran opciones en el diseñador nuevo, desactiva Nuevo diseñador arriba a la derecha. En la prueba docente, el diseñador clásico mostró los desplegables correctamente. Si tampoco aparecen, revisa la conexión de Dataverse en Conexiones y autentícate con la cuenta autorizada; no cambies el entorno ni importes otra vez."
+    ],
+    [
+      "4–5 min · Configurar el desencadenador",
+      "Tipo de cambio: Actualizar (equivale a Modificado). Nombre de tabla: Agricultural Inventory Items o el nombre real de la tabla importada. Ámbito: Organización únicamente en entorno personal/aislado autorizado, como Labs en esta prueba; si compartes entorno y la tabla permite propiedad usuario/equipo, selecciona Usuario para tus propios registros. Seleccionar columnas y Filtrar filas: vacíos para la demo. Verifica que los permisos Dataverse permiten el desencadenador."
+    ],
+    [
+      "5–7 min · Crear condición",
+      "En el diseñador clásico pulsa + Nuevo paso → Control → Condición. En izquierda elige StockActual de Contenido dinámico; operador: es menor o igual que; en derecha elige StockMinimo de Contenido dinámico. No escribas los nombres de columnas como texto. La condición compara ambos valores numéricos de la fila actualizada."
+    ],
+    [
+      "7–10 min · Configurar En caso positivo",
+      "Dentro del recuadro verde, Agregar una acción → Office 365 Outlook → Enviar un correo electrónico (V2). Para: tu propio buzón de prueba autorizado. Asunto: PL900 - Alerta de stock bajo. Pega la plantilla del cuerpo y sustituye cada marcador por el contenido dinámico de Dataverse (Producto, Codigo, StockActual, StockMinimo). Si no hay buzón disponible, usa Operaciones de datos → Componer como alternativa, sin afirmar que se envió correo.",
+      [
+        [
+          "Asunto",
+          "PL900 - Alerta de stock bajo"
+        ],
+        [
+          "Cuerpo (reemplazar marcadores por contenido dinámico)",
+          "Se requiere reposición de mercadería.\n\nProducto: [Producto]\nCódigo: [Codigo]\nStock actual: [StockActual]\nStock mínimo: [StockMinimo]\n\nSolicitar reposición al departamento de compras."
+        ]
+      ]
+    ],
+    [
+      "En caso negativo y guardar",
+      "Deja vacía la rama roja. Guarda el flujo y confirma que está activado (publica si tu diseñador lo solicita). No agregues acciones que modifiquen la misma fila; podrían volver a disparar el flujo. Con columnas sin filtrar, cualquier actualización de la fila puede dispararlo; la condición vuelve a evaluar el stock y puede repetir alertas mientras siga bajo."
+    ],
+    [
+      "10–12 min · Prueba positiva desde Power Apps",
+      "En Power Automate pulsa Probar → Manualmente → Probar, para esperar un evento nuevo. En otra pestaña abre Power Apps → Aplicaciones → PL900 - Gestión de Mercadería → Reproducir. Busca M014 Aceite lubricante 5 L. Cambia StockActual a 5 (si ya es 5, pon primero 15 y guarda, luego vuelve a 5). Mantén StockMinimo = 8. Guarda. La actualización inicia el flujo automáticamente; no se ejecuta un botón manual en Power Apps."
+    ],
+    [
+      "12–13 min · Comprobar Outlook e historial",
+      "Regresa al flujo, abre su historial y revisa el trigger, la condición verdadera y la acción de correo correcta; luego abre tu buzón. La alerta debe indicar Producto Aceite lubricante 5 L, Código M014, Stock actual 5, Stock mínimo 8. El docente recibió este correo el 29/12/2026."
+    ],
+    [
+      "13–15 min · Prueba negativa y cierre",
+      "Vuelve a M014 y guarda StockActual = 15, StockMinimo = 8. Confirma que el flujo se ejecuta pero la condición es falsa y la acción Outlook queda omitida; no debe llegar un nuevo correo de esa ejecución. Anota ambas evidencias. Si quieres reforzar el límite, prueba 8 = 8: también alerta. Restaura el dato de prueba cuando corresponda y desactiva el flujo si no lo necesitas."
+    ]
+  ],
+  "checks": [
+    "La misma tabla de mercadería alimenta Canvas, Model-driven y Power Automate; no hay duplicación de datos.",
+    "M014: 5 ≤ 8, condición verdadera y correo recibido (evidencia docente del 29/12/2026).",
+    "M014: 15 > 8, condición falsa y correo omitido (prueba de cierre pendiente de confirmar).",
+    "Se revisa el historial y se explica la diferencia entre probar un flujo y dispararlo mediante un evento real."
+  ],
+  "fallback": "Si los desplegables están vacíos, cambia al diseñador clásico; revisa cuenta, entorno y conexión Dataverse si persiste. Si no se dispara el flujo, revisa estado activo, permisos del registro y del desencadenador, y que realmente guardaste una actualización después de activar. Si no hay licencia/conector premium, utiliza un flujo instantáneo con dos entradas numéricas y Componer para enseñar la condición; no lo presentes como ejecución real de Dataverse.",
+  "links": [
+    [
+      "Desencadenador de Dataverse",
+      "https://learn.microsoft.com/power-automate/dataverse/create-update-delete-trigger"
+    ],
+    [
+      "Administrar conexiones",
+      "https://learn.microsoft.com/power-automate/add-manage-connections"
+    ],
+    [
+      "Power Automate",
+      "https://make.powerautomate.com/"
+    ]
+  ],
+  "copy": [
+    [
+      "Pruebas de M014 (no crear filas nuevas)",
+      "Positiva | Aceite lubricante 5 L | M014 | StockActual=5 | StockMinimo=8 | Correo\nNegativa | Aceite lubricante 5 L | M014 | StockActual=15 | StockMinimo=8 | Sin correo\nLímite opcional | M014 | StockActual=8 | StockMinimo=8 | Correo"
+    ]
+  ]
 },
 {
  id:"03-06",cl:3,title:"Aprobación de facturas y compras",slides:"106",time:"10 min · respaldo preconfigurado",kind:"Demo opcional",portal:"flows",
