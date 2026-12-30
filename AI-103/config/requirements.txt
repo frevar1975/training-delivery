@@ -1,0 +1,5 @@
+# SDK 2.x para Foundry nuevo; la resolucion exacta se registra localmente.
+azure-ai-projects>=2.3.0,<3
+azure-identity>=1.19,<2
+openai>=2,<4
+python-dotenv>=1,<2
