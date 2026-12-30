@@ -7,9 +7,10 @@ param(
  [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$')][string]$ApproverAlias='LynneR',
  [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$')][string]$SecondApproverAlias='PattiF',
  [ValidateSet('Prepare','Configure','Eligible','MfaCheck','CA','Activate','Approve','Verify','Deactivate','RemoveEligibility')][string]$Mode='Prepare',
- [string]$RunFile,[switch]$Apply
+ [string]$RunFile,[switch]$Apply,[switch]$ReuseExistingPolicy
 )
 $ErrorActionPreference='Stop'
+if($ReuseExistingPolicy -and $Mode -ne 'Prepare'){throw 'ReuseExistingPolicy is only valid with Prepare.'}
 $g='https://graph.microsoft.com/v1.0'; $r="$g/roleManagement/directory"; $p="$g/policies/roleManagementPolicies"
 $marker='AB650 Lab 3 - Demo PIM reproducible'
 $ids=@('Expiration_EndUser_Assignment','Enablement_EndUser_Assignment','Approval_EndUser_Assignment')
@@ -43,6 +44,24 @@ function Rule-Body($rule) {
  default {throw 'Unknown rule'}
  }; $b
 }
+# Reuse only an exact, already configured lab policy. Never weaken or overwrite it.
+function Assert-ReusablePolicy($rules,$approverIds) {
+ $duration=@($rules|Where-Object id -eq 'Expiration_EndUser_Assignment')
+ $enablement=@($rules|Where-Object id -eq 'Enablement_EndUser_Assignment')
+ $approval=@($rules|Where-Object id -eq 'Approval_EndUser_Assignment')
+ $context=@($rules|Where-Object id -eq 'AuthenticationContext_EndUser_Assignment')
+ if($duration.Count -ne 1 -or $enablement.Count -ne 1 -or $approval.Count -ne 1 -or $context.Count -ne 1 -or $context[0].isEnabled -ne $false){throw 'Existing policy has unexpected rules or authentication context; do not reuse.'}
+ $s=$approval[0].setting; $st=@($s.approvalStages)
+ if($duration[0].maximumDuration -ne 'PT4H' -or $duration[0].isExpirationRequired -ne $true -or (@($enablement[0].enabledRules|Sort-Object) -join ',') -ne 'Justification,MultiFactorAuthentication' -or $s.isApprovalRequired -ne $true -or $s.isRequestorJustificationRequired -ne $true -or $s.isApprovalRequiredForExtension -ne $false -or $s.approvalMode -ne 'SingleStage' -or $st.Count -ne 1){throw 'Existing policy differs from lab duration, MFA, justification or approval settings; do not reuse.'}
+ $stage=$st[0]; $primary=@($stage.primaryApprovers)
+ if($stage.approvalStageTimeOutInDays -ne 1 -or $stage.isApproverJustificationRequired -ne $true -or $stage.isEscalationEnabled -ne $false -or $stage.escalationTimeInMinutes -ne 0 -or @($stage.escalationApprovers|Where-Object {$_}).Count -ne 0 -or $primary.Count -ne 2 -or @($primary|Where-Object {$_.'@odata.type' -ne '#microsoft.graph.singleUser' -or !$_.userId}).Count -ne 0 -or (@($primary|ForEach-Object {$_.userId}|Sort-Object) -join ',') -ne (@($approverIds|Sort-Object) -join ',')){throw 'Existing approval stage or approver identities differ from the lab. Do not reuse.'}
+}
+function Assert-ReusedPolicyLive {
+ $f=[Uri]::EscapeDataString("scopeId eq '/' and scopeType eq 'DirectoryRole' and roleDefinitionId eq '$($state.RolId)'")
+ $pa=@(List-G "$g/policies/roleManagementPolicyAssignments?`$filter=$f")
+ if($pa.Count -ne 1 -or $pa[0].policyId -ne $state.PoliticaId){throw 'Reused policy mapping changed.'}
+ Assert-ReusablePolicy @(List-G "$p/$($state.PoliticaId)/rules") @($state.Aprobadores)
+}
 $state=$null; $actor="$AdminAlias@$Tenant"; $tid=$Tenant
 if($Mode -ne 'Prepare') {
  if(!(Test-Path -LiteralPath $RunFile)){throw "Missing run file: $RunFile"}
@@ -53,8 +72,8 @@ if($Mode -ne 'Prepare') {
 $scopes=@('User.Read','RoleManagement.Read.Directory')
 switch($Mode){
  'Prepare' {$scopes+=@('User.Read.All','LicenseAssignment.Read.All','RoleManagementPolicy.Read.Directory')}
- 'Configure' {$scopes+='RoleManagementPolicy.ReadWrite.Directory'}
- 'Eligible' {$scopes+='RoleEligibilitySchedule.ReadWrite.Directory'}
+ 'Configure' {if($state.ReusedPolicy){$scopes+='RoleManagementPolicy.Read.Directory'}else{$scopes+='RoleManagementPolicy.ReadWrite.Directory'}}
+ 'Eligible' {$scopes+=@('RoleEligibilitySchedule.ReadWrite.Directory','RoleManagementPolicy.Read.Directory')}
  'MfaCheck' {$scopes+='UserAuthenticationMethod.Read.All'}
  'CA' {$scopes+=@('Policy.Read.All','Policy.ReadWrite.ConditionalAccess')}
  'Activate' {$actor=$state.JoniUPN;$scopes=@('User.Read','RoleAssignmentSchedule.ReadWrite.Directory')}
@@ -86,19 +105,29 @@ switch($Mode){
   $orig=@($rules|Where-Object {$_.id -in $ids})
   $ac=@($rules|Where-Object id -eq 'AuthenticationContext_EndUser_Assignment')
   if($orig.Count -ne 3 -or $ac.Count -ne 1 -or $ac[0].isEnabled -ne $false){throw 'Unexpected policy or authentication context; do not change it.'}
-  if(($orig|Where-Object id -eq $ids[2]).setting.isApprovalRequired){throw 'Existing approval workflow. Use isolated tenant/role.'}
+  $hasApproval=($orig|Where-Object id -eq $ids[2]).setting.isApprovalRequired
+  if($hasApproval){
+   if(!$ReuseExistingPolicy){throw 'Existing approval workflow. Inspect it and use -ReuseExistingPolicy only if it is the exact isolated lab policy.'}
+   Assert-ReusablePolicy $rules @($users[1].id,$users[2].id)
+   Write-Host '[OK] Existing lab policy matches. It will be preserved; Configure and Restore will not write PIM rules.'
+  }elseif($ReuseExistingPolicy){throw 'No existing approval workflow. Use Prepare without -ReuseExistingPolicy for a fresh lab.'}
   $orig|ForEach-Object {[pscustomobject]@{Rule=$_.id;Original=(Rule-Body $_|ConvertTo-Json -Depth 20 -Compress)}}
   if(!$Apply){Write-Host 'Inspection complete. Use -Apply to save baseline.';break}
   Confirm-Demo 'PREPARAR'
   $folder=Split-Path $RunFile -Parent;New-Item -ItemType Directory -Force -Path $folder|Out-Null
   $backup=Join-Path $folder ("MessageCenterReader-"+[guid]::NewGuid()+'.json')
-  [pscustomobject]@{Tenant=$Tenant;TenantId=$ctx.TenantId;RolId=$role.id;PoliticaId=$pa[0].policyId;Reglas=$rules}|ConvertTo-Json -Depth 40|Out-File -LiteralPath $backup -Encoding utf8 -NoClobber
-  $state=[pscustomobject]@{Marker=$marker;Tenant=$Tenant;TenantId=$ctx.TenantId;RolId=$role.id;PoliticaId=$pa[0].policyId;JoniId=$users[0].id;JoniUPN=$users[0].userPrincipalName;ApproverUPN=$users[1].userPrincipalName;Aprobadores=@($users[1].id,$users[2].id);Backup=$backup;ElegibilidadId=$null;Activation=$null;CAPolicyId=$null}
+  [pscustomobject]@{Tenant=$Tenant;TenantId=$ctx.TenantId;RolId=$role.id;PoliticaId=$pa[0].policyId;ReusedPolicy=[bool]$ReuseExistingPolicy;Reglas=$rules}|ConvertTo-Json -Depth 40|Out-File -LiteralPath $backup -Encoding utf8 -NoClobber
+  $state=[pscustomobject]@{Marker=$marker;Tenant=$Tenant;TenantId=$ctx.TenantId;RolId=$role.id;PoliticaId=$pa[0].policyId;JoniId=$users[0].id;JoniUPN=$users[0].userPrincipalName;ApproverUPN=$users[1].userPrincipalName;Aprobadores=@($users[1].id,$users[2].id);Backup=$backup;ReusedPolicy=[bool]$ReuseExistingPolicy;ElegibilidadId=$null;Activation=$null;CAPolicyId=$null}
   Save-Demo;Write-Host "Run: $RunFile"
  }
  'Configure' {
   Role-Idle $state.RolId; $backup=Get-Content $state.Backup -Raw|ConvertFrom-Json
-  if($backup.TenantId -ne $state.TenantId -or $backup.PoliticaId -ne $state.PoliticaId){throw 'Wrong backup'}
+  if($backup.TenantId -ne $state.TenantId -or $backup.PoliticaId -ne $state.PoliticaId -or [bool]$backup.ReusedPolicy -ne [bool]$state.ReusedPolicy){throw 'Wrong backup'}
+  if($state.ReusedPolicy){
+   Assert-ReusedPolicyLive
+   Write-Host '[OK] Reused policy verified. No PIM settings modified. Continue with Eligible.'
+   break
+  }
   $original=@($backup.Reglas|Where-Object {$_.id -in $ids})
   foreach($id in $ids){$now=Get-G "$p/$($state.PoliticaId)/rules/$id";$old=$original|Where-Object id -eq $id;if((Rule-Body $now|ConvertTo-Json -Depth 40 -Compress) -ne (Rule-Body $old|ConvertTo-Json -Depth 40 -Compress)){throw "Rule already changed: $id. Review/restore before retry."}}
   Confirm-Demo 'CONFIGURAR'
@@ -119,6 +148,7 @@ switch($Mode){
  'Eligible' {
   Role-Idle $state.RolId
   if($state.ElegibilidadId){throw 'Eligibility already recorded'}
+  if($state.ReusedPolicy){Assert-ReusedPolicyLive}
   $d=Get-G "$p/$($state.PoliticaId)/rules/$($ids[0])";$en=Get-G "$p/$($state.PoliticaId)/rules/$($ids[1])";$ap=Get-G "$p/$($state.PoliticaId)/rules/$($ids[2])"
   $actualApprovers=@($ap.setting.approvalStages|ForEach-Object {$_.primaryApprovers}|ForEach-Object {$_.userId}|Sort-Object)
   if($d.maximumDuration -ne 'PT4H' -or !$d.isExpirationRequired -or 'MultiFactorAuthentication' -notin $en.enabledRules -or 'Justification' -notin $en.enabledRules -or !$ap.setting.isApprovalRequired -or ($actualApprovers -join ',') -ne (@($state.Aprobadores|Sort-Object) -join ',')){throw 'Policy does not match demo'}
