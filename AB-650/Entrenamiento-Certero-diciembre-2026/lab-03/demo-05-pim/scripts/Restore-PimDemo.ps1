@@ -6,6 +6,8 @@ $ErrorActionPreference='Stop'
 $s=Get-Content -LiteralPath $RunFile -Raw|ConvertFrom-Json
 $b=Get-Content -LiteralPath $s.Backup -Raw|ConvertFrom-Json
 if(!$s.TenantId -or !$s.JoniId -or $s.TenantId -ne $b.TenantId -or $s.RolId -ne $b.RolId -or !$b.PoliticaId -or $AdminUPN -notlike "*@$($s.Tenant)"){throw 'Run/backup/administrator mismatch.'}
+if([bool]$s.ReusedPolicy -ne [bool]$b.ReusedPolicy){throw 'Run/backup reuse flag mismatch.'}
+$reuse=[bool]$s.ReusedPolicy
 $g='https://graph.microsoft.com/v1.0';$r="$g/roleManagement/directory";$p="$g/policies/roleManagementPolicies/$($b.PoliticaId)/rules";$ca="$g/identity/conditionalAccess/policies"
 function Get-G($uri){Invoke-MgGraphRequest -Method GET -Uri $uri -ErrorAction Stop}
 function List-G($uri){do{$resp=Get-G $uri;$resp.value|Where-Object {$_};$uri=$resp.'@odata.nextLink'}while($uri)}
@@ -20,7 +22,10 @@ function Body($rule){
  };$v
 }
 if(Get-MgContext){Disconnect-MgGraph|Out-Null}
-Connect-MgGraph -TenantId $s.TenantId -Scopes 'User.Read','RoleManagement.Read.Directory','RoleManagementPolicy.ReadWrite.Directory','Policy.Read.All','Policy.ReadWrite.ConditionalAccess' -LoginHint $AdminUPN -ContextScope Process -NoWelcome -ErrorAction Stop|Out-Null
+$policyScope=if($reuse){'RoleManagementPolicy.Read.Directory'}else{'RoleManagementPolicy.ReadWrite.Directory'}
+$restoreScopes=@('User.Read','RoleManagement.Read.Directory',$policyScope)
+if(!$reuse -or $s.CAPolicyId){$restoreScopes+='Policy.Read.All';if(!$reuse -or $Apply){$restoreScopes+='Policy.ReadWrite.ConditionalAccess'}}
+Connect-MgGraph -TenantId $s.TenantId -Scopes $restoreScopes -LoginHint $AdminUPN -ContextScope Process -NoWelcome -ErrorAction Stop|Out-Null
 $ctx=Get-MgContext;$me=Get-G "$g/me"
 if($ctx.TenantId -ne $s.TenantId -or $ctx.Account -ine $AdminUPN -or $me.userPrincipalName -ine $AdminUPN){throw 'Wrong tenant or administrator'}
 $role=Get-G "$r/roleDefinitions/$($s.RolId)"
@@ -42,6 +47,10 @@ foreach($id in $ids){
  if($olds.Count -ne 1){throw "Rule missing in backup: $id"}
  $old=$olds[0];$now=Get-G "$p/$id"
  if($now.'@odata.type' -ne $old.'@odata.type'){throw "Rule type mismatch: $id"}
+ if($reuse){
+  [pscustomobject]@{Rule=$id;Current=(Body $now|ConvertTo-Json -Depth 20 -Compress);Baseline=(Body $old|ConvertTo-Json -Depth 20 -Compress);Action='Preserve (no PIM write)'}
+  continue
+ }
  # Refuse unexpected modifications. For approval use exact known demo settings or original equivalents.
  switch($id){
   'Expiration_EndUser_Assignment'{
@@ -79,8 +88,11 @@ if($caId){
   [pscustomobject]@{RemovePolicy=$target.displayName;Id=$target.id;State=$target.state}
  }else{Write-Host 'Recorded CA policy is already absent.'}
 }else{Write-Warning 'No CA ID recorded. If one was created, inspect Entra and remove only the exact demo policy manually.'}
+if($reuse){Write-Host '[OK] Reused PIM policy will be preserved. Only this run''s recorded CA may be removed.'}
 if(!$Apply){Write-Host 'Review only. No changes. Run again with -Apply if correct.';return}
-if((Read-Host 'Type RESTAURAR to restore the three rules and remove the recorded lab CA') -cne 'RESTAURAR'){throw 'Cancelled'}
+if($reuse -and !$target){Write-Host '[OK] No recorded CA to remove. PIM policy left unchanged.';return}
+$prompt=if($reuse){'Type RESTAURAR to remove only the recorded lab CA; preserve the reused PIM policy'}else{'Type RESTAURAR to restore the three rules and remove the recorded lab CA'}
+if((Read-Host $prompt) -cne 'RESTAURAR'){throw 'Cancelled'}
 foreach($item in $restore){
  Patch-G "$p/$($item.Id)" $item.Original|Out-Null
  $read=Get-G "$p/$($item.Id)"
@@ -91,4 +103,5 @@ if($target){
  if(@(List-G $ca|Where-Object id -eq $caId).Count){throw 'Recorded CA still present'}
  Write-Host '[OK] Recorded CA absent'
 }
-Write-Host 'Compare readback with original above. No consent grants or registered authentication methods were changed.'
+if($reuse){Write-Host '[OK] Reused PIM policy left unchanged.'}else{Write-Host 'Compare readback with original above.'}
+Write-Host 'No consent grants or registered authentication methods were changed.'
