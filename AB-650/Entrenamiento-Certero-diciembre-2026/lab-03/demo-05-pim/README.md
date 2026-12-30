@@ -90,7 +90,7 @@ Desde la carpeta de este demo (realiza Paso 0): `Start-Process .\index.html`. El
 
 - Tenant de laboratorio autorizado y aislado; Microsoft Entra ID P2 / entitlement PIM para quienes lo necesitan. Cuentas ficticias habilitadas con licencia: solicitante JoniS, aprobadoras LynneR y PattiF (aliases configurables); administrador diferente. No usar un administrador como solicitante.
 - Windows PowerShell 5.1 con Microsoft.Graph.Authentication. Si existen colisiones de ensamblados, usa `powershell.exe -NoProfile` e instala/actualiza Graph en una sesión aislada. El script exige autenticación delegada e identidad correcta; WAM puede reutilizar sesiones. No compartas códigos de dispositivo.
-- Solo usar Message Center Reader si la inspección confirma que no existen asignaciones ni solicitudes pendientes de terceros; la política del rol tiene alcance de tenant. Si hay otro flujo de aprobación o contexto de autenticación, detenerse. No modificar producción.
+- Solo usar Message Center Reader si la inspección confirma que no existen asignaciones ni solicitudes pendientes de terceros; la política del rol tiene alcance de tenant. Si hay otro flujo de aprobación o contexto de autenticación, detenerse. Solo se puede reutilizar una política idéntica a la del laboratorio mediante `-ReuseExistingPolicy` (véase abajo). No modificar producción.
 - La aprobación usa Graph **beta** (no soportada para producción). En la prueba real, el servicio exigió adicionalmente `PrivilegedAccess.ReadWrite.AzureAD`, con consentimiento delegado administrativo, aunque la documentación enumera permisos modernos. Aceptar solo si se entiende el alcance en el tenant de práctica, no conceder roles adicionales. El consentimiento de toda la organización persiste.
 - Copia original y estado por ejecución en %LOCALAPPDATA%\AB650\PIM; conservarlos para recuperación. `Prepare` sin Apply inspecciona; los cambios requieren `-Apply` y una palabra de confirmación. El archivo predeterminado impide iniciar otro ciclo hasta revisar el anterior. Para otra clase selecciona explícitamente un archivo de ejecución nuevo después del cierre y conserva el anterior.
 - Activa MFA con Authenticator. Registrar un método no equivale a satisfacer MFA al autenticarse. No desactivar controles de seguridad para solucionar errores.
@@ -111,6 +111,19 @@ $cfg = @{Tenant=$tenant;AdminAlias=$admin;RunFile=$runFile;RequesterAlias='JoniS
 & $script @cfg -Mode Eligible -Apply
 & $script @cfg -Mode MfaCheck
 ```
+
+### Repetir desde otra PC con una política PIM existente
+
+Si `Prepare` detecta un flujo de aprobación previo, selecciona **Reutilizar política existente** en el panel (o ejecuta los comandos siguientes). Solo procede si se trata de tu tenant aislado y el rol está libre. La opción verifica las identidades de ambas aprobadoras por ID, las reglas de 4 h, MFA y justificación, y las condiciones del flujo de aprobación de este demo. Si algo no coincide, se detiene sin modificar la política.
+
+```powershell
+& $script @cfg -Mode Prepare -ReuseExistingPolicy
+& $script @cfg -Mode Prepare -ReuseExistingPolicy -Apply
+& $script @cfg -Mode Configure -Apply
+& $script @cfg -Mode Eligible -Apply
+```
+
+`Prepare` registra una nueva copia de la configuración actual, **no** recupera el estado original anterior al primer laboratorio. `Configure` solo verifica cuando se reutiliza la política, sin PATCH. Si el rol o sus reglas cambian antes de crear elegibilidad, el script se detiene. El resto del recorrido es igual. En la limpieza, `Restore-PimDemo.ps1` preserva la política PIM reutilizada y elimina únicamente la CA registrada por esta ejecución, si existe. No recrees ni borres una CA de un ciclo anterior sin identificarla. Si quieres regresar a la configuración anterior al primer laboratorio, necesitarás su respaldo original.
 
 Repite la inicialización de las variables en cada nueva ventana o copia los comandos completos generados por la página. Desde la carpeta individual utiliza `'.\scripts\Invoke-PimDemo.ps1'` y `'.\scripts\Restore-PimDemo.ps1'`.
 
@@ -178,7 +191,7 @@ Esperado: selfDeactivate / Revoked; Active=0, Eligible=1.
 & $restore -RunFile $runFile -AdminUPN "$admin@$tenant" -Apply
 ```
 
-Esperado: adminRemove / Revoked y Active=0, Eligible=0. El restaurador muestra las tres reglas que restaurará desde la copia original y la CA de prueba exacta, se detiene si existen asignaciones o solicitudes pendientes, exige RESTAURAR y consulta los valores resultantes. Compara con el original. Si hay un cambio concurrente, no sobrescribas reglas sin investigar. La restauración no elimina métodos MFA ni revoca consentimientos. Cierra las sesiones Graph; revisa el consentimiento adicional en Entra > Aplicaciones empresariales > Microsoft Graph Command Line Tools > Permisos; conserva permisos preexistentes y no revoques toda la aplicación. Si deseas retirar solo un permiso nuevo, usa una revisión administrativa con respaldo previo del grant; no hay automatización de esa operación en esta demo. Retén el registro MFA para futuras prácticas, si la cuenta de prueba sigue autorizada.
+Esperado: adminRemove / Revoked y Active=0, Eligible=0. El restaurador muestra las tres reglas que restaurará desde la copia original y la CA de prueba exacta (en modo reutilización conserva PIM y solo puede retirar la CA registrada por este ciclo), se detiene si existen asignaciones o solicitudes pendientes, exige RESTAURAR y consulta los valores resultantes. Compara con el original. Si hay un cambio concurrente, no sobrescribas reglas sin investigar. La restauración no elimina métodos MFA ni revoca consentimientos. Cierra las sesiones Graph; revisa el consentimiento adicional en Entra > Aplicaciones empresariales > Microsoft Graph Command Line Tools > Permisos; conserva permisos preexistentes y no revoques toda la aplicación. Si deseas retirar solo un permiso nuevo, usa una revisión administrativa con respaldo previo del grant; no hay automatización de esa operación en esta demo. Retén el registro MFA para futuras prácticas, si la cuenta de prueba sigue autorizada.
 
 **Recuperación de la demostración manual anterior:** el restaurador también admite el archivo original PIM-Run-{GUID}.json que contiene la ruta Backup, más la captura CA-{GUID}.json en la misma carpeta. Selecciona el archivo de esa ejecución de forma explícita, no un JSON de otra práctica. Ejecuta primero sin Apply, revisa el resultado y solo entonces con Apply.
 
@@ -188,7 +201,7 @@ En [Entra](https://entra.microsoft.com): Identity Governance > Privileged Identi
 
 ## Evidencia comprobada y limitaciones
 
-En el recorrido manual real se comprobó: elegibilidad, MFA bloqueado y después satisfecho mediante CA, consentimiento delegado, solicitud aceptada, aprobación por la aprobadora autorizada, instancia Activated de aproximadamente cuatro horas, selfDeactivate Revoked, cero activas/una elegible y adminRemove Revoked. El informe de auditoría completo y la restauración de reglas/CA aún requieren verificación. El script consolidado es una reconstrucción de los pasos; no se ha probado de extremo a extremo en Windows. El simulador de la página no consulta Graph ni certifica autorizaciones.
+En el recorrido manual real se comprobó: elegibilidad, MFA bloqueado y después satisfecho mediante CA, consentimiento delegado, solicitud aceptada, aprobación por la aprobadora autorizada, instancia Activated de aproximadamente cuatro horas, selfDeactivate Revoked, cero activas/una elegible y adminRemove Revoked. El informe de auditoría completo y la restauración de reglas/CA aún requieren verificación. El script consolidado es una reconstrucción de los pasos; la opción de reutilización y el ciclo completo aún requieren validación de extremo a extremo en Windows y Graph. El simulador de la página no consulta Graph ni certifica autorizaciones.
 
 ## Preguntas para clase
 
