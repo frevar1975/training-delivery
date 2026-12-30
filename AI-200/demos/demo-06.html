@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Demo 06 · Escalar una API con KEDA · AI-200</title><link rel="stylesheet" href="../assets/course.css"></head><body><header><a href="../index.html" target="_top">← Centro de laboratorios</a><small>AI-200T00 · LAB-MCT-CREACION</small><h1>Demo 06 · Escalar una API con KEDA</h1><p>Preparación MCT y guía original · sin validación Azure</p></header><main><div class="sticky-nav"><div class="links"><a href="demo-05.html">← Anterior</a><a href="../index.html" target="_top">Índice único</a><a href="#oficial">Guía oficial y comandos</a><a href="demo-07.html">Siguiente →</a></div></div><section><div class="sectiontop"><div><small>DEMO 06 · JORNADA 1 · 30 MIN · NIVEL 300</small><h2>Objetivo y escenario</h2><p>Un servicio de agentes recibe picos de concurrencia.</p><p class="muted">Diapositiva: pendiente de confirmar con PPT oficial. Ejecutar al terminar el bloque del tema Azure Container Apps.</p></div><span class="pill ">TENANT AZURE · verificar</span><span id="labStatus" class="status">Preparada · sin ejecutar</span></div><p class="note">Resultado a demostrar: Conteo de réplicas observado antes/durante/después y revisión con regla aplicada.</p><figure class="architecture-figure"><div class="diagram-wrap"><img src="../arquitecturas/demo-06.svg" alt="Escalar una API con KEDA"></div><figcaption>Escalar una API con KEDA<div class="links"><a href="../arquitecturas/demo-06.svg" target="_blank" rel="noopener noreferrer">Ampliar SVG</a><a href="../arquitecturas/demo-06.svg" download>Descargar SVG</a></div></figcaption></figure></section>
+ <section><h2>1. Prerrequisitos y preparación</h2><p>PowerShell 7, VS Code, Python 3.12+, Git. Azure CLI, suscripción autorizada, cuotas, roles de datos y control; revisa los requisitos específicos en la guía.</p><p class="warn"><b>Coste / modalidad:</b> ACR Tasks; mayor consumo al escalar; limitar duración.</p><p class="warn"><b>Previo a cualquier despliegue:</b> concilia la región/servicios y el coste con el instructor. Crea un nombre de RG único con prefijo <code>rg-ai200-</code>, comprueba que no existe, y utiliza solo ese grupo en <code>azdeploy.py</code>. No repitas el <code>az login</code> genérico del original; utiliza el perfil autorizado con el chequeo de arriba. No ejecutes bloques de limpieza automática sin comprobar el grupo, y repite el chequeo si cambia el contexto.</p><pre><code># Desde C:\clases\training-delivery\AI-200
+.\Test-AI200Environment.ps1 -Lab 06
+# Si el contexto no coincide y tienes autorizacion: .\Test-AI200Environment.ps1 -Lab 06 -Connect
+.\Get-AI200Lab.ps1 -Lab 06 -WhatIf
+.\Get-AI200Lab.ps1 -Lab 06</code></pre><pre><code># Comprobar un nombre nuevo (cambiar sufijo por uno propio antes de usarlo)
+$rg = &#x27;rg-ai200-06-demo&#x27;
+az group exists --name $rg
+# Antes de una limpieza, cuando el grupo ya exista:
+az resource list --resource-group $rg --query &quot;[].{Name:name,Type:type}&quot; -o table
+# La guía oficial puede incluir eliminación: revisa alcance antes de pegarla.</code></pre><div class="links"><a href="https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/aca-scale-python.zip" target="_blank" rel="noopener noreferrer">Descargar ZIP oficial fijado</a><a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-container-apps/03-aca-scale-containers.md" target="_blank" rel="noopener noreferrer">Enunciado oficial fijado</a><a href="../fuente-oficial/instructions/azure-container-apps/03-aca-scale-containers.md" download>Markdown original</a></div></section>
+ <section><h2>2. Paso a paso MCT</h2><ol class="step-list"><li>Despliega la API simulada y su entorno.</li><li>Define reglas HTTP de escalado con límites de réplicas controlados.</li><li>Usa únicamente el generador de carga del laboratorio; observa réplicas y evita cargas prolongadas.</li><li>Cambia la regla mediante YAML y compara revisiones y escalado.</li></ol><p class="muted">Usar los bloques exactos de la guía oficial de abajo para completar el código. Los pasos anteriores son la adaptación docente en español; la ejecución requiere las instrucciones originales.</p></section>
+ <section><h2>3. Validación, diagnóstico y limpieza</h2><div class="expected"><b>Evidencia esperada:</b> Conteo de réplicas observado antes/durante/después y revisión con regla aplicada.</div><p><b>Errores frecuentes:</b> La escala puede tardar; revisar umbral, límites y ventana de métricas.</p><p><b>Limpieza:</b> Confirma que el grupo es exclusivo de esta práctica, revisa recursos y coste antes de borrar. Algunas guías no muestran limpieza explícita: consulta Resource Groups y Cost Management, elimina solo el grupo de esta demo tras verificar contenido y autorización. No borres recursos compartidos ni uses comandos de borrado masivo.</p><form id="stateForm" class="manual-state" data-lab="06"><label>Estado de tu práctica<select id="stateInput"><option value="preparada">Preparada · sin ejecutar</option><option value="en-prueba">En prueba</option><option value="pendiente">Pendiente</option><option value="validada">Validada por instructor</option></select></label><label>Evidencia / incidencia local (sin credenciales ni datos reales)<textarea id="evidence" maxlength="4000" placeholder="Resultado confirmado, error y solución..."></textarea></label><div class="links"><button type="submit">Guardar avance local</button><span id="saveStatus" role="status"></span></div></form></section>
+ <section id="oficial" class="original"><h2>4. Guía oficial completa (inglés)</h2><p>Fuente: <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-container-apps/03-aca-scale-containers.md" target="_blank" rel="noopener noreferrer">Configure autoscaling for an API using KEDA</a> · revisión 863fa72 · <a href="../fuente-oficial/LICENSE">licencia MIT de Microsoft</a>. Los ZIP de la vista están fijados a esta revisión; el archivo Markdown original se conserva sin modificar. Selecciona los bloques PowerShell en Windows, revisa prerrequisitos y nunca ejecutes comandos de recursos fuera del RG de práctica.</p><details open><summary>Mostrar / ocultar instrucciones y comandos oficiales</summary><h2 id="configure-autoscaling-using-keda-triggers">Configure autoscaling
+using KEDA triggers</h2>
+<p>AI applications often experience unpredictable workloads—a surge in
+inference requests, batch jobs, or sudden spikes from an agent-based
+workflow. KEDA-based autoscaling in Azure Container Apps allows your
+workloads to scale to zero when idle (saving costs) and rapidly scale
+out when demand increases.</p>
+<p>In this exercise, you deploy a simple mock agent API and configure
+autoscaling based on <strong>HTTP concurrent requests</strong>. You then
+generate concurrent load and observe how the app scales out and creates
+new revisions when configuration changes are applied.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Create Azure Container Registry and Container Apps resources</li>
+<li>Deploy a mock agent API container app</li>
+<li>Configure an HTTP concurrency scale rule using KEDA</li>
+<li>Generate concurrent requests to trigger scale-out and monitor
+replica count changes in real-time</li>
+<li>Configure scale rules using YAML</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to
+complete.</p>
+<blockquote>
+<p><strong>Important:</strong> Azure Container Registry task runs are
+temporarily paused from Azure free credits. This exercise requires a
+Pay-As-You-Go, or another paid plan.</p>
+</blockquote>
+<h3 id="before-you-start">Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a>
+with the permissions and quota to provision the necessary Azure
+services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on
+one of the <a
+href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported
+platforms</a>.</li>
+<li>The latest version of the <a
+href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure
+CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or
+greater.</li>
+<li><strong>Optional:</strong> The <a
+href="https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml">YAML
+extension for Visual Studio Code</a> for YAML language support,
+validation, and formatting.</li>
+</ul>
+<h3
+id="download-project-starter-files-and-deploy-azure-services">Download
+project starter files and deploy Azure services</h3>
+<p>In this section you download the project starter files and use a
+script to deploy the necessary services to your Azure subscription. The
+Azure Container Registry and Container Apps environment deployment takes
+a few minutes to complete.</p>
+<ol type="1">
+<li><p>Open a browser and enter the following URL to download the
+starter file. The file will be saved in your default download
+location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/aca-scale-python.zip</code></pre></li>
+<li><p>Copy, or move, the file to a location in your system where you
+want to work on the project. Then unzip the file into a folder.</p></li>
+<li><p>Launch Visual Studio Code (VS Code) and select <strong>File &gt;
+Open Folder...</strong> in the menu, then choose the folder containing
+the project files.</p></li>
+<li><p>Open the <em>azdeploy.py</em> deployment script and change the
+two values at the top of the script to meet your needs, then save your
+changes. <strong>Note:</strong> Do not change anything else in the
+script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources</code></pre></li>
+<li><p>In the menu bar select <strong>Terminal &gt; New
+Terminal</strong> to open a terminal window in VS Code.</p></li>
+<li><p>Run the following command to login to your Azure account. Answer
+the prompts to select your Azure account and subscription for the
+exercise.</p>
+<pre><code>az login</code></pre></li>
+<li><p>Run the following command to ensure you have the
+<strong>containerapp</strong> extension for Azure CLI.</p>
+<pre class="azurecli"><code>az extension add --name containerapp
+az extension add --name log-analytics</code></pre></li>
+<li><p>Run the following commands to ensure your subscription has the
+necessary resource providers for the exercise.</p>
+<pre class="azurecli"><code>az provider register --namespace Microsoft.App
+az provider register --namespace Microsoft.OperationalInsights
+az provider register --namespace Microsoft.ContainerRegistry</code></pre></li>
+</ol>
+<h4 id="create-resources-in-azure">Create resources in Azure</h4>
+<p>In this section you run the deployment script to deploy the necessary
+services to your Azure subscription.</p>
+<ol type="1">
+<li><p>Make sure you are in the root directory of the project and run
+the following command in the terminal to launch the deployment script.
+The script deploys ACR, a Container Apps environment, and a Container
+App with ingress enabled. It also creates the environment variable files
+you use throughout the exercise.</p>
+<pre><code>python azdeploy.py</code></pre></li>
+<li><p>When the script is running, enter <strong>1</strong> to launch
+<strong>Create Azure Container Registry and build container
+image</strong>.</p></li>
+<li><p>When the previous operation is finished, enter <strong>2</strong>
+to launch <strong>Create Container Apps environment</strong>.</p></li>
+<li><p>When the previous operation is finished, enter <strong>3</strong>
+to launch <strong>Create Container App</strong>.</p>
+<blockquote>
+<p><strong>Note:</strong> A file containing environment variables is
+created after the container app is created. You use these variables
+throughout the exercise.</p>
+</blockquote></li>
+<li><p>When the deployment completes, enter <strong>5</strong> to exit
+the deployment script.</p></li>
+<li><p>Run the appropriate command to load the environment variables
+into your terminal session from the file created in a previous step.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .env</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>. .\.env.ps1</code></pre></li>
+<li><p>Verify the app endpoint is available.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>curl -sS &quot;$CONTAINER_APP_URL/&quot; | head</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>Invoke-RestMethod &quot;$env:CONTAINER_APP_URL/&quot;</code></pre>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and
+create a new terminal, you might need to run the command to create the
+environment variable again.</p>
+</blockquote></li>
+</ol>
+<h3 id="configure-autoscaling">Configure autoscaling</h3>
+<p>In this section you configure an HTTP scale rule that triggers
+scaling based on <strong>concurrent requests</strong>. This is a useful
+proxy for "agent requests in progress" without adding any other Azure
+services.</p>
+<blockquote>
+<p><strong>Note:</strong> Applying configuration updates (including
+scaling changes) creates a <strong>new revision</strong>.</p>
+</blockquote>
+<ol type="1">
+<li><p>Run the following command to update the container app with an
+HTTP scale rule. This rule monitors concurrent in-flight requests and
+scales the app when demand increases.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>az containerapp update \
+    --name $CONTAINER_APP_NAME \
+    --resource-group $RESOURCE_GROUP \
+    --min-replicas 0 \
+    --max-replicas 10 \
+    --scale-rule-name http-scaling \
+    --scale-rule-type http \
+    --scale-rule-http-concurrency 10</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az containerapp update `
+    --name $env:CONTAINER_APP_NAME `
+    --resource-group $env:RESOURCE_GROUP `
+    --min-replicas 0 `
+    --max-replicas 10 `
+    --scale-rule-name http-scaling `
+    --scale-rule-type http `
+    --scale-rule-http-concurrency 10</code></pre></li>
+<li><p>Run the following command to verify the scale rule is configured.
+Look for the <strong>http-scaling</strong> rule in the output with
+<strong>minReplicas</strong> set to <strong>0</strong> and
+<strong>maxReplicas</strong> set to <strong>10</strong>.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>az containerapp show \
+    --name $CONTAINER_APP_NAME \
+    --resource-group $RESOURCE_GROUP \
+    --query &quot;properties.template.scale&quot;</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az containerapp show `
+    --name $env:CONTAINER_APP_NAME `
+    --resource-group $env:RESOURCE_GROUP `
+    --query &quot;properties.template.scale&quot;</code></pre></li>
+</ol>
+<h3 id="generate-load-and-observe-scaling">Generate load and observe
+scaling</h3>
+<p>In this section you run a local Flask dashboard that can both
+generate concurrent requests and show Container App
+revisions/replicas.</p>
+<ol type="1">
+<li><p>Run the following command to navigate to the <em>client</em>
+directory.</p>
+<pre><code>cd client</code></pre></li>
+<li><p>Run the following command to create a virtual environment for the
+client app. Depending on your environment the command might be
+<strong>python</strong> or <strong>python3</strong>.</p>
+<pre class="python"><code>python -m venv .venv</code></pre></li>
+<li><p>Run the following command to activate the Python environment.
+<strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows,
+use the PowerShell command. If using Git Bash on Windows, use
+<strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .venv/bin/activate</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>.\.venv\Scripts\Activate.ps1</code></pre></li>
+<li><p>Run the following command to install the dependencies for the
+client app.</p>
+<pre class="bash"><code>pip install -r requirements.txt</code></pre></li>
+<li><p>Run the following command to start the dashboard.</p>
+<pre><code>python app.py</code></pre></li>
+<li><p>Open a browser and navigate to the following URL:
+<code>http://127.0.0.1:5000</code>.</p></li>
+<li><p>In the left pane of the app select <strong>Refresh Revisions
+&amp; Replicas</strong>. In the top right of the app you should see
+<strong>1</strong>, or <strong>0</strong> replicas running.</p>
+<p>When you deployed the app it defaulted to <strong>1</strong> running
+replica. You applied KEDA scale rule in a previous step and scaling down
+to zero may take an additional <strong>~5 minutes</strong> after the
+workload becomes idle because of the default <strong>300-second
+(5-minute)</strong> cool-down period.</p></li>
+<li><p>In the <strong>Load Generator</strong> section, select
+<strong>Start</strong> to being sending data to the container app.</p>
+<p>The <strong>Load Run</strong> table beneath
+<strong>Revisions</strong> shows whether the load generator is running,
+the number of sent, succeeded, and failed requests, and the most recent
+error. These values update automatically while the dashboard is
+open.</p></li>
+<li><p>Select <strong>Refresh Revisions &amp; Replicas</strong> every
+5-10 seconds and you should see the number of replicas increase. You can
+run the <strong>Load Generator</strong> again after it stops to increase
+the traffic and increase replica count.</p></li>
+</ol>
+<p>When you're finished close the browser window and enter
+<strong>Ctrl+c</strong> in the terminal to end the client app.</p>
+<h3 id="configure-scale-rules-using-yaml">Configure scale rules using
+YAML</h3>
+<p>In this section you configure autoscaling by editing the Container
+App YAML. This is a repeatable way to manage scale rules, and it becomes
+essential when you have multiple rules.</p>
+<ol type="1">
+<li><p>Run the following command to export the app configuration to a
+YAML file.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>az containerapp show \
+    --name $CONTAINER_APP_NAME \
+    --resource-group $RESOURCE_GROUP \
+    --output yaml &gt; app-config.yaml</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az containerapp show `
+    --name $env:CONTAINER_APP_NAME `
+    --resource-group $env:RESOURCE_GROUP `
+    --output yaml &gt; app-config.yaml</code></pre></li>
+<li><p>Open the <em>app-config.yaml</em> file in VS Code. Find the
+<strong>scale</strong> section under <strong>properties &gt;
+template</strong>. Modify the scaling configuration to reduce the
+<strong>cooldownPeriod</strong> to <strong>200</strong> seconds (faster
+scale-down), set <strong>maxReplicas</strong> to <strong>5</strong>, and
+set <strong>minReplicas</strong> to <strong>1</strong> so the app always
+has at least one replica running. The <strong>scale</strong> section
+should look similar to the following example.</p>
+<pre class="yaml"><code>scale:
+  cooldownPeriod: 200
+  maxReplicas: 5
+  minReplicas: 1
+  pollingInterval: 30</code></pre></li>
+<li><p>Save the file and run the following command to apply the updated
+configuration.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>az containerapp update \
+    --name $CONTAINER_APP_NAME \
+    --resource-group $RESOURCE_GROUP \
+    --yaml app-config.yaml</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az containerapp update `
+    --name $env:CONTAINER_APP_NAME `
+    --resource-group $env:RESOURCE_GROUP `
+    --yaml app-config.yaml</code></pre></li>
+<li><p>Run the following command to verify the changes you just
+implemented.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>az containerapp show \
+    --name $CONTAINER_APP_NAME \
+    --resource-group $RESOURCE_GROUP \
+    --query &quot;properties.template.scale&quot;</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az containerapp show `
+    --name $env:CONTAINER_APP_NAME `
+    --resource-group $env:RESOURCE_GROUP `
+    --query &quot;properties.template.scale&quot;</code></pre></li>
+</ol>
+<h2 id="clean-up-resources">Clean up resources</h2>
+<p>Now that you finished the exercise, you should delete the cloud
+resources you created to avoid unnecessary resource usage.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to delete the
+resource group, and all resources in the group. Replace
+<strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the
+exercise. The command will launch a background task in Azure to delete
+the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all
+resources contained within it. If you chose an existing resource group
+for this exercise, any existing resources outside the scope of this
+exercise will also be deleted.</p>
+</blockquote>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<p>If you encounter issues during this exercise, try these steps:</p>
+<p><strong>App not scaling out under load</strong></p>
+<ul>
+<li>Verify the HTTP scale rule is configured: <strong>az containerapp
+show --query "properties.template.scale"</strong></li>
+<li>Ensure you're generating concurrent requests (use the dashboard with
+delayMs &gt; 0)</li>
+<li>Increase <strong>delayMs</strong> (500-1500ms) so requests overlap
+and concurrency accumulates</li>
+<li>Check system logs for scaling events: <strong>az containerapp logs
+show --type system --tail 50</strong></li>
+</ul>
+<p><strong>Dashboard won't start or can't list
+revisions/replicas</strong></p>
+<ul>
+<li>Ensure Python virtual environment is activated (you should see
+<strong>(.venv)</strong> in your terminal prompt)</li>
+<li>Ensure dependencies are installed: <strong>pip install -r
+client/requirements.txt</strong></li>
+<li>Ensure Azure CLI is installed and you ran <strong>az
+login</strong></li>
+<li>Ensure the <strong>containerapp</strong> extension is installed:
+<strong>az extension add --name containerapp</strong></li>
+<li>Ensure <strong>.env</strong> is loaded and contains
+<strong>RESOURCE_GROUP</strong> and
+<strong>CONTAINER_APP_NAME</strong></li>
+</ul>
+<p><strong>Python venv activation issues</strong></p>
+<ul>
+<li>On Linux/macOS, use: <strong>source
+client/.venv/bin/activate</strong></li>
+<li>On Windows PowerShell, use:
+<strong>.\client.venv\Scripts\Activate.ps1</strong></li>
+<li>If <strong>activate</strong> script is missing, reinstall
+<strong>python3-venv</strong> package and recreate the venv</li>
+</ul>
+<p><strong>YAML update fails</strong></p>
+<ul>
+<li>Ensure the YAML file syntax is valid (check indentation)</li>
+<li>Some read-only properties like <strong>id</strong>,
+<strong>systemData</strong>, and <strong>type</strong> may cause errors;
+remove them if needed</li>
+<li>Verify the scale section follows the correct structure under
+<strong>properties &gt; template &gt; scale</strong></li>
+</ul>
+</details></section></main><footer class="foot">Freddy Vargas · Preparación MCT · Fuente MicrosoftLearning, revisión 863fa72 · 30 dic 2026</footer><script src="../assets/course.js" defer></script></body></html>

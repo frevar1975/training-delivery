@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Demo 16 · Búsqueda vectorial PostgreSQL con pgvector · AI-200</title><link rel="stylesheet" href="../assets/course.css"></head><body><header><a href="../index.html" target="_top">← Centro de laboratorios</a><small>AI-200T00 · LAB-MCT-CREACION</small><h1>Demo 16 · Búsqueda vectorial PostgreSQL con pgvector</h1><p>Preparación MCT y guía original · sin validación Azure</p></header><main><div class="sticky-nav"><div class="links"><a href="demo-15.html">← Anterior</a><a href="../index.html" target="_top">Índice único</a><a href="#oficial">Guía oficial y comandos</a><a href="demo-17.html">Siguiente →</a></div></div><section><div class="sectiontop"><div><small>DEMO 16 · JORNADA 3 · 30 MIN · NIVEL 300</small><h2>Objetivo y escenario</h2><p>Catálogo recomienda productos basándose en similitud.</p><p class="muted">Diapositiva: pendiente de confirmar con PPT oficial. Ejecutar al terminar el bloque del tema Azure Database for PostgreSQL.</p></div><span class="pill ">TENANT AZURE · verificar</span><span id="labStatus" class="status">Preparada · sin ejecutar</span></div><p class="note">Resultado a demostrar: Extensión habilitada, registros cargados y ranking de similitud.</p><figure class="architecture-figure"><div class="diagram-wrap"><img src="../arquitecturas/demo-16.svg" alt="Búsqueda vectorial PostgreSQL con pgvector"></div><figcaption>Búsqueda vectorial PostgreSQL con pgvector<div class="links"><a href="../arquitecturas/demo-16.svg" target="_blank" rel="noopener noreferrer">Ampliar SVG</a><a href="../arquitecturas/demo-16.svg" download>Descargar SVG</a></div></figcaption></figure></section>
+ <section><h2>1. Prerrequisitos y preparación</h2><p>PowerShell 7, VS Code, Python 3.12+, Git. Azure CLI, suscripción autorizada, cuotas, roles de datos y control; revisa los requisitos específicos en la guía.</p><p class="warn"><b>Coste / modalidad:</b> Flexible Server y almacenamiento.</p><p class="warn"><b>Previo a cualquier despliegue:</b> concilia la región/servicios y el coste con el instructor. Crea un nombre de RG único con prefijo <code>rg-ai200-</code>, comprueba que no existe, y utiliza solo ese grupo en <code>azdeploy.py</code>. No repitas el <code>az login</code> genérico del original; utiliza el perfil autorizado con el chequeo de arriba. No ejecutes bloques de limpieza automática sin comprobar el grupo, y repite el chequeo si cambia el contexto.</p><pre><code># Desde C:\clases\training-delivery\AI-200
+.\Test-AI200Environment.ps1 -Lab 16
+# Si el contexto no coincide y tienes autorizacion: .\Test-AI200Environment.ps1 -Lab 16 -Connect
+.\Get-AI200Lab.ps1 -Lab 16 -WhatIf
+.\Get-AI200Lab.ps1 -Lab 16</code></pre><pre><code># Comprobar un nombre nuevo (cambiar sufijo por uno propio antes de usarlo)
+$rg = &#x27;rg-ai200-16-demo&#x27;
+az group exists --name $rg
+# Antes de una limpieza, cuando el grupo ya exista:
+az resource list --resource-group $rg --query &quot;[].{Name:name,Type:type}&quot; -o table
+# La guía oficial puede incluir eliminación: revisa alcance antes de pegarla.</code></pre><div class="links"><a href="https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/postgresql-vector-search-python.zip" target="_blank" rel="noopener noreferrer">Descargar ZIP oficial fijado</a><a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-database-postgresql/02-implement-vector-search.md" target="_blank" rel="noopener noreferrer">Enunciado oficial fijado</a><a href="../fuente-oficial/instructions/azure-database-postgresql/02-implement-vector-search.md" download>Markdown original</a></div></section>
+ <section><h2>2. Paso a paso MCT</h2><ol class="step-list"><li>Despliega PostgreSQL Flexible Server de laboratorio y valida autenticación.</li><li>Habilita pgvector según la instrucción oficial y crea esquema de productos.</li><li>Completa Flask, carga productos con embeddings de prueba y ejecuta búsqueda.</li><li>Añade productos y compara ranking de similitud.</li></ol><p class="muted">Usar los bloques exactos de la guía oficial de abajo para completar el código. Los pasos anteriores son la adaptación docente en español; la ejecución requiere las instrucciones originales.</p></section>
+ <section><h2>3. Validación, diagnóstico y limpieza</h2><div class="expected"><b>Evidencia esperada:</b> Extensión habilitada, registros cargados y ranking de similitud.</div><p><b>Errores frecuentes:</b> Revisar permisos para extensión, dimensiones y métrica de distancia.</p><p><b>Limpieza:</b> Confirma que el grupo es exclusivo de esta práctica, revisa recursos y coste antes de borrar. Algunas guías no muestran limpieza explícita: consulta Resource Groups y Cost Management, elimina solo el grupo de esta demo tras verificar contenido y autorización. No borres recursos compartidos ni uses comandos de borrado masivo.</p><form id="stateForm" class="manual-state" data-lab="16"><label>Estado de tu práctica<select id="stateInput"><option value="preparada">Preparada · sin ejecutar</option><option value="en-prueba">En prueba</option><option value="pendiente">Pendiente</option><option value="validada">Validada por instructor</option></select></label><label>Evidencia / incidencia local (sin credenciales ni datos reales)<textarea id="evidence" maxlength="4000" placeholder="Resultado confirmado, error y solución..."></textarea></label><div class="links"><button type="submit">Guardar avance local</button><span id="saveStatus" role="status"></span></div></form></section>
+ <section id="oficial" class="original"><h2>4. Guía oficial completa (inglés)</h2><p>Fuente: <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-database-postgresql/02-implement-vector-search.md" target="_blank" rel="noopener noreferrer">Implement vector search on Azure Database for PostgreSQL</a> · revisión 863fa72 · <a href="../fuente-oficial/LICENSE">licencia MIT de Microsoft</a>. Los ZIP de la vista están fijados a esta revisión; el archivo Markdown original se conserva sin modificar. Selecciona los bloques PowerShell en Windows, revisa prerrequisitos y nunca ejecutes comandos de recursos fuera del RG de práctica.</p><details open><summary>Mostrar / ocultar instrucciones y comandos oficiales</summary><h2
+id="implement-vector-search-on-azure-database-for-postgresql">Implement
+vector search on Azure Database for PostgreSQL</h2>
+<p>In this exercise, you build a product similarity search application
+using Azure Database for PostgreSQL and the pgvector extension. You
+enable vector storage capabilities, create a database schema for
+products with embeddings, load sample data through a Flask web
+application, and perform similarity searches to find related products.
+This pattern provides a foundation for building recommendation systems,
+semantic search features, and other AI-powered applications.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download project starter files and configure the deployment
+script</li>
+<li>Deploy an Azure Database for PostgreSQL Flexible Server with
+Microsoft Entra authentication</li>
+<li>Complete the Flask application code while the server deploys</li>
+<li>Enable the pgvector extension and create the products table
+schema</li>
+<li>Run the Flask application to load products and perform similarity
+searches</li>
+<li>Add new products and observe how similarity results change</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to
+complete.</p>
+<h3 id="before-you-start">Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a>
+with the permissions and quota to provision the necessary Azure
+services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on
+one of the <a
+href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported
+platforms</a>.</li>
+<li>The latest version of the <a
+href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure
+CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or
+greater.</li>
+<li><a href="https://www.postgresql.org/download/">PostgreSQL
+command-line tools</a> (<strong>psql</strong>)</li>
+<li><strong>Optional:</strong> The <a
+href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff
+extension for Visual Studio Code</a> for formatting and linting Python
+code.</li>
+</ul>
+<h3
+id="download-project-starter-files-and-deploy-azure-services">Download
+project starter files and deploy Azure services</h3>
+<p>In this section you download the project starter files and use a
+script to deploy the necessary services to your Azure subscription. The
+PostgreSQL server deployment takes a few minutes to complete.</p>
+<ol type="1">
+<li><p>Open a browser and enter the following URL to download the
+starter file. The file will be saved in your default download
+location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/postgresql-vector-search-python.zip</code></pre></li>
+<li><p>Copy, or move, the file to a location in your system where you
+want to work on the project. Then unzip the file into a folder.</p></li>
+<li><p>Launch Visual Studio Code (VS Code) and select <strong>File &gt;
+Open Folder...</strong> in the menu, then choose the folder containing
+the project files.</p></li>
+<li><p>Open the <em>azdeploy.py</em> deployment script and change the
+two values at the top of the script to meet your needs, then save your
+changes. <strong>Note:</strong> Do not change anything else in the
+script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources</code></pre></li>
+<li><p>In the menu bar select <strong>Terminal &gt; New
+Terminal</strong> to open a terminal window in VS Code.</p></li>
+<li><p>Run the following command to check your Azure CLI version. The
+deployment script uses PostgreSQL firewall command arguments introduced
+in version <strong>2.87.0</strong>. Check the <strong>azure-cli</strong>
+value in the output.</p>
+<pre><code>az version</code></pre></li>
+<li><p>Run the following command to upgrade Azure CLI <strong>only if
+your version is earlier than 2.87.0</strong>. When the upgrade finishes,
+repeat the version check and confirm you have <strong>2.87.0</strong> or
+later before signing in.</p>
+<pre><code>az upgrade</code></pre></li>
+<li><p>Run the following command to login to your Azure account. Answer
+the prompts to select your Azure account and subscription for the
+exercise.</p>
+<pre><code>az login</code></pre></li>
+<li><p>Run the following command to ensure your subscription has the
+necessary resource provider for the exercise.</p>
+<pre class="azurecli"><code>az provider register --namespace Microsoft.DBforPostgreSQL</code></pre></li>
+</ol>
+<h4 id="create-resources-in-azure">Create resources in Azure</h4>
+<p>In this section you run the deployment script to deploy the
+PostgreSQL server and configure authentication.</p>
+<ol type="1">
+<li><p>Run the following command in the terminal to launch the
+deployment script.</p>
+<pre><code>python azdeploy.py</code></pre></li>
+<li><p>When the script menu appears, enter <strong>1</strong> to launch
+the <strong>Create PostgreSQL server with Entra authentication</strong>
+option. This creates the server with Entra-only authentication enabled.
+<strong>Note:</strong> Deployment can take 5-10 minutes to complete.</p>
+<blockquote>
+<p><strong>IMPORTANT:</strong> Leave the terminal running the deployment
+open for the duration of the exercise. You can move on to the next
+section of the exercise while the deployment continues in the
+terminal.</p>
+</blockquote></li>
+</ol>
+<h3 id="complete-the-client-application">Complete the client
+application</h3>
+<p>In this section you complete the <em>app.py</em> file by adding route
+handlers that interact with the PostgreSQL database. These routes handle
+loading sample products, performing similarity searches, and adding new
+products. The Flask application provides a web interface for testing
+vector similarity search.</p>
+<ol type="1">
+<li>Open the <em>client/app.py</em> file in VS Code.</li>
+</ol>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the
+code flush with the left margin (column 1), select all of the pasted
+lines, and press <strong>Tab</strong> to align the block with the
+<strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong>
+to outdent if needed.</p>
+</blockquote>
+<ol type="1">
+<li><p>Search for the <strong>BEGIN LOAD DATA SECTION</strong> comment
+and add the following code directly after the comment. This route loads
+products from a JSON file and inserts them into the database with their
+embeddings.</p>
+<pre class="python"><code>@app.route(&quot;/load-data&quot;, methods=[&quot;POST&quot;])
+def load_data():
+    &quot;&quot;&quot;Load sample products into the database.&quot;&quot;&quot;
+    try:
+        products = load_json_file(&quot;sample_products.json&quot;)
+
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                for product in products:
+                    # Check if product already exists
+                    cur.execute(&quot;SELECT id FROM products WHERE name = %s&quot;, (product[&quot;name&quot;],))
+                    if cur.fetchone():
+                        continue
+
+                    # Format embedding as PostgreSQL array (pgvector expects bracket notation)
+                    embedding_str = &quot;[&quot; + &quot;,&quot;.join(str(x) for x in product[&quot;embedding&quot;]) + &quot;]&quot;
+
+                    cur.execute(&quot;&quot;&quot;
+                        INSERT INTO products (name, category, description, price, embedding)
+                        VALUES (%s, %s, %s, %s, %s)
+                    &quot;&quot;&quot;, (
+                        product[&quot;name&quot;],
+                        product[&quot;category&quot;],
+                        product[&quot;description&quot;],
+                        product[&quot;price&quot;],
+                        embedding_str
+                    ))
+                # Commit all inserts in a single transaction
+                conn.commit()
+
+        flash(f&quot;Successfully loaded {len(products)} sample products!&quot;, &quot;success&quot;)
+    except Exception as e:
+        flash(f&quot;Error loading data: {str(e)}&quot;, &quot;error&quot;)
+
+    return redirect(url_for(&quot;index&quot;))</code></pre></li>
+<li><p>Search for the <strong>BEGIN SEARCH SECTION</strong> comment and
+add the following code directly after the comment. This route retrieves
+the selected product's details and embedding, finds similar products
+using cosine distance, and passes both the selected product and the
+results to the template for display.</p>
+<pre class="python"><code>@app.route(&quot;/search&quot;, methods=[&quot;POST&quot;])
+def search():
+    &quot;&quot;&quot;Find products similar to the selected product using vector similarity.&quot;&quot;&quot;
+    product_id = request.form.get(&quot;product_id&quot;)
+
+    if not product_id:
+        flash(&quot;Please select a product&quot;, &quot;error&quot;)
+        return redirect(url_for(&quot;index&quot;))
+
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                # Get the selected product details and embedding
+                cur.execute(&quot;&quot;&quot;
+                    SELECT id, name, category, description, price, embedding
+                    FROM products WHERE id = %s
+                &quot;&quot;&quot;, (product_id,))
+                row = cur.fetchone()
+
+                if not row:
+                    flash(&quot;Product not found&quot;, &quot;error&quot;)
+                    return redirect(url_for(&quot;index&quot;))
+
+                searched_product = {
+                    &quot;id&quot;: row[0], &quot;name&quot;: row[1], &quot;category&quot;: row[2],
+                    &quot;description&quot;: row[3], &quot;price&quot;: row[4]
+                }
+                embedding = row[5]
+
+                # Find similar products using cosine distance
+                # The &lt;=&gt; operator is pgvector&#39;s cosine distance operator
+                # Lower distance = more similar (0 = identical, 2 = opposite)
+                cur.execute(&quot;&quot;&quot;
+                    SELECT id, name, category, description, price, embedding &lt;=&gt; %s AS distance
+                    FROM products
+                    WHERE id != %s
+                    ORDER BY distance
+                    LIMIT 5
+                &quot;&quot;&quot;, (embedding, product_id))
+
+                results = [
+                    {&quot;id&quot;: r[0], &quot;name&quot;: r[1], &quot;category&quot;: r[2], &quot;description&quot;: r[3], &quot;price&quot;: r[4], &quot;distance&quot;: r[5]}
+                    for r in cur.fetchall()
+                ]
+
+        products = get_products()
+        new_products = get_new_products()
+        return render_template(&quot;index.html&quot;, products=products, new_products=new_products, results=results, searched_product=searched_product)
+
+    except Exception as e:
+        flash(f&quot;Error searching: {str(e)}&quot;, &quot;error&quot;)
+        return redirect(url_for(&quot;index&quot;))</code></pre></li>
+<li><p>Search for the <strong>BEGIN ADD PRODUCT SECTION</strong> comment
+and add the following code directly after the comment. This route adds a
+product from the <em>new_products.json</em> file to the database.</p>
+<pre class="python"><code>@app.route(&quot;/add-product&quot;, methods=[&quot;POST&quot;])
+def add_product():
+    &quot;&quot;&quot;Add a new product from the new_products.json file.&quot;&quot;&quot;
+    product_index = request.form.get(&quot;product_index&quot;)
+
+    if product_index is None or product_index == &quot;&quot;:
+        flash(&quot;Please select a product to add&quot;, &quot;error&quot;)
+        return redirect(url_for(&quot;index&quot;))
+
+    try:
+        new_products = load_json_file(&quot;new_products.json&quot;)
+        product = new_products[int(product_index)]
+
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                # Check if product already exists
+                cur.execute(&quot;SELECT id FROM products WHERE name = %s&quot;, (product[&quot;name&quot;],))
+                if cur.fetchone():
+                    flash(f&quot;Product &#39;{product[&#39;name&#39;]}&#39; already exists&quot;, &quot;error&quot;)
+                    return redirect(url_for(&quot;index&quot;))
+
+                # Format embedding as PostgreSQL array
+                embedding_str = &quot;[&quot; + &quot;,&quot;.join(str(x) for x in product[&quot;embedding&quot;]) + &quot;]&quot;
+
+                cur.execute(&quot;&quot;&quot;
+                    INSERT INTO products (name, category, description, price, embedding)
+                    VALUES (%s, %s, %s, %s, %s)
+                &quot;&quot;&quot;, (
+                    product[&quot;name&quot;],
+                    product[&quot;category&quot;],
+                    product[&quot;description&quot;],
+                    product[&quot;price&quot;],
+                    embedding_str
+                ))
+                conn.commit()
+
+        flash(f&quot;Successfully added &#39;{product[&#39;name&#39;]}&#39;!&quot;, &quot;success&quot;)
+    except Exception as e:
+        flash(f&quot;Error adding product: {str(e)}&quot;, &quot;error&quot;)
+
+    return redirect(url_for(&quot;index&quot;))</code></pre></li>
+<li><p>Save your changes to the <em>app.py</em> file.</p></li>
+<li><p>Take a few minutes to review all of the code in the app. Notice
+how each route uses the <strong>get_connection()</strong> function to
+connect to PostgreSQL with Microsoft Entra authentication, and how the
+<strong>&lt;=&gt;</strong> operator performs cosine distance
+calculations for similarity search.</p></li>
+</ol>
+<h3
+id="complete-the-azure-resource-deployment-and-create-the-schema">Complete
+the Azure resource deployment and create the schema</h3>
+<p>In this section you enable the pgvector extension and create the
+products table with a vector column for storing embeddings. The schema
+includes columns for product details and a 384-dimensional embedding
+vector used for similarity searches.</p>
+<ol type="1">
+<li><p>Wait for the PostgreSQL server to display the deployment is
+complete in the terminal.</p></li>
+<li><p>In the deployment script menu, enter <strong>2</strong> to launch
+the <strong>Configure vector extension allow-list</strong> option. This
+adds the <strong>vector</strong> extension to the server's
+<strong>azure.extensions</strong> allow-list so you can enable pgvector
+in the next section. The server restarts to apply the change.
+<strong>Note:</strong> The restart can take 1-2 minutes to
+complete.</p></li>
+<li><p>Enter <strong>3</strong> to launch the <strong>Check deployment
+status</strong> option. This verifies the server is ready.</p></li>
+<li><p>Enter <strong>4</strong> to launch the <strong>Retrieve
+connection info and access token</strong> option. This creates a file
+with the necessary environment variables.</p></li>
+<li><p>Enter <strong>5</strong> to exit the deployment script.</p></li>
+<li><p>Run the following command to load the environment variables into
+your terminal session from the file created in a previous step.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .env</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>. .\.env.ps1</code></pre></li>
+<li><p>Run the following command to connect to the PostgreSQL server
+using <strong>psql</strong>. The command uses the environment variables
+you loaded in the previous step.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>psql &quot;host=$DB_HOST dbname=$DB_NAME user=$DB_USER sslmode=require&quot;</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>psql &quot;host=$env:DB_HOST port=5432 dbname=$env:DB_NAME user=$env:DB_USER sslmode=require&quot;</code></pre></li>
+<li><p>Enable the pgvector extension. This extension must be enabled
+before you can use vector data types.</p>
+<pre class="sql"><code>CREATE EXTENSION IF NOT EXISTS vector;</code></pre></li>
+<li><p>Create the products table with a vector column for embeddings.
+The embeddings column uses 384 dimensions, which matches common sentence
+transformer models.</p>
+<pre class="sql"><code>CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    category TEXT,
+    description TEXT,
+    price NUMERIC(10, 2),
+    embedding vector(330)
+);</code></pre></li>
+<li><p>Create an HNSW index to enable fast similarity searches. This
+index type is optimized for approximate nearest neighbor queries on
+vector data.</p>
+<pre class="sql"><code>CREATE INDEX products_embedding_idx
+ON products USING hnsw (embedding vector_cosine_ops)
+WITH (m = 16, ef_construction = 64);</code></pre></li>
+<li><p>Verify the table and index were created by listing the table
+structure.</p>
+<pre class="sql"><code>\d products</code></pre>
+<p>You should see the table structure with columns for id, name,
+category, description, price, and embedding, plus the HNSW
+index.</p></li>
+<li><p>Enter <strong>quit</strong> to exit the session.</p></li>
+</ol>
+<h3 id="set-up-and-run-the-flask-application">Set up and run the Flask
+application</h3>
+<p>In this section you install the Python dependencies and run the Flask
+web application. The application provides a browser interface for
+loading products, searching for similar items, and adding new products
+to the database.</p>
+<ol type="1">
+<li><p>Run the following command to navigate to the <em>client</em>
+folder.</p>
+<pre><code>cd client</code></pre></li>
+<li><p>Run the following command to create a Python virtual environment.
+Depending on your environment the command might be
+<strong>python</strong> or <strong>python3</strong>.</p>
+<pre><code>python -m venv .venv</code></pre></li>
+<li><p>Run the following command to activate the Python environment.
+<strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows,
+use the PowerShell command. If using Git Bash on Windows, use
+<strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .venv/bin/activate</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>.\.venv\Scripts\Activate.ps1</code></pre></li>
+<li><p>Run the following command to install the required Python
+packages. The <em>requirements.txt</em> file includes
+<strong>flask</strong> for the web framework, <strong>psycopg</strong>
+for PostgreSQL connectivity, and <strong>azure-identity</strong> for
+authentication.</p>
+<pre class="bash"><code>pip install -r requirements.txt</code></pre></li>
+<li><p>Run the Flask application. The application starts on port 5000
+and is accessible from your browser.</p>
+<pre class="bash"><code>python app.py</code></pre></li>
+<li><p>Open a web browser and navigate to
+<code>http://127.0.0.1:5000</code>. You should see the Vector Search
+Demo page with an empty product list.</p></li>
+</ol>
+<h3 id="load-products-and-perform-similarity-searches">Load products and
+perform similarity searches</h3>
+<p>In this section you use the web application to load sample products
+into the database and perform similarity searches. The products include
+pre-computed embeddings that represent each product's semantic meaning,
+enabling the application to find similar items based on their
+descriptions.</p>
+<ol type="1">
+<li><p>On the web page, select <strong>Load Sample Products</strong>.
+This inserts 10 products with their embeddings into the database.</p>
+<p>You should see a success message and the product list now displays
+items like "Wireless Bluetooth Headphones", "Gaming Laptop", and
+"Running Shoes".</p></li>
+<li><p>In the <strong>Find Similar Products</strong> section, select
+<strong>Wireless Bluetooth Headphones</strong> from the dropdown and
+select <strong>Find Similar</strong>.</p>
+<p>The application queries the database using vector similarity and
+returns products ordered by their semantic closeness to the selected
+item. You should see "Noise Cancelling Earbuds" near the top of the
+results since it's semantically similar (both are audio
+devices).</p></li>
+<li><p>Try selecting different products and observe how the similar
+products change based on the selected item's category and
+description.</p></li>
+</ol>
+<h3 id="add-new-products-and-observe-changes">Add new products and
+observe changes</h3>
+<p>In this section you add new products to the database and observe how
+they appear in similarity search results. This demonstrates how the
+vector search adapts as your data changes.</p>
+<ol type="1">
+<li><p>Return to the web browser with the Flask application.</p></li>
+<li><p>In the <strong>Add New Product</strong> section, select
+<strong>Espresso Machine</strong> from the dropdown and select
+<strong>Add Product</strong>.</p></li>
+<li><p>Now search for products similar to <strong>Coffee Maker</strong>
+by selecting it in the <strong>Find Similar Products</strong> dropdown
+and selecting <strong>Find Similar</strong>.</p>
+<p>Notice that "Espresso Machine" now appears in the results with a low
+distance score, since both products are semantically related (home
+coffee appliances).</p></li>
+<li><p>Add the remaining products from the dropdown (<strong>Wireless
+Gaming Mouse</strong> and <strong>Fitness Tracker Band</strong>) and
+observe how they appear in similarity searches for related
+products.</p></li>
+</ol>
+<h3 id="summary">Summary</h3>
+<p>In this exercise, you built a product similarity search application
+using Azure Database for PostgreSQL and the pgvector extension. You
+deployed a PostgreSQL Flexible Server with Microsoft Entra
+authentication, enabled the pgvector extension, and created a products
+table with a 384-dimensional vector column for storing embeddings. You
+added an HNSW index to optimize similarity queries, then used a Flask
+web application to load sample products and perform vector similarity
+searches using the cosine distance operator
+(<strong>&lt;=&gt;</strong>). This pattern demonstrates how to build
+recommendation systems and semantic search features that find related
+items based on their semantic meaning rather than exact keyword
+matches.</p>
+<h3 id="clean-up-resources">Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud
+resources you created to avoid unnecessary resource usage.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to delete the
+resource group, and all resources in the group. Replace
+<strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the
+exercise. The command will launch a background task in Azure to delete
+the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all
+resources contained within it. If you chose an existing resource group
+for this exercise, any existing resources outside the scope of this
+exercise will also be deleted.</p>
+</blockquote>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<p>If you encounter issues during this exercise, try these steps:</p>
+<p><strong>Deployment fails</strong></p>
+<ul>
+<li>Run the deployment script again and select option
+<strong>1</strong>.</li>
+<li>If the script detects an existing PostgreSQL server, it warns that
+redeployment permanently deletes the server and all of its data. Enter
+<code>yes</code> to confirm that you want to delete and redeploy the
+server.</li>
+<li>After option <strong>1</strong> completes, select option
+<strong>2</strong> to add the <strong>vector</strong> extension to the
+server's <strong>azure.extensions</strong> allow-list.</li>
+<li>If Azure does not release the PostgreSQL server name within five
+minutes, exit the deployment script, wait five minutes, then run the
+script and select option <strong>1</strong> again.</li>
+</ul>
+<p><strong>psql connection fails</strong></p>
+<ul>
+<li>Ensure both the <em>.env</em> and <em>.env.ps1</em> files were
+created by running the deployment script option <strong>4</strong></li>
+<li>Ensure you ran <strong>source .env</strong> (Bash) or <strong>.
+..env.ps1</strong> (PowerShell) to load environment variables</li>
+<li>The access token expires after approximately one hour; run the
+deployment script option <strong>4</strong> again to generate a new
+token</li>
+<li>Verify the server is ready by running the deployment script option
+<strong>3</strong></li>
+</ul>
+<p><strong>Access denied or authentication errors</strong></p>
+<ul>
+<li>The Microsoft Entra administrator is configured automatically when
+option <strong>1</strong> creates the server. If access is still denied,
+verify the administrator by running option <strong>3</strong>. If it is
+missing, run option <strong>1</strong> and confirm that you want to
+delete and redeploy the server.</li>
+<li>Verify <strong>PGPASSWORD</strong> is set correctly in your terminal
+session</li>
+<li>Ensure you're using the correct <strong>DB_USER</strong> value (your
+Azure account email)</li>
+</ul>
+<p><strong>Flask application fails to start</strong></p>
+<ul>
+<li>Ensure Python virtual environment is activated (you should see
+<strong>(.venv)</strong> in your terminal prompt)</li>
+<li>Ensure dependencies are installed: <strong>pip install -r
+requirements.txt</strong></li>
+<li>Verify all three route functions were added to <em>app.py</em>
+correctly</li>
+</ul>
+<p><strong>Database connection errors in Flask</strong></p>
+<ul>
+<li>Ensure environment variables are loaded in the terminal running
+Flask</li>
+<li>Verify the products table exists by connecting with
+<strong>psql</strong> and running <strong>\d products</strong></li>
+<li>Ensure the pgvector extension is enabled: <strong>CREATE EXTENSION
+IF NOT EXISTS vector;</strong></li>
+</ul>
+<p><strong>No products appear after loading</strong></p>
+<ul>
+<li>Check the Flask terminal for error messages</li>
+<li>Verify the <em>sample_products.json</em> file exists in the
+<em>client</em> folder</li>
+<li>Ensure the products table was created with the correct schema</li>
+</ul>
+<p><strong>Python venv activation issues</strong></p>
+<ul>
+<li>On Linux/macOS, use: <strong>source .venv/bin/activate</strong></li>
+<li>On Windows PowerShell, use:
+<strong>..venv\Scripts\Activate.ps1</strong></li>
+<li>If using Git Bash on Windows, use: <strong>source
+.venv/Scripts/activate</strong></li>
+</ul>
+</details></section></main><footer class="foot">Freddy Vargas · Preparación MCT · Fuente MicrosoftLearning, revisión 863fa72 · 30 dic 2026</footer><script src="../assets/course.js" defer></script></body></html>

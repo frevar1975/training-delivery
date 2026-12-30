@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Demo 24 · Orquestar documentos con Durable Functions · AI-200</title><link rel="stylesheet" href="../assets/course.css"></head><body><header><a href="../index.html" target="_top">← Centro de laboratorios</a><small>AI-200T00 · LAB-MCT-CREACION</small><h1>Demo 24 · Orquestar documentos con Durable Functions</h1><p>Preparación MCT y guía original · sin validación Azure</p></header><main><div class="sticky-nav"><div class="links"><a href="demo-23.html">← Anterior</a><a href="../index.html" target="_top">Índice único</a><a href="#oficial">Guía oficial y comandos</a><a href="demo-25.html">Siguiente →</a></div></div><section><div class="sectiontop"><div><small>DEMO 24 · JORNADA 4 · 35 MIN · NIVEL 300</small><h2>Objetivo y escenario</h2><p>Una aseguradora procesa reclamos con reintentos y aprobación humana.</p><p class="muted">Diapositiva: pendiente de confirmar con PPT oficial. Ejecutar al terminar el bloque del tema Integración de servicios backend.</p></div><span class="pill local">LOCAL · sin suscripción</span><span id="labStatus" class="status">Preparada · sin ejecutar</span></div><p class="note">Resultado a demostrar: Estados de workflows en las ramas de éxito, aprobación, timeout y compensación.</p><figure class="architecture-figure"><div class="diagram-wrap"><img src="../arquitecturas/demo-24.svg" alt="Orquestar documentos con Durable Functions"></div><figcaption>Orquestar documentos con Durable Functions<div class="links"><a href="../arquitecturas/demo-24.svg" target="_blank" rel="noopener noreferrer">Ampliar SVG</a><a href="../arquitecturas/demo-24.svg" download>Descargar SVG</a></div></figcaption></figure></section>
+ <section><h2>1. Prerrequisitos y preparación</h2><p>PowerShell 7, VS Code, Python 3.12+, Git. Comprueba herramientas locales específicas.</p><p class="warn"><b>Coste / modalidad:</b> LOCAL; no desplegar suscripción ni recursos Azure.</p><p class="note">No requiere desplegar en Azure. El servidor MCP necesita acceso a GitHub Copilot; la prueba Durable Functions usa Azurite local.</p><pre><code># Desde C:\clases\training-delivery\AI-200
+.\Test-AI200Environment.ps1 -Lab 24
+.\Get-AI200Lab.ps1 -Lab 24 -WhatIf
+.\Get-AI200Lab.ps1 -Lab 24</code></pre><div class="links"><a href="https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/durable-functions-python.zip" target="_blank" rel="noopener noreferrer">Descargar ZIP oficial fijado</a><a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/integrate-services/04-durable-functions-ai.md" target="_blank" rel="noopener noreferrer">Enunciado oficial fijado</a><a href="../fuente-oficial/instructions/integrate-services/04-durable-functions-ai.md" download>Markdown original</a></div></section>
+ <section><h2>2. Paso a paso MCT</h2><ol class="step-list"><li>Descomprime el starter, crea venv y completa código de orquestador y actividades.</li><li>Inicia Azurite Blob/Queue/Table y luego host de Functions.</li><li>Ejecuta caminos de fan-out/fan-in, reintento y éxito automático desde el cliente de pruebas.</li><li>Ensaya aprobación humana, timeout y compensación; detén host y Azurite.</li></ol><p class="muted">Usar los bloques exactos de la guía oficial de abajo para completar el código. Los pasos anteriores son la adaptación docente en español; la ejecución requiere las instrucciones originales.</p></section>
+ <section><h2>3. Validación, diagnóstico y limpieza</h2><div class="expected"><b>Evidencia esperada:</b> Estados de workflows en las ramas de éxito, aprobación, timeout y compensación.</div><p><b>Errores frecuentes:</b> Si falla la conexión, inicia Azurite antes que Functions; revisa local.settings.json.</p><p><b>Limpieza:</b> Detén el host de Functions y las herramientas locales. En Durable Functions cierra Azurite cuando termines.</p><form id="stateForm" class="manual-state" data-lab="24"><label>Estado de tu práctica<select id="stateInput"><option value="preparada">Preparada · sin ejecutar</option><option value="en-prueba">En prueba</option><option value="pendiente">Pendiente</option><option value="validada">Validada por instructor</option></select></label><label>Evidencia / incidencia local (sin credenciales ni datos reales)<textarea id="evidence" maxlength="4000" placeholder="Resultado confirmado, error y solución..."></textarea></label><div class="links"><button type="submit">Guardar avance local</button><span id="saveStatus" role="status"></span></div></form></section>
+ <section id="oficial" class="original"><h2>4. Guía oficial completa (inglés)</h2><p>Fuente: <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/integrate-services/04-durable-functions-ai.md" target="_blank" rel="noopener noreferrer">Build a durable document-processing workflow with Azure Durable Functions</a> · revisión 863fa72 · <a href="../fuente-oficial/LICENSE">licencia MIT de Microsoft</a>. Los ZIP de la vista están fijados a esta revisión; el archivo Markdown original se conserva sin modificar. Selecciona los bloques PowerShell en Windows, revisa prerrequisitos y nunca ejecutes comandos de recursos fuera del RG de práctica.</p><details open><summary>Mostrar / ocultar instrucciones y comandos oficiales</summary><h2
+id="build-a-durable-document-processing-workflow-with-azure-durable-functions">Build
+a durable document-processing workflow with Azure Durable Functions</h2>
+<p>Durable Functions extends Azure Functions with stateful
+orchestration, allowing serverless apps to coordinate long-running work
+without manually managing checkpoints, queues, or polling loops.
+Orchestrator functions record their progress so workflows can recover
+after interruptions, retry failed activities, wait efficiently for
+external events, and resume from durable timers.</p>
+<p>In this exercise, you complete a Python Durable Functions app that
+processes claim documents in parallel. You add idempotent result
+persistence, activity retries, failure compensation, a human approval
+path with a timeout, fan-out/fan-in orchestration, and external event
+delivery. You then run and test the workflow locally with Azurite.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Add durable workflow code to the Function App</li>
+<li>Run and test the workflow locally</li>
+</ul>
+<p>This exercise takes approximately <strong>35</strong> minutes to
+complete.</p>
+<h3 id="before-you-start">Before you start</h3>
+<p>In this section you review the tools and access required to complete
+the exercise.</p>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on
+one of the <a
+href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported
+platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or
+greater.</li>
+<li><a
+href="https://learn.microsoft.com/azure/azure-functions/functions-run-local">Azure
+Functions Core Tools</a> v4 or later.</li>
+<li>The <a
+href="https://marketplace.visualstudio.com/items?itemName=Azurite.azurite">Azurite</a>
+extension for Visual Studio Code.</li>
+<li><strong>Optional:</strong> The <a
+href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff
+extension for Visual Studio Code</a> for formatting and linting Python
+code.</li>
+</ul>
+<p>Durable Functions requires a storage provider to save orchestration
+history and state. This exercise uses Azurite as the local storage
+provider.</p>
+<h3 id="download-project-starter-files">Download project starter
+files</h3>
+<p>In this section you download the starter project and open it in
+Visual Studio Code. The project contains the Functions host
+configuration, sample workflow requests, local test runner, and a
+partially completed Function App.</p>
+<ol type="1">
+<li><p>Open a browser and enter the following URL to download the
+starter file. The file will be saved in your default download
+location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/durable-functions-python.zip</code></pre></li>
+<li><p>Copy, or move, the file to a location in your system where you
+want to work on the project. Then unzip the file into a folder.</p></li>
+<li><p>Launch Visual Studio Code and select <strong>File &gt; Open
+Folder...</strong> in the menu, then choose the folder containing the
+project files.</p></li>
+<li><p>Review the project files in the Explorer sidebar:</p>
+<ul>
+<li><em>function_app.py</em> contains the HTTP endpoints, activity
+functions, and orchestrator functions.</li>
+<li><em>host.json</em> configures the Durable Functions extension and
+task hub.</li>
+<li><em>local.settings.json</em> configures the Functions host to use
+Azurite locally.</li>
+<li><em>requirements.txt</em> contains the pinned Python
+dependencies.</li>
+<li>The <em>samples</em> folder contains JSON request bodies for testing
+normal and retry behavior.</li>
+<li>The <em>tests</em> folder contains the interactive workflow test
+runner.</li>
+</ul></li>
+</ol>
+<h3 id="complete-the-app">Complete the app</h3>
+<p>In this section you add the Durable Functions code that coordinates
+document processing, handles retries and human decisions, and persists
+terminal results. The request validation, simulated document activities,
+storage client, and HTTP boilerplate are already provided so you can
+focus on durable workflow concepts.</p>
+<ol type="1">
+<li>Open <em>function_app.py</em> in the Visual Studio Code Explorer
+sidebar.</li>
+</ol>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the
+code flush with the left margin (column 1), select all of the pasted
+lines, and press <strong>Tab</strong> to align the block with the
+<strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong>
+to outdent if needed.</p>
+</blockquote>
+<h4 id="add-idempotent-result-persistence">Add idempotent result
+persistence</h4>
+<p>In this section you add an activity function that writes one compact
+result record to Blob Storage. Durable Functions can execute an activity
+again if the host fails after an external write but before the activity
+completion is recorded, so externally visible writes should be
+idempotent.</p>
+<p>The <strong>persist_result()</strong> activity uses the deterministic
+operation ID as the blob name and sets <strong>overwrite</strong> to
+false. If the blob already exists, the function reads the stored record
+and returns <strong>AlreadyExists</strong> instead of creating a
+duplicate. It also checks the document ID so an unexpected operation ID
+collision fails explicitly.</p>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN IDEMPOTENT RESULT PERSISTENCE</strong>
+comment and add the following code under the comment.</p>
+<pre class="python"><code>@app.activity_trigger(input_name=&quot;request&quot;)
+def persist_result(request):
+    container = _get_or_create_container(RESULTS_CONTAINER)
+    # The operation ID is the idempotency key for this external write.
+    blob = container.get_blob_client(f&quot;{request[&#39;operation_id&#39;]}.json&quot;)
+    serialized = json.dumps(request, sort_keys=True)
+
+    try:
+        blob.upload_blob(serialized, overwrite=False)
+        write_status = &quot;Created&quot;
+        stored_result = request
+    except ResourceExistsError:
+        # A replay returns the original result instead of writing a duplicate.
+        stored_result = json.loads(blob.download_blob().readall())
+        if stored_result.get(&quot;document_id&quot;) != request[&quot;document_id&quot;]:
+            raise RuntimeError(
+                f&quot;Operation ID collision for &#39;{request[&#39;operation_id&#39;]}&#39;.&quot;
+            )
+        write_status = &quot;AlreadyExists&quot;
+
+    return {
+        **stored_result,
+        &quot;result_url&quot;: blob.url,
+        &quot;write_status&quot;: write_status,
+    }</code></pre></li>
+<li><p>Save your changes and take a few minutes to review the
+code.</p></li>
+</ol>
+<h4 id="add-activity-retries-and-failure-compensation">Add activity
+retries and failure compensation</h4>
+<p>In this section you add the first part of the per-document
+orchestrator. Each document receives a deterministic operation ID, and
+its extraction, classification, and summarization activities run in
+sequence with a bounded retry policy.</p>
+<p>The <strong>document_orchestrator()</strong> function creates
+<strong>RetryOptions</strong> that allow each activity up to three
+attempts with a two-second first retry interval. Each activity receives
+the output of the previous activity. If an activity still fails after
+its retries, the orchestrator schedules
+<strong>compensate_document()</strong> and rethrows the exception so the
+workflow reports a technical failure instead of returning a
+success-shaped result.</p>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN ACTIVITY RETRY WORKFLOW</strong>
+comment and add the following code under the comment. The code must
+remain indented inside the <strong>document_orchestrator()</strong>
+function.</p>
+<pre class="python"><code>    document = context.get_input()
+    # new_uuid() remains deterministic when the orchestrator replays.
+    operation_id = str(context.new_uuid())
+    process_request = {**document, &quot;operation_id&quot;: operation_id}
+    retry_options = df.RetryOptions(2_000, 3)
+
+    try:
+        # Each activity can run up to three times before the workflow fails.
+        extracted = yield context.call_activity_with_retry(
+            &quot;extract_text&quot;,
+            retry_options,
+            process_request,
+        )
+        classified = yield context.call_activity_with_retry(
+            &quot;classify_document&quot;,
+            retry_options,
+            extracted,
+        )
+        summarized = yield context.call_activity_with_retry(
+            &quot;generate_summary&quot;,
+            retry_options,
+            classified,
+        )
+    except Exception:
+        # Compensate only after the activity exhausts its retry policy.
+        yield context.call_activity(
+            &quot;compensate_document&quot;,
+            {
+                &quot;operation_id&quot;: operation_id,
+                &quot;reason&quot;: &quot;ProcessingFailed&quot;,
+            },
+        )
+        raise</code></pre></li>
+<li><p>Save your changes and take a few minutes to review the
+code.</p></li>
+</ol>
+<h4 id="add-human-approval-with-a-durable-timeout">Add human approval
+with a durable timeout</h4>
+<p>In this section you route low-confidence documents to a human
+decision without keeping a function invocation running. High-confidence
+documents complete automatically, while low-confidence documents wait
+for either an external approval event or a durable timer.</p>
+<p>The orchestrator uses <strong>wait_for_external_event()</strong> and
+<strong>create_timer()</strong> to create two durable tasks, then calls
+<strong>task_any()</strong> to continue when the first task completes.
+An approval cancels the unused timer. A rejection or timeout schedules
+compensation and records an explicit terminal status.</p>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN HUMAN APPROVAL WORKFLOW</strong>
+comment and add the following code under the comment. The code must
+remain indented inside the <strong>document_orchestrator()</strong>
+function.</p>
+<pre class="python"><code>    # High-confidence documents do not require a human decision.
+    if summarized[&quot;confidence&quot;] &gt;= APPROVAL_CONFIDENCE_THRESHOLD:
+        final_status = &quot;Completed&quot;
+    else:
+        yield context.call_activity(
+            &quot;notify_approver&quot;,
+            {
+                **summarized,
+                &quot;instance_id&quot;: context.instance_id,
+            },
+        )
+
+        # Race the external event against a durable timer without blocking a worker.
+        approval = context.wait_for_external_event(&quot;ApprovalResponse&quot;)
+        deadline = context.current_utc_datetime + timedelta(
+            seconds=APPROVAL_TIMEOUT_SECONDS
+        )
+        timeout = context.create_timer(deadline)
+        winner = yield context.task_any([approval, timeout])
+
+        if winner == approval:
+            # Cancel the timer so the orchestration has no outstanding work.
+            if not timeout.is_completed:
+                timeout.cancel()
+            approval_payload = approval.result
+            if isinstance(approval_payload, str):
+                approval_payload = json.loads(approval_payload)
+            final_status = approval_payload[&quot;decision&quot;]
+        else:
+            final_status = &quot;ApprovalTimedOut&quot;
+
+        # Rejection and timeout both require a compensating action.
+        if final_status != &quot;Approved&quot;:
+            yield context.call_activity(
+                &quot;compensate_document&quot;,
+                {
+                    &quot;operation_id&quot;: operation_id,
+                    &quot;reason&quot;: final_status,
+                },
+            )</code></pre></li>
+<li><p>Save your changes and take a few minutes to review the
+code.</p></li>
+</ol>
+<h4 id="add-fan-out-and-fan-in-orchestration">Add fan-out and fan-in
+orchestration</h4>
+<p>In this section you add the parent orchestrator that starts one
+sub-orchestration for each document. Scheduling the sub-orchestrations
+before waiting for them allows independent documents to process
+concurrently.</p>
+<p>The <strong>document_workflow()</strong> function builds a
+deterministic child instance ID from the parent instance and document
+ID. It calls <strong>call_sub_orchestrator()</strong> for each document,
+then uses <strong>task_all()</strong> to wait for every child and return
+the compact result collection.</p>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN FAN OUT FAN IN ORCHESTRATION</strong>
+comment and add the following code under the comment.</p>
+<pre class="python"><code>@app.orchestration_trigger(context_name=&quot;context&quot;)
+def document_workflow(context: df.DurableOrchestrationContext):
+    workflow_input = context.get_input()
+    tasks = []
+
+    # Schedule every child before yielding so documents run concurrently.
+    for document in workflow_input[&quot;documents&quot;]:
+        child_instance_id = f&quot;{context.instance_id}-{document[&#39;document_id&#39;]}&quot;
+        tasks.append(
+            context.call_sub_orchestrator(
+                &quot;document_orchestrator&quot;,
+                {
+                    **document,
+                    &quot;batch_id&quot;: workflow_input[&quot;batch_id&quot;],
+                },
+                child_instance_id,
+            )
+        )
+
+    # Fan in after every child reaches a terminal state.
+    results = yield context.task_all(tasks)
+    return {
+        &quot;batch_id&quot;: workflow_input[&quot;batch_id&quot;],
+        &quot;documents&quot;: results,
+    }</code></pre></li>
+<li><p>Save your changes and take a few minutes to review the
+code.</p></li>
+</ol>
+<h4 id="add-approval-event-delivery">Add approval event delivery</h4>
+<p>In this section you complete the approval HTTP endpoint. The
+prewritten code validates the event ID and decision before the code you
+add sends the event to the waiting document sub-orchestration.</p>
+<p>The <strong>raise_event()</strong> method targets the child instance
+ID and sends the named <strong>ApprovalResponse</strong> event. The
+event data becomes the result of the waiting task inside
+<strong>document_orchestrator()</strong>, allowing the durable workflow
+to resume from its saved state.</p>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN APPROVAL EVENT DELIVERY</strong>
+comment and add the following code under the comment. The code must
+remain indented inside the <strong>submit_approval()</strong>
+function.</p>
+<pre class="python"><code>    instance_id = req.route_params[&quot;instance_id&quot;]
+    # Deliver the decision to the exact child waiting for this named event.
+    await client.raise_event(
+        instance_id,
+        &quot;ApprovalResponse&quot;,
+        {
+            &quot;event_id&quot;: event_id,
+            &quot;decision&quot;: decision,
+        },
+    )
+    return _json_response({&quot;status&quot;: &quot;Accepted&quot;}, 202)</code></pre></li>
+<li><p>Save your changes and take a few minutes to review the
+code.</p></li>
+</ol>
+<h3 id="configure-the-python-environment">Configure the Python
+environment</h3>
+<p>In this section you create a Python virtual environment and install
+the dependencies required by Azure Functions, Durable Functions, Azure
+Identity, and Blob Storage.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to create the
+Python environment.</p>
+<pre><code>python -m venv .venv</code></pre></li>
+<li><p>Run the following command to activate the Python environment. On
+Linux or macOS, use the Bash command. On Windows, use the PowerShell
+command. If you use Git Bash on Windows, use <strong>source
+.venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .venv/bin/activate</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>.\.venv\Scripts\Activate.ps1</code></pre></li>
+<li><p>Run the following command to install the project
+dependencies.</p>
+<pre><code>pip install -r requirements.txt</code></pre></li>
+</ol>
+<h3 id="run-the-app-locally">Run the app locally</h3>
+<p>In this section you start Azurite and the local Functions host, then
+test automatic completion, human approval, retry, and timeout
+behavior.</p>
+<ol type="1">
+<li><p>Select <strong>View &gt; Command Palette...</strong> in Visual
+Studio Code and run the <strong>Azurite: Start</strong> command.
+Installing the Azurite extension does not automatically start its local
+storage services. Confirm that the Visual Studio Code status bar shows
+<strong>[Azurite Blob Service] Running on <a
+href="http://127.0.0.1:10000">http://127.0.0.1:10000</a></strong>. You
+can also open the Visual Studio Code notifications to review the Blob,
+Queue, and Table service startup messages.</p></li>
+<li><p>Run the following command in the terminal with the virtual
+environment activated to start the local Functions host.</p>
+<pre><code>func start</code></pre>
+<p>The host lists the <strong>start_workflow</strong> and
+<strong>submit_approval</strong> HTTP endpoints along with the activity
+and orchestration triggers.</p></li>
+<li><p>Open a second terminal in Visual Studio Code and activate the
+virtual environment using the appropriate command from the previous
+section.</p></li>
+<li><p>Run the following command to start the interactive workflow test
+menu.</p>
+<pre><code>python tests/run_workflow_tests.py</code></pre></li>
+<li><p>Enter <strong>1</strong> to start a mixed-confidence workflow.
+The test submits one high-confidence document that completes
+automatically and one low-confidence document that waits for an external
+approval event. Note the parent and child orchestration IDs displayed by
+the test.</p></li>
+<li><p>Enter <strong>2</strong> to check the active workflow status.
+Confirm <strong>Runtime status</strong> is <strong>Running</strong>. In
+the <strong>Documents</strong> list, confirm <strong>claim-001</strong>
+has a <strong>Completed</strong> status and <strong>claim-002</strong>
+has a <strong>Pending</strong> status while it waits for approval.</p>
+<pre><code>Instance ID: &lt;ID for instance&gt;
+Runtime status: Running
+Created: 2026-09-01T19:52:57Z
+Last updated: 2026-09-01T19:52:57Z
+Documents:
+  - id=claim-001, orchestration=Completed, status=Completed
+  - id=claim-002, orchestration=Running, status=Pending
+
+Press Enter to return to the menu...</code></pre></li>
+<li><p>Enter <strong>3</strong> to approve <strong>claim-002</strong>,
+the low-confidence document. The test sends an
+<strong>ApprovalResponse</strong> external event to its waiting child
+orchestration.</p></li>
+<li><p>Wait a few seconds, then enter <strong>2</strong> again. Confirm
+<strong>Runtime status</strong> is <strong>Completed</strong>. In the
+<strong>Documents</strong> list, confirm <strong>claim-001</strong> has
+a <strong>Completed</strong> status and <strong>claim-002</strong> has
+an <strong>Approved</strong> status.</p></li>
+<li><p>Enter <strong>1</strong> to start a new mixed-confidence
+workflow, then enter <strong>4</strong> to reject
+<strong>claim-002</strong>. Wait a few seconds and enter
+<strong>2</strong>. Confirm <strong>claim-001</strong> has a
+<strong>Completed</strong> status and <strong>claim-002</strong> has a
+<strong>Rejected</strong> status. The rejected status confirms that the
+workflow followed its compensation path.</p></li>
+<li><p>Enter <strong>5</strong> to run the retry scenario. Confirm the
+output lists <strong>claim-003-retry</strong> with
+<strong>status=Completed</strong> and
+<strong>retry_occurred=True</strong>. Also confirm the test reports that
+<strong>claim-003-retry</strong> recovered from one simulated transient
+failure, followed by <strong>PASS: retry scenario</strong>.</p></li>
+<li><p>Enter <strong>6</strong> to run the timeout scenario. The test
+waits approximately 30 seconds for the approval timer to
+expire.</p></li>
+<li><p>Confirm the output lists <strong>claim-002</strong> with an
+<strong>ApprovalTimedOut</strong> status and the test reports
+<strong>PASS: timeout scenario</strong>. The timeout status confirms
+that the workflow followed its compensation path.</p></li>
+<li><p>Enter <strong>7</strong> to exit the test menu. Return to the
+Functions host terminal and press <strong>Ctrl+C</strong> to stop the
+host. Then run <strong>Azurite: Close</strong> from the Visual Studio
+Code Command Palette to stop the local storage services.</p></li>
+</ol>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<p>In this section you review common problems that can occur during
+local testing.</p>
+<p><strong>Azurite or the Functions host doesn't start</strong></p>
+<ul>
+<li>Confirm Azure Functions Core Tools v4 or later is installed by
+running <strong>func --version</strong>.</li>
+<li>Run <strong>Azurite: Start</strong> before running <strong>func
+start</strong>. Having the Azurite extension installed is not
+sufficient; Durable Functions needs its Blob, Queue, and Table services
+to be running for local orchestration state.</li>
+<li>Confirm that the Visual Studio Code status bar shows
+<strong>[Azurite Blob Service] Running on <a
+href="http://127.0.0.1:10000">http://127.0.0.1:10000</a></strong>, and
+review the Visual Studio Code notifications for the Blob, Queue, and
+Table service startup messages. An <strong>Azurite</strong> channel
+appears under <strong>View &gt; Output</strong> only when the
+extension's debug logging setting is enabled.</li>
+<li>A connection-refused error for <strong>127.0.0.1:10000</strong>
+means that the Azurite Blob service is not running.</li>
+<li>Confirm <em>local.settings.json</em> contains
+<strong>AzureWebJobsStorage</strong> with the value
+<strong>UseDevelopmentStorage=true</strong>.</li>
+<li>If a previous Azurite process is still using ports 10000, 10001, or
+10002, run <strong>Azurite: Close</strong> and start it again.</li>
+</ul>
+<p><strong>Check code completeness and indentation</strong></p>
+<ul>
+<li>Ensure all five code blocks were added between the matching BEGIN
+and END comments in <em>function_app.py</em>.</li>
+<li>The activity retry, human approval, and approval event delivery
+blocks are inside existing functions and must be indented by four
+spaces.</li>
+<li>Confirm no prewritten code outside the designated sections was
+removed or modified.</li>
+</ul>
+<p><strong>Workflow remains in the Running state</strong></p>
+<ul>
+<li>A low-confidence document intentionally waits for approval for up to
+30 seconds. Send the approval event or wait for the durable timer to
+expire.</li>
+<li>Confirm the approval URL contains the parent instance ID followed by
+<strong>-claim-002</strong>.</li>
+<li>Review the Functions host terminal for the child orchestration ID
+and activity errors.</li>
+</ul>
+</details></section></main><footer class="foot">Freddy Vargas · Preparación MCT · Fuente MicrosoftLearning, revisión 863fa72 · 30 dic 2026</footer><script src="../assets/course.js" defer></script></body></html>

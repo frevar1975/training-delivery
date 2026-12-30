@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Demo 18 · Operaciones de datos y expiración en Managed Redis · AI-200</title><link rel="stylesheet" href="../assets/course.css"></head><body><header><a href="../index.html" target="_top">← Centro de laboratorios</a><small>AI-200T00 · LAB-MCT-CREACION</small><h1>Demo 18 · Operaciones de datos y expiración en Managed Redis</h1><p>Preparación MCT y guía original · sin validación Azure</p></header><main><div class="sticky-nav"><div class="links"><a href="demo-17.html">← Anterior</a><a href="../index.html" target="_top">Índice único</a><a href="#oficial">Guía oficial y comandos</a><a href="demo-19.html">Siguiente →</a></div></div><section><div class="sectiontop"><div><small>DEMO 18 · JORNADA 3 · 30 MIN · NIVEL 300</small><h2>Objetivo y escenario</h2><p>Una API necesita cachear respuestas temporales.</p><p class="muted">Diapositiva: pendiente de confirmar con PPT oficial. Ejecutar al terminar el bloque del tema Azure Managed Redis.</p></div><span class="pill ">TENANT AZURE · verificar</span><span id="labStatus" class="status">Preparada · sin ejecutar</span></div><p class="note">Resultado a demostrar: Valores ficticios recuperados, TTL observado y clave de prueba eliminada.</p><figure class="architecture-figure"><div class="diagram-wrap"><img src="../arquitecturas/demo-18.svg" alt="Operaciones de datos y expiración en Managed Redis"></div><figcaption>Operaciones de datos y expiración en Managed Redis<div class="links"><a href="../arquitecturas/demo-18.svg" target="_blank" rel="noopener noreferrer">Ampliar SVG</a><a href="../arquitecturas/demo-18.svg" download>Descargar SVG</a></div></figcaption></figure></section>
+ <section><h2>1. Prerrequisitos y preparación</h2><p>PowerShell 7, VS Code, Python 3.12+, Git. Azure CLI, suscripción autorizada, cuotas, roles de datos y control; revisa los requisitos específicos en la guía.</p><p class="warn"><b>Coste / modalidad:</b> Managed Redis cobra según SKU; revisar mínimo.</p><p class="warn"><b>Previo a cualquier despliegue:</b> concilia la región/servicios y el coste con el instructor. Crea un nombre de RG único con prefijo <code>rg-ai200-</code>, comprueba que no existe, y utiliza solo ese grupo en <code>azdeploy.py</code>. No repitas el <code>az login</code> genérico del original; utiliza el perfil autorizado con el chequeo de arriba. No ejecutes bloques de limpieza automática sin comprobar el grupo, y repite el chequeo si cambia el contexto.</p><pre><code># Desde C:\clases\training-delivery\AI-200
+.\Test-AI200Environment.ps1 -Lab 18
+# Si el contexto no coincide y tienes autorizacion: .\Test-AI200Environment.ps1 -Lab 18 -Connect
+.\Get-AI200Lab.ps1 -Lab 18 -WhatIf
+.\Get-AI200Lab.ps1 -Lab 18</code></pre><pre><code># Comprobar un nombre nuevo (cambiar sufijo por uno propio antes de usarlo)
+$rg = &#x27;rg-ai200-18-demo&#x27;
+az group exists --name $rg
+# Antes de una limpieza, cuando el grupo ya exista:
+az resource list --resource-group $rg --query &quot;[].{Name:name,Type:type}&quot; -o table
+# La guía oficial puede incluir eliminación: revisa alcance antes de pegarla.</code></pre><div class="links"><a href="https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/amr-data-operations-python.zip" target="_blank" rel="noopener noreferrer">Descargar ZIP oficial fijado</a><a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-managed-redis/01-amr-data-operations.md" target="_blank" rel="noopener noreferrer">Enunciado oficial fijado</a><a href="../fuente-oficial/instructions/azure-managed-redis/01-amr-data-operations.md" download>Markdown original</a></div></section>
+ <section><h2>2. Paso a paso MCT</h2><ol class="step-list"><li>Despliega Azure Managed Redis en región y SKU permitidos.</li><li>Completa cliente redis-py con autenticación prevista por la guía.</li><li>Crea y consulta hashes; asigna TTL y comprueba expiración.</li><li>Elimina exclusivamente claves de prueba y confirma ausencia.</li></ol><p class="muted">Usar los bloques exactos de la guía oficial de abajo para completar el código. Los pasos anteriores son la adaptación docente en español; la ejecución requiere las instrucciones originales.</p></section>
+ <section><h2>3. Validación, diagnóstico y limpieza</h2><div class="expected"><b>Evidencia esperada:</b> Valores ficticios recuperados, TTL observado y clave de prueba eliminada.</div><p><b>Errores frecuentes:</b> Verificar extensión redisenterprise, endpoint TLS, rol y conexión.</p><p><b>Limpieza:</b> Confirma que el grupo es exclusivo de esta práctica, revisa recursos y coste antes de borrar. Algunas guías no muestran limpieza explícita: consulta Resource Groups y Cost Management, elimina solo el grupo de esta demo tras verificar contenido y autorización. No borres recursos compartidos ni uses comandos de borrado masivo.</p><form id="stateForm" class="manual-state" data-lab="18"><label>Estado de tu práctica<select id="stateInput"><option value="preparada">Preparada · sin ejecutar</option><option value="en-prueba">En prueba</option><option value="pendiente">Pendiente</option><option value="validada">Validada por instructor</option></select></label><label>Evidencia / incidencia local (sin credenciales ni datos reales)<textarea id="evidence" maxlength="4000" placeholder="Resultado confirmado, error y solución..."></textarea></label><div class="links"><button type="submit">Guardar avance local</button><span id="saveStatus" role="status"></span></div></form></section>
+ <section id="oficial" class="original"><h2>4. Guía oficial completa (inglés)</h2><p>Fuente: <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-managed-redis/01-amr-data-operations.md" target="_blank" rel="noopener noreferrer">Perform data operations in Azure Managed Redis</a> · revisión 863fa72 · <a href="../fuente-oficial/LICENSE">licencia MIT de Microsoft</a>. Los ZIP de la vista están fijados a esta revisión; el archivo Markdown original se conserva sin modificar. Selecciona los bloques PowerShell en Windows, revisa prerrequisitos y nunca ejecutes comandos de recursos fuera del RG de práctica.</p><details open><summary>Mostrar / ocultar instrucciones y comandos oficiales</summary><h2 id="perform-data-operations-in-azure-managed-redis">Perform data
+operations in Azure Managed Redis</h2>
+<p>In this exercise, you create an Azure Managed Redis resource and
+build a Python console application that performs common data operations
+using the <strong>redis-py</strong> library. You work with Redis hash
+data structures to store and retrieve key-value pairs, manage key
+expiration with Time-To-Live (TTL) settings, and delete keys from the
+cache.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Create an Azure Managed Redis resource</li>
+<li>Add code to the starter files to complete the console app</li>
+<li>Run the console app to perform data operations</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to
+complete.</p>
+<h3 id="before-you-start">Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a>
+with the permissions and quota to provision the necessary Azure
+services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on
+one of the <a
+href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported
+platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or
+greater.</li>
+<li>The latest version of the <a
+href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure
+CLI</a>.</li>
+<li>The Azure CLI <strong>redisenterprise</strong> extension. You can
+install it by running the <strong>az extension add --name
+redisenterprise</strong> command.</li>
+<li><strong>Optional:</strong> The <a
+href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff
+extension for Visual Studio Code</a> for formatting and linting Python
+code.</li>
+</ul>
+<h3
+id="download-project-starter-files-and-deploy-azure-managed-redis">Download
+project starter files and deploy Azure Managed Redis</h3>
+<p>In this section you download the starter files for the console app
+and use a script to deploy Azure Managed Redis to your subscription. The
+deployment takes 5-10 minutes, so you start it first and complete the
+app code while it provisions.</p>
+<ol type="1">
+<li><p>Open a browser and enter the following URL to download the
+starter file. The file will be saved in your default download
+location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/amr-data-operations-python.zip</code></pre></li>
+<li><p>Copy, or move, the file to a location in your system where you
+want to work on the project. Then unzip the file into a folder.</p></li>
+<li><p>Launch Visual Studio Code (VS Code) and select <strong>File &gt;
+Open Folder...</strong> in the menu, then choose the folder containing
+the project files.</p></li>
+<li><p>Open the <em>azdeploy.py</em> deployment script and change the
+two values at the top of the script to meet your needs, then save your
+changes. <strong>Note:</strong> Do not change anything else in the
+script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources</code></pre></li>
+<li><p>In the menu bar select <strong>Terminal &gt; New
+Terminal</strong> to open a terminal window in VS Code.</p></li>
+<li><p>Run the following command to login to your Azure account. Answer
+the prompts to select your Azure account and subscription for the
+exercise.</p>
+<pre><code>az login</code></pre></li>
+<li><p>Run the following command to ensure your subscription has the
+necessary resource provider for Azure Managed Redis.</p>
+<pre><code>az provider register --namespace Microsoft.Cache</code></pre></li>
+<li><p>Run the following command to install the
+<strong>redisenterprise</strong> extension for Azure CLI.</p>
+<pre><code>az extension add --name redisenterprise</code></pre></li>
+<li><p>Run the following command in the terminal to launch the
+deployment script.</p>
+<pre><code>python azdeploy.py</code></pre></li>
+<li><p>When the script is running, enter <strong>1</strong> to launch
+the <strong>1. Create Azure Managed Redis resource</strong> option.</p>
+<p>This option creates the resource group if it doesn't already exist,
+then deploys Azure Managed Redis. The script waits for the deployment to
+finish and reports the result in the terminal.</p></li>
+<li><p>Leave the deployment script running and continue to the next
+section to complete the app code while Azure Managed Redis provisions.
+Check the terminal periodically for completion or error
+messages.</p></li>
+</ol>
+<h3 id="complete-the-app">Complete the app</h3>
+<p>In this section you add code to the <em>main.py</em> script to
+complete the console app. You run the app later in the exercise, after
+you confirm the Azure Managed Redis resource is fully deployed and
+create the <em>.env</em> file.</p>
+<ol type="1">
+<li>Open the <em>main.py</em> file to begin adding code.</li>
+</ol>
+<h4 id="add-the-client-connection">Add the client connection</h4>
+<p>In this section, you add code to establish a connection to Azure
+Managed Redis using the redis-py library. The code reads the Redis
+endpoint from an environment variable and uses
+<strong>DefaultAzureCredential</strong> through the
+<strong>redis-entraid</strong> credential provider so the client
+authenticates with Microsoft Entra ID and refreshes its token
+automatically.</p>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the
+code flush with the left margin (column 1), select all of the pasted
+lines, and press <strong>Tab</strong> to align the block with the
+<strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong>
+to outdent if needed.</p>
+</blockquote>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN CONNECTION CODE SECTION</strong>
+comment and add the following code under the comment. Be sure to check
+for proper code alignment.</p>
+<pre class="python"><code>try:
+    # Azure Managed Redis using Microsoft Entra ID authentication
+    redis_host = os.getenv(&quot;REDIS_HOST&quot;)
+
+    # create_from_default_azure_credential uses DefaultAzureCredential to
+    # acquire and refresh a Microsoft Entra token for Redis.
+    credential_provider = create_from_default_azure_credential(
+        (&quot;https://redis.azure.com/.default&quot;,),
+    )
+
+    r = redis.Redis(
+        host=redis_host,
+        port=10000,  # Azure Managed Redis uses port 10000
+        ssl=True,
+        decode_responses=True, # Decode responses to strings
+        credential_provider=credential_provider,
+        socket_timeout=30,  # Add timeout for better reliability
+        socket_connect_timeout=30,
+    )
+
+    print(f&quot;Connected to Redis at {redis_host}&quot;)
+    input(&quot;\nPress Enter to continue...&quot;)
+    return r</code></pre></li>
+</ol>
+<h4 id="add-code-to-store-and-retrieve-data">Add code to store and
+retrieve data</h4>
+<p>In this section, you add code to work with Redis hash data structures
+using the <strong>hset</strong> and <strong>hgetall</strong> commands.
+The <strong>hset</strong> method stores multiple field-value pairs under
+a single key, while <strong>hgetall</strong> retrieves all fields and
+values for a given key.</p>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN STORE AND RETRIEVE CODE
+SECTION</strong> comment and add the following code under the comment.
+Be sure to check for proper code alignment.</p>
+<pre class="python"><code>def store_hash_data(r, key, value) -&gt; None:
+    &quot;&quot;&quot;Store a hash data in Redis&quot;&quot;&quot;
+    clear_screen()
+    print(f&quot;Storing hash data for key: {key}&quot;)
+    result = r.hset(key, mapping=value) # Store hash data
+    if result &gt; 0: # New fields were added
+        print(f&quot;Data stored successfully under key &#39;{key}&#39; ({result} new fields added)&quot;)
+    else:
+        print(f&quot;Data updated successfully under key &#39;{key}&#39; (all fields already existed)&quot;)
+    input(&quot;\nPress Enter to continue...&quot;)
+
+def retrieve_hash_data(r, key) -&gt; None:
+    &quot;&quot;&quot;Retrieve hash data from Redis&quot;&quot;&quot;
+    clear_screen()
+    print(f&quot;Retrieving hash data for key: {key}&quot;)
+    retrieved_value = r.hgetall(key) # Retrieve hash data
+    if retrieved_value:
+        print(&quot;\nRetrieved hash data:&quot;)
+        for field, value in retrieved_value.items():
+            print(f&quot;  {field}: {value}&quot;)
+    else:
+        print(f&quot;Key &#39;{key}&#39; does not exist.&quot;)
+
+    input(&quot;\nPress Enter to continue...&quot;)</code></pre></li>
+</ol>
+<h4 id="add-code-to-set-and-retrieve-expiration">Add code to set and
+retrieve expiration</h4>
+<p>In this section, you add code to manage key expiration using the
+<strong>expire</strong> and <strong>ttl</strong> commands. The
+<strong>expire</strong> method sets a Time-To-Live (TTL) on a key,
+causing it to automatically expire after the specified number of
+seconds, while <strong>ttl</strong> retrieves the remaining time before
+a key expires.</p>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN EXPIRATION CODE SECTION</strong>
+comment and add the following code under the comment. Be sure to check
+for proper code alignment.</p>
+<pre class="python"><code>def set_expiration(r, key) -&gt; None:
+    &quot;&quot;&quot;Set an expiration time for a key&quot;&quot;&quot;
+    clear_screen()
+    print(&quot;Set expiration time for a key&quot;)
+    # Set expiration time, 1 hour equals 3600 seconds
+    expiration = int(input(&quot;Enter expiration time in seconds (default 3600): &quot;) or 3600)
+    result = r.expire(key, expiration) # Set expiration time
+    if result:
+        print(f&quot;Expiration time of {expiration} seconds set for key &#39;{key}&#39;&quot;)
+    else:
+        print(f&quot;Key &#39;{key}&#39; does not exist. Expiration not set.&quot;)
+
+    input(&quot;\nPress Enter to continue...&quot;)
+
+def retrieve_expiration(r, key) -&gt; None:
+    &quot;&quot;&quot;Retrieve TTL of a key&quot;&quot;&quot;
+    clear_screen()
+    print(f&quot;Retrieving the current TTL of {key}...&quot;)
+    ttl = r.ttl(key) # Get current TTL
+    if ttl == -2: # Key does not exist
+        print(f&quot;\nKey &#39;{key}&#39; does not exist.&quot;)
+    elif ttl == -1: # No expiration set
+        print(f&quot;\nKey &#39;{key}&#39; has no expiration set (persists indefinitely).&quot;)
+    else:
+        print(f&quot;\nCurrent TTL for &#39;{key}&#39;: {ttl} seconds&quot;)
+    input(&quot;\nPress Enter to continue...&quot;)</code></pre></li>
+</ol>
+<h4 id="add-code-to-delete-data">Add code to delete data</h4>
+<p>In this section, you add code to remove keys from Redis using the
+<strong>delete</strong> command. The <strong>delete</strong> method
+permanently removes a key and its associated value from the cache,
+freeing up memory and ensuring the data is no longer accessible.</p>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN DELETE CODE SECTION</strong> comment
+and add the following code under the comment. Be sure to check for
+proper code alignment.</p>
+<pre class="python"><code>def delete_key(r, key) -&gt; None:
+    &quot;&quot;&quot;Delete a key&quot;&quot;&quot;
+    clear_screen()
+    print(f&quot;Deleting key: {key}...&quot;)
+    result = r.delete(key) # Delete the key
+    if result == 1:
+        print(f&quot;Key &#39;{key}&#39; deleted successfully.&quot;)
+    else:
+        print(f&quot;Key &#39;{key}&#39; does not exist.&quot;)
+    input(&quot;\nPress Enter to continue...&quot;)</code></pre></li>
+<li><p>Save your changes to the <em>main.py</em> file.</p></li>
+</ol>
+<h3 id="verify-resource-deployment">Verify resource deployment</h3>
+<p>In this section you verify the Azure Managed Redis deployment, create
+the database, configure Microsoft Entra ID access, and create the
+environment variable files with the Redis endpoint.</p>
+<ol type="1">
+<li><p>Return to the terminal running the deployment script. After the
+script reports that the Azure Managed Redis resource was created
+successfully, select <strong>Enter</strong> to return to the deployment
+menu.</p></li>
+<li><p>When the deployment menu appears, enter <strong>2</strong> to run
+the <strong>2. Check deployment status</strong> option. If the status
+shows <strong>Succeeded</strong>, proceed to the next step. If not, then
+wait a few minutes and try the option again.</p></li>
+<li><p>Enter <strong>3</strong> to run the <strong>3. Create database
+and configure access</strong> option. This creates the database, assigns
+a Microsoft Entra ID data access policy to your account so the app can
+connect using your identity, and creates the <em>.env</em> and
+<em>.env.ps1</em> files with the <strong>REDIS_HOST</strong>
+endpoint.</p></li>
+<li><p>Review the environment variable file for your shell to verify the
+values are present, then enter <strong>4</strong> to exit the deployment
+script.</p></li>
+</ol>
+<h3 id="configure-the-python-environment">Configure the Python
+environment</h3>
+<p>In this section, you create the Python environment and install the
+dependencies after completing the Azure deployment.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to create the
+Python environment.</p>
+<pre><code>python -m venv .venv</code></pre></li>
+<li><p>Run the following command to activate the Python environment.
+<strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows,
+use the PowerShell command. If using Git Bash on Windows, use
+<strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .venv/bin/activate</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>.\.venv\Scripts\Activate.ps1</code></pre></li>
+<li><p>Run the following command in the VS Code terminal to install the
+dependencies.</p>
+<pre><code>pip install -r requirements.txt</code></pre></li>
+</ol>
+<h3 id="run-the-console-app">Run the console app</h3>
+<p>In this section, you run the completed console application to perform
+various Redis data operations. The app provides a menu-driven interface
+that lets you store hash data, retrieve values, manage key expiration,
+and delete keys.</p>
+<ol type="1">
+<li><p>Run the appropriate command to load the environment variables
+into your terminal session from the file created by the deployment
+script.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .env</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>. .\.env.ps1</code></pre>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and
+create a new terminal, you need to run this command again to reload the
+environment variables.</p>
+</blockquote></li>
+<li><p>Run the following command in the terminal to start the console
+app. Refer to the commands from earlier in the exercise to activate the
+environment, if needed, before running the command.</p>
+<pre><code>python main.py</code></pre></li>
+<li><p>The app has the following options. Select the <strong>1. Store
+hash data</strong> to get started.</p>
+<pre><code>1. Store hash data
+2. Retrieve hash data
+3. Set expiration
+4. Retrieve expiration (TTL)
+5. Delete key
+6. Exit</code></pre></li>
+<li><p>Select the remaining options in order to run the different
+operations.</p></li>
+</ol>
+<blockquote>
+<p><strong>Note:</strong> You can run the options in any order you
+choose. For example, after storing the hash data you can retrieve the
+expiration information to learn there is no expiration set on the
+key.</p>
+</blockquote>
+<p>The mock hash data used in the app is defined in the beginning of the
+<strong>main()</strong> function. You can update the code to use a
+different key, or add more values to the hash data.</p>
+<h3 id="clean-up-resources">Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud
+resources you created to avoid unnecessary resource usage.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to delete the
+resource group, and all resources in the group. Replace
+<strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the
+exercise. The command will launch a background task in Azure to delete
+the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all
+resources contained within it. If you chose an existing resource group
+for this exercise, any existing resources outside the scope of this
+exercise will also be deleted.</p>
+</blockquote>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<p>If you encounter issues while completing this exercise, try the
+following troubleshooting steps:</p>
+<p><strong>Verify Azure Managed Redis resource deployment</strong></p>
+<ul>
+<li>Navigate to the <a href="https://portal.azure.com">Azure portal</a>
+and locate your resource group.</li>
+<li>Confirm that the Azure Managed Redis resource shows a
+<strong>Provisioning State</strong> of <strong>Succeeded</strong>.</li>
+<li>Check that the resource has <strong>Public network access</strong>
+enabled.</li>
+</ul>
+<p><strong>Check code completeness and indentation</strong></p>
+<ul>
+<li>Ensure all code blocks were added to the correct sections in
+<em>main.py</em> between the appropriate BEGIN/END comment markers.</li>
+<li>Verify that Python indentation is consistent (use spaces, not tabs)
+and that all code aligns properly within functions.</li>
+<li>Confirm that no code was accidentally removed or modified outside
+the designated sections.</li>
+</ul>
+<p><strong>Verify environment variables</strong></p>
+<ul>
+<li>Check that both the <em>.env</em> and <em>.env.ps1</em> files exist
+in the project folder and contain a valid <strong>REDIS_HOST</strong>
+value.</li>
+<li>Ensure both files are in the same directory as
+<em>main.py</em>.</li>
+</ul>
+<p><strong>Check authentication and access</strong></p>
+<ul>
+<li>Confirm you are logged in to Azure CLI by running <strong>az account
+show</strong>.</li>
+<li>Ensure the deployment script's <strong>Create database and configure
+access</strong> option completed successfully so your account has a data
+access policy on the database.</li>
+<li>If the app reports an authentication error, wait a moment and try
+again, as the access policy assignment can take a short time to take
+effect.</li>
+</ul>
+<p><strong>Check Python environment and dependencies</strong></p>
+<ul>
+<li>Confirm the virtual environment is activated before running the
+app.</li>
+<li>Verify that all packages from <em>requirements.txt</em> were
+installed successfully by running <strong>pip list</strong>.</li>
+</ul>
+</details></section></main><footer class="foot">Freddy Vargas · Preparación MCT · Fuente MicrosoftLearning, revisión 863fa72 · 30 dic 2026</footer><script src="../assets/course.js" defer></script></body></html>

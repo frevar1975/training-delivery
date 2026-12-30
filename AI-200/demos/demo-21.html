@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Demo 21 · Procesar mensajes de IA con Service Bus · AI-200</title><link rel="stylesheet" href="../assets/course.css"></head><body><header><a href="../index.html" target="_top">← Centro de laboratorios</a><small>AI-200T00 · LAB-MCT-CREACION</small><h1>Demo 21 · Procesar mensajes de IA con Service Bus</h1><p>Preparación MCT y guía original · sin validación Azure</p></header><main><div class="sticky-nav"><div class="links"><a href="demo-20.html">← Anterior</a><a href="../index.html" target="_top">Índice único</a><a href="#oficial">Guía oficial y comandos</a><a href="demo-22.html">Siguiente →</a></div></div><section><div class="sectiontop"><div><small>DEMO 21 · JORNADA 4 · 30 MIN · NIVEL 300</small><h2>Objetivo y escenario</h2><p>Las solicitudes de inferencia se desacoplan del procesamiento.</p><p class="muted">Diapositiva: pendiente de confirmar con PPT oficial. Ejecutar al terminar el bloque del tema Integración de servicios backend.</p></div><span class="pill ">TENANT AZURE · verificar</span><span id="labStatus" class="status">Preparada · sin ejecutar</span></div><p class="note">Resultado a demostrar: Mensajes recibidos, dead-letter y enrutamiento por prioridad.</p><figure class="architecture-figure"><div class="diagram-wrap"><img src="../arquitecturas/demo-21.svg" alt="Procesar mensajes de IA con Service Bus"></div><figcaption>Procesar mensajes de IA con Service Bus<div class="links"><a href="../arquitecturas/demo-21.svg" target="_blank" rel="noopener noreferrer">Ampliar SVG</a><a href="../arquitecturas/demo-21.svg" download>Descargar SVG</a></div></figcaption></figure></section>
+ <section><h2>1. Prerrequisitos y preparación</h2><p>PowerShell 7, VS Code, Python 3.12+, Git. Azure CLI, suscripción autorizada, cuotas, roles de datos y control; revisa los requisitos específicos en la guía.</p><p class="warn"><b>Coste / modalidad:</b> Service Bus; comprobar nivel compatible con topics.</p><p class="warn"><b>Previo a cualquier despliegue:</b> concilia la región/servicios y el coste con el instructor. Crea un nombre de RG único con prefijo <code>rg-ai200-</code>, comprueba que no existe, y utiliza solo ese grupo en <code>azdeploy.py</code>. No repitas el <code>az login</code> genérico del original; utiliza el perfil autorizado con el chequeo de arriba. No ejecutes bloques de limpieza automática sin comprobar el grupo, y repite el chequeo si cambia el contexto.</p><pre><code># Desde C:\clases\training-delivery\AI-200
+.\Test-AI200Environment.ps1 -Lab 21
+# Si el contexto no coincide y tienes autorizacion: .\Test-AI200Environment.ps1 -Lab 21 -Connect
+.\Get-AI200Lab.ps1 -Lab 21 -WhatIf
+.\Get-AI200Lab.ps1 -Lab 21</code></pre><pre><code># Comprobar un nombre nuevo (cambiar sufijo por uno propio antes de usarlo)
+$rg = &#x27;rg-ai200-21-demo&#x27;
+az group exists --name $rg
+# Antes de una limpieza, cuando el grupo ya exista:
+az resource list --resource-group $rg --query &quot;[].{Name:name,Type:type}&quot; -o table
+# La guía oficial puede incluir eliminación: revisa alcance antes de pegarla.</code></pre><div class="links"><a href="https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/service-bus-python.zip" target="_blank" rel="noopener noreferrer">Descargar ZIP oficial fijado</a><a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/integrate-services/01-svcbus-process-messages.md" target="_blank" rel="noopener noreferrer">Enunciado oficial fijado</a><a href="../fuente-oficial/instructions/integrate-services/01-svcbus-process-messages.md" download>Markdown original</a></div></section>
+ <section><h2>2. Paso a paso MCT</h2><ol class="step-list"><li>Despliega namespace, queue y topics/subscriptions del ejercicio.</li><li>Completa cliente Python y envía mensajes ficticios a la cola.</li><li>Recibe con peek-lock y comprueba la dead-letter queue con el error previsto.</li><li>Publica resultados a un topic y verifica filtros de suscripciones.</li></ol><p class="muted">Usar los bloques exactos de la guía oficial de abajo para completar el código. Los pasos anteriores son la adaptación docente en español; la ejecución requiere las instrucciones originales.</p></section>
+ <section><h2>3. Validación, diagnóstico y limpieza</h2><div class="expected"><b>Evidencia esperada:</b> Mensajes recibidos, dead-letter y enrutamiento por prioridad.</div><p><b>Errores frecuentes:</b> Revisar rol de datos, nombre de entidad, lock y filtros.</p><p><b>Limpieza:</b> Confirma que el grupo es exclusivo de esta práctica, revisa recursos y coste antes de borrar. Algunas guías no muestran limpieza explícita: consulta Resource Groups y Cost Management, elimina solo el grupo de esta demo tras verificar contenido y autorización. No borres recursos compartidos ni uses comandos de borrado masivo.</p><form id="stateForm" class="manual-state" data-lab="21"><label>Estado de tu práctica<select id="stateInput"><option value="preparada">Preparada · sin ejecutar</option><option value="en-prueba">En prueba</option><option value="pendiente">Pendiente</option><option value="validada">Validada por instructor</option></select></label><label>Evidencia / incidencia local (sin credenciales ni datos reales)<textarea id="evidence" maxlength="4000" placeholder="Resultado confirmado, error y solución..."></textarea></label><div class="links"><button type="submit">Guardar avance local</button><span id="saveStatus" role="status"></span></div></form></section>
+ <section id="oficial" class="original"><h2>4. Guía oficial completa (inglés)</h2><p>Fuente: <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/integrate-services/01-svcbus-process-messages.md" target="_blank" rel="noopener noreferrer">Process messages with Azure Service Bus</a> · revisión 863fa72 · <a href="../fuente-oficial/LICENSE">licencia MIT de Microsoft</a>. Los ZIP de la vista están fijados a esta revisión; el archivo Markdown original se conserva sin modificar. Selecciona los bloques PowerShell en Windows, revisa prerrequisitos y nunca ejecutes comandos de recursos fuera del RG de práctica.</p><details open><summary>Mostrar / ocultar instrucciones y comandos oficiales</summary><h2 id="process-messages-with-azure-service-bus">Process messages with
+Azure Service Bus</h2>
+<p>AI workflows often rely on messaging to decouple request intake from
+model inference and to route results to multiple downstream consumers.
+Azure Service Bus provides the reliability and routing layer that
+connects these components so each piece can scale and fail
+independently.</p>
+<p>In this exercise, you create an Azure Service Bus namespace and build
+a Python Flask web application that demonstrates core messaging patterns
+using an AI inference scenario. You work with queues to send and receive
+inference requests using peek-lock delivery, inspect the dead-letter
+queue for malformed payloads that failed processing, and use topics with
+filtered subscriptions to fan out inference results by priority
+level.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Create an Azure Service Bus namespace and messaging entities</li>
+<li>Add code to the starter files to complete the app</li>
+<li>Run the app to perform messaging operations</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to
+complete.</p>
+<h3 id="before-you-start">Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a>
+with the permissions and quota to provision the necessary Azure
+services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on
+one of the <a
+href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported
+platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or
+greater.</li>
+<li>The latest version of the <a
+href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure
+CLI</a>.</li>
+<li><strong>Optional:</strong> The <a
+href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff
+extension for Visual Studio Code</a> for formatting and linting Python
+code.</li>
+</ul>
+<h3
+id="download-project-starter-files-and-deploy-azure-service-bus">Download
+project starter files and deploy Azure Service Bus</h3>
+<p>In this section you download the starter files for the app and use a
+script to deploy an Azure Service Bus namespace and messaging entities
+to your subscription.</p>
+<ol type="1">
+<li><p>Open a browser and enter the following URL to download the
+starter file. The file will be saved in your default download
+location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/service-bus-python.zip</code></pre></li>
+<li><p>Copy, or move, the file to a location in your system where you
+want to work on the project. Then unzip the file into a folder.</p></li>
+<li><p>Launch Visual Studio Code (VS Code) and select <strong>File &gt;
+Open Folder...</strong> in the menu, then choose the folder containing
+the project files.</p></li>
+<li><p>Open the <em>azdeploy.py</em> deployment script and change the
+two values at the top of the script to meet your needs, then save your
+changes. <strong>Note:</strong> Do not change anything else in the
+script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources</code></pre></li>
+<li><p>In the menu bar select <strong>Terminal &gt; New
+Terminal</strong> to open a terminal window in VS Code.</p></li>
+<li><p>Run the following command to login to your Azure account. Answer
+the prompts to select your Azure account and subscription for the
+exercise.</p>
+<pre><code>az login</code></pre></li>
+<li><p>Run the following command to ensure your subscription has the
+necessary resource provider for the exercise.</p>
+<pre><code>az provider register --namespace Microsoft.ServiceBus</code></pre></li>
+<li><p>Run the following command in the terminal to launch the
+deployment script.</p>
+<pre><code>python azdeploy.py</code></pre></li>
+<li><p>When the script is running, enter <strong>1</strong> to launch
+the <strong>1. Create Service Bus namespace</strong> option.</p>
+<p>This option creates the resource group if it doesn't already exist,
+and deploys an Azure Service Bus namespace with the Standard tier. The
+namespace is the container for all messaging entities you create during
+the exercise.</p></li>
+<li><p>Enter <strong>2</strong> to run the <strong>2. Create messaging
+entities</strong> option. This creates the queue, topic, subscriptions,
+and SQL filter that the app uses. The
+<strong>inference-requests</strong> queue is configured with a max
+delivery count of 5 and dead-lettering on message expiration. The
+<strong>inference-results</strong> topic has two subscriptions:
+<strong>notifications</strong> (receives all messages) and
+<strong>high-priority</strong> (filtered to only receive messages where
+the <strong>priority</strong> property equals
+<strong>high</strong>).</p></li>
+<li><p>Enter <strong>3</strong> to run the <strong>3. Assign
+role</strong> option. This assigns the Azure Service Bus Data Owner role
+to your account so you can send and receive messages using Microsoft
+Entra authentication.</p></li>
+<li><p>Enter <strong>4</strong> to run the <strong>4. Check deployment
+status</strong> option. Verify the namespace status shows
+<strong>Succeeded</strong>, the messaging entities are created, and the
+role is assigned before continuing. If the namespace is still
+provisioning, wait a moment and try again.</p></li>
+<li><p>Enter <strong>5</strong> to run the <strong>5. Retrieve
+connection info</strong> option. This creates the environment variable
+file with the fully qualified domain name (FQDN) needed by the
+app.</p></li>
+<li><p>Enter <strong>6</strong> to exit the deployment script.</p></li>
+<li><p>Run the appropriate command to load the environment variables
+into your terminal session from the file created in a previous step.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .env</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>. .\.env.ps1</code></pre>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and
+create a new terminal, you need to run this command again to reload the
+environment variables.</p>
+</blockquote></li>
+</ol>
+<h3 id="complete-the-app">Complete the app</h3>
+<p>In this section you add code to the <em>service_bus_functions.py</em>
+file to complete the Service Bus messaging functions. The Flask app in
+<em>app.py</em> calls these functions and displays the results in the
+browser. You run the app later in the exercise.</p>
+<ol type="1">
+<li>Open the <em>client/service_bus_functions.py</em> file to begin
+adding code.</li>
+</ol>
+<h4 id="add-code-to-send-messages-to-the-queue">Add code to send
+messages to the queue</h4>
+<p>In this section, you add code to send three messages to the queue.
+Two messages have valid JSON payloads representing inference requests,
+and one has intentionally malformed JSON to simulate a processing
+failure that demonstrates the dead-letter queue.</p>
+<p>The function opens a <strong>ServiceBusClient</strong> using
+<strong>DefaultAzureCredential</strong> and creates a queue sender with
+<strong>get_queue_sender()</strong>. It constructs three
+<strong>ServiceBusMessage</strong> objects, each with a
+<strong>message_id</strong> for deduplication, a
+<strong>correlation_id</strong> for tracking, and
+<strong>application_properties</strong> for custom metadata. Two
+messages contain valid JSON payloads and one contains intentionally
+malformed JSON. The <strong>send_messages()</strong> method sends each
+message individually to the queue.</p>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the
+code flush with the left margin (column 1), select all of the pasted
+lines, and press <strong>Tab</strong> to align the block with the
+<strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong>
+to outdent if needed.</p>
+</blockquote>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN SEND MESSAGES FUNCTION</strong>
+comment and add the following code under the comment. Be sure to check
+for proper code alignment.</p>
+<pre class="python"><code>def send_messages():
+    &quot;&quot;&quot;Send messages to the queue including one malformed message.&quot;&quot;&quot;
+    # Create a ServiceBusClient using DefaultAzureCredential
+    client = get_client()
+    results = []
+
+    with client:
+        # Open a sender bound to the queue
+        with client.get_queue_sender(QUEUE_NAME) as sender:
+            # Valid message 1 — message_id enables deduplication,
+            # correlation_id links related messages for tracking,
+            # and application_properties carry custom metadata for routing
+            msg1 = ServiceBusMessage(
+                body=json.dumps({
+                    &quot;prompt&quot;: &quot;Extract parties and effective date.&quot;,
+                    &quot;model&quot;: &quot;gpt-4o&quot;,
+                    &quot;document_id&quot;: &quot;doc-001&quot;
+                }),
+                content_type=&quot;application/json&quot;,
+                message_id=str(uuid.uuid4()),
+                correlation_id=&quot;req-doc-001&quot;,
+                application_properties={&quot;priority&quot;: &quot;standard&quot;, &quot;document_type&quot;: &quot;contract&quot;}
+            )
+            sender.send_messages(msg1)
+            results.append({
+                &quot;correlation_id&quot;: msg1.correlation_id,
+                &quot;type&quot;: &quot;valid&quot;,
+                &quot;status&quot;: &quot;sent&quot;
+            })
+
+            # Valid message 2 — priority is set to &quot;high&quot; so it matches
+            # the SQL filter on the high-priority topic subscription
+            msg2 = ServiceBusMessage(
+                body=json.dumps({
+                    &quot;prompt&quot;: &quot;Summarize the key terms.&quot;,
+                    &quot;model&quot;: &quot;gpt-4o&quot;,
+                    &quot;document_id&quot;: &quot;doc-002&quot;
+                }),
+                content_type=&quot;application/json&quot;,
+                message_id=str(uuid.uuid4()),
+                correlation_id=&quot;req-doc-002&quot;,
+                application_properties={&quot;priority&quot;: &quot;high&quot;, &quot;document_type&quot;: &quot;contract&quot;}
+            )
+            sender.send_messages(msg2)
+            results.append({
+                &quot;correlation_id&quot;: msg2.correlation_id,
+                &quot;type&quot;: &quot;valid&quot;,
+                &quot;status&quot;: &quot;sent&quot;
+            })
+
+            # Invalid message — intentionally malformed JSON body to
+            # demonstrate dead-lettering during processing
+            msg3 = ServiceBusMessage(
+                body=&quot;not valid json: [broken&quot;,
+                content_type=&quot;application/json&quot;,
+                message_id=str(uuid.uuid4()),
+                correlation_id=&quot;req-doc-003&quot;,
+                application_properties={&quot;priority&quot;: &quot;standard&quot;}
+            )
+            sender.send_messages(msg3)
+            results.append({
+                &quot;correlation_id&quot;: msg3.correlation_id,
+                &quot;type&quot;: &quot;malformed&quot;,
+                &quot;status&quot;: &quot;sent&quot;
+            })
+
+    return results</code></pre></li>
+<li><p>Take a few minutes to review the code.</p></li>
+</ol>
+<h4 id="add-code-to-process-messages-with-peek-lock">Add code to process
+messages with peek-lock</h4>
+<p>In this section, you add code to receive messages from the queue
+using peek-lock mode. The processor validates the JSON payload,
+completes valid messages, and dead-letters messages with invalid JSON by
+providing a reason and error description.</p>
+<p>The function creates a queue receiver with
+<strong>get_queue_receiver()</strong> using peek-lock mode (the
+default), which locks each message while it's being processed but keeps
+it in the queue until settlement. For each message, it attempts to parse
+the JSON body. Valid messages are removed from the queue with
+<strong>complete_message()</strong>. Invalid messages are moved to the
+dead-letter sub-queue with <strong>dead_letter_message()</strong>, which
+accepts a <strong>reason</strong> and <strong>error_description</strong>
+for diagnostics.</p>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN PROCESS MESSAGES FUNCTION</strong>
+comment and add the following code under the comment. Be sure to check
+for proper code alignment.</p>
+<pre class="python"><code>def process_messages():
+    &quot;&quot;&quot;Receive and process messages from the queue using peek-lock.&quot;&quot;&quot;
+    client = get_client()
+    results = []
+
+    with client:
+        # Peek-lock is the default receive mode — the message is locked
+        # but stays in the queue until explicitly completed or dead-lettered.
+        # max_wait_time sets how long the receiver waits for new messages.
+        with client.get_queue_receiver(
+            queue_name=QUEUE_NAME,
+            max_wait_time=5
+        ) as receiver:
+            for msg in receiver:
+                try:
+                    payload = json.loads(str(msg))
+                    # Complete removes the message from the queue
+                    receiver.complete_message(msg)
+                    results.append({
+                        &quot;correlation_id&quot;: msg.correlation_id,
+                        &quot;document_id&quot;: payload.get(&quot;document_id&quot;),
+                        &quot;model&quot;: payload.get(&quot;model&quot;),
+                        &quot;prompt&quot;: payload.get(&quot;prompt&quot;, &quot;&quot;)[:50],
+                        &quot;status&quot;: &quot;completed&quot;
+                    })
+                except json.JSONDecodeError:
+                    # Dead-letter moves the message to the dead-letter
+                    # sub-queue with a reason and description for diagnostics
+                    receiver.dead_letter_message(
+                        msg,
+                        reason=&quot;MalformedPayload&quot;,
+                        error_description=&quot;Message body is not valid JSON&quot;
+                    )
+                    results.append({
+                        &quot;correlation_id&quot;: msg.correlation_id,
+                        &quot;document_id&quot;: None,
+                        &quot;model&quot;: None,
+                        &quot;prompt&quot;: str(msg)[:50],
+                        &quot;status&quot;: &quot;dead-lettered&quot;
+                    })
+
+    return results</code></pre></li>
+<li><p>Save your changes and take a few minutes to review the
+code.</p></li>
+</ol>
+<h4 id="add-code-to-inspect-the-dead-letter-queue">Add code to inspect
+the dead-letter queue</h4>
+<p>In this section, you add code to read messages from the dead-letter
+queue and display diagnostic information. The dead-letter queue captures
+messages that couldn't be processed, along with the reason and error
+description for troubleshooting.</p>
+<p>The function creates a receiver that targets the dead-letter
+sub-queue by passing
+<strong>sub_queue=ServiceBusSubQueue.DEAD_LETTER</strong> to
+<strong>get_queue_receiver()</strong>. For each dead-lettered message,
+it reads the diagnostic properties: <strong>dead_letter_reason</strong>,
+<strong>dead_letter_error_description</strong>, and
+<strong>delivery_count</strong>. After reading, it calls
+<strong>complete_message()</strong> to remove the message from the
+dead-letter queue.</p>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN INSPECT DLQ FUNCTION</strong> comment
+and add the following code under the comment. Be sure to check for
+proper code alignment.</p>
+<pre class="python"><code>def inspect_dead_letter_queue():
+    &quot;&quot;&quot;Inspect and remove messages from the dead-letter queue.&quot;&quot;&quot;
+    client = get_client()
+    results = []
+
+    with client:
+        # ServiceBusSubQueue.DEAD_LETTER targets the dead-letter sub-queue,
+        # which holds messages that failed processing
+        with client.get_queue_receiver(
+            queue_name=QUEUE_NAME,
+            sub_queue=ServiceBusSubQueue.DEAD_LETTER,
+            max_wait_time=5
+        ) as dlq_receiver:
+            for msg in dlq_receiver:
+                # Dead-lettered messages include diagnostic properties:
+                # dead_letter_reason, dead_letter_error_description,
+                # and delivery_count (number of delivery attempts)
+                results.append({
+                    &quot;message_id&quot;: msg.message_id,
+                    &quot;correlation_id&quot;: msg.correlation_id,
+                    &quot;dead_letter_reason&quot;: msg.dead_letter_reason,
+                    &quot;error_description&quot;: msg.dead_letter_error_description,
+                    &quot;delivery_count&quot;: msg.delivery_count,
+                    &quot;body&quot;: str(msg)[:100]
+                })
+                # Complete removes the message from the dead-letter queue
+                dlq_receiver.complete_message(msg)
+
+    return results</code></pre></li>
+<li><p>Save your changes and take a few minutes to review the
+code.</p></li>
+</ol>
+<h4 id="add-code-for-topic-messaging-with-filtered-subscriptions">Add
+code for topic messaging with filtered subscriptions</h4>
+<p>In this section, you add code to send messages to a topic with
+different priority levels, then receive from each subscription to verify
+that filtering works. The <strong>notifications</strong> subscription
+receives all messages, while the <strong>high-priority</strong>
+subscription receives only messages where the <strong>priority</strong>
+application property equals <strong>high</strong>.</p>
+<p>The function uses <strong>get_topic_sender()</strong> to open a
+sender bound to the topic, then sends five messages with varying
+<strong>priority</strong> values in their
+<strong>application_properties</strong>. It then opens two subscription
+receivers with <strong>get_subscription_receiver()</strong>. The
+<strong>notifications</strong> subscription has no filter and receives
+all five messages. The <strong>high-priority</strong> subscription only
+delivers messages that match its SQL filter. Note that application
+properties may arrive as bytes due to AMQP encoding, so the code handles
+both string and bytes keys.</p>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN TOPIC MESSAGING FUNCTION</strong>
+comment and add the following code under the comment. Be sure to check
+for proper code alignment.</p>
+<pre class="python"><code>def topic_messaging():
+    &quot;&quot;&quot;Send messages to a topic and receive from filtered subscriptions.&quot;&quot;&quot;
+    client = get_client()
+    sent = []
+    notifications = []
+    high_priority = []
+
+    with client:
+        # get_topic_sender opens a sender bound to a topic instead of a queue.
+        # Each message is broadcast to all matching subscriptions.
+        with client.get_topic_sender(TOPIC_NAME) as sender:
+            for i, priority in enumerate([&quot;standard&quot;, &quot;high&quot;, &quot;standard&quot;, &quot;high&quot;, &quot;low&quot;]):
+                result = {
+                    &quot;document_id&quot;: f&quot;doc-{i+1:03d}&quot;,
+                    &quot;status&quot;: &quot;completed&quot;,
+                    &quot;confidence&quot;: 0.95
+                }
+                # The &quot;priority&quot; application property is what the SQL
+                # filter on the high-priority subscription evaluates
+                msg = ServiceBusMessage(
+                    body=json.dumps(result),
+                    content_type=&quot;application/json&quot;,
+                    message_id=str(uuid.uuid4()),
+                    application_properties={&quot;priority&quot;: priority}
+                )
+                sender.send_messages(msg)
+                sent.append({
+                    &quot;document_id&quot;: f&quot;doc-{i+1:03d}&quot;,
+                    &quot;priority&quot;: priority
+                })
+
+        # Receive from the notifications subscription, which has no filter
+        # and therefore receives all messages sent to the topic
+        with client.get_subscription_receiver(
+            topic_name=TOPIC_NAME,
+            subscription_name=&quot;notifications&quot;,
+            max_wait_time=5
+        ) as receiver:
+            for msg in receiver:
+                body = json.loads(str(msg))
+                # Application properties may arrive as bytes depending
+                # on the AMQP encoding, so handle both str and bytes keys
+                props = msg.application_properties or {}
+                priority_val = props.get(&quot;priority&quot;) or props.get(b&quot;priority&quot;, b&quot;unknown&quot;)
+                if isinstance(priority_val, bytes):
+                    priority_val = priority_val.decode(&quot;utf-8&quot;)
+                notifications.append({
+                    &quot;document_id&quot;: body[&quot;document_id&quot;],
+                    &quot;priority&quot;: priority_val
+                })
+                receiver.complete_message(msg)
+
+        # Receive from the high-priority subscription, which only delivers
+        # messages where the SQL filter &quot;priority = &#39;high&#39;&quot; matches
+        with client.get_subscription_receiver(
+            topic_name=TOPIC_NAME,
+            subscription_name=&quot;high-priority&quot;,
+            max_wait_time=5
+        ) as receiver:
+            for msg in receiver:
+                body = json.loads(str(msg))
+                props = msg.application_properties or {}
+                priority_val = props.get(&quot;priority&quot;) or props.get(b&quot;priority&quot;, b&quot;unknown&quot;)
+                if isinstance(priority_val, bytes):
+                    priority_val = priority_val.decode(&quot;utf-8&quot;)
+                high_priority.append({
+                    &quot;document_id&quot;: body[&quot;document_id&quot;],
+                    &quot;priority&quot;: priority_val
+                })
+                receiver.complete_message(msg)
+
+    return {
+        &quot;sent&quot;: sent,
+        &quot;notifications&quot;: notifications,
+        &quot;high_priority&quot;: high_priority
+    }</code></pre></li>
+<li><p>Save your changes and take a few minutes to review the
+code.</p></li>
+</ol>
+<h3 id="configure-the-python-environment">Configure the Python
+environment</h3>
+<p>In this section, you navigate to the client app directory, create the
+Python environment, and install the dependencies.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to navigate to
+the <em>client</em> directory.</p>
+<pre><code>cd client</code></pre></li>
+<li><p>Run the following command to create the Python environment.</p>
+<pre><code>python -m venv .venv</code></pre></li>
+<li><p>Run the following command to activate the Python environment.
+<strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows,
+use the PowerShell command. If using Git Bash on Windows, use
+<strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .venv/bin/activate</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>.\.venv\Scripts\Activate.ps1</code></pre></li>
+<li><p>Run the following command in the VS Code terminal to install the
+dependencies.</p>
+<pre><code>pip install -r requirements.txt</code></pre></li>
+</ol>
+<h3 id="run-the-app">Run the app</h3>
+<p>In this section, you run the completed Flask application to perform
+various Service Bus messaging operations. The app provides a web
+interface that lets you send messages, process them with peek-lock
+delivery, inspect the dead-letter queue, and test topic messaging with
+filtered subscriptions.</p>
+<ol type="1">
+<li><p>Run the following command in the terminal to start the app. Refer
+to the commands from earlier in the exercise to activate the
+environment, if needed, before running the command. If you navigated
+away from the <em>client</em> directory, run <strong>cd client</strong>
+first.</p>
+<pre><code>python app.py</code></pre></li>
+<li><p>Open a browser and navigate to <code>http://localhost:5000</code>
+to access the app.</p></li>
+<li><p>Select <strong>Send Messages</strong> in the left panel. This
+sends three messages to the queue: two with valid JSON payloads
+representing inference requests, and one with intentionally malformed
+JSON. The results in the right panel confirm each message was sent along
+with its correlation ID and type.</p></li>
+<li><p>Select <strong>Process Messages</strong>. This receives the three
+messages from the queue using peek-lock delivery. The processor
+validates each message's JSON payload, completes the two valid messages,
+and dead-letters the malformed message with a reason of
+<strong>MalformedPayload</strong>. The results show the status of each
+message after processing.</p></li>
+<li><p>Select <strong>Inspect Dead-Letter Queue</strong>. This reads the
+dead-lettered message and displays its diagnostic information, including
+the dead-letter reason, error description, and delivery count. The
+dead-letter queue captures messages that couldn't be processed so you
+can investigate failures.</p></li>
+<li><p>Select <strong>Send &amp; Receive Topic Messages</strong>. This
+sends five messages to the <strong>inference-results</strong> topic,
+each with a different priority level. It then reads from both
+subscriptions to demonstrate filtered delivery. The
+<strong>notifications</strong> subscription receives all five messages,
+while the <strong>high-priority</strong> subscription receives only the
+messages where the <strong>priority</strong> property equals
+<strong>high</strong>.</p></li>
+</ol>
+<h3 id="clean-up-resources">Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud
+resources you created to avoid unnecessary resource usage.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to delete the
+resource group, and all resources in the group. Replace
+<strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the
+exercise. The command will launch a background task in Azure to delete
+the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all
+resources contained within it. If you chose an existing resource group
+for this exercise, any existing resources outside the scope of this
+exercise will also be deleted.</p>
+</blockquote>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<p>If you encounter issues while completing this exercise, try the
+following troubleshooting steps:</p>
+<p><strong>Verify Azure Service Bus namespace deployment</strong></p>
+<ul>
+<li>Navigate to the <a href="https://portal.azure.com">Azure portal</a>
+and locate your resource group.</li>
+<li>Confirm that the Service Bus namespace shows a <strong>Provisioning
+State</strong> of <strong>Succeeded</strong>.</li>
+<li>Verify the namespace tier is <strong>Standard</strong> (required for
+topics and subscriptions).</li>
+</ul>
+<p><strong>Check messaging entities</strong></p>
+<ul>
+<li>Run the deployment script's <strong>Check deployment status</strong>
+option to verify the queue, topic, subscriptions, and SQL filter were
+all created successfully.</li>
+<li>If any entities are missing, run the <strong>Create messaging
+entities</strong> option again.</li>
+</ul>
+<p><strong>Check code completeness and indentation</strong></p>
+<ul>
+<li>Ensure all code blocks were added to the correct sections in
+<em>service_bus_functions.py</em> between the appropriate BEGIN/END
+comment markers.</li>
+<li>Verify that Python indentation is consistent (use spaces, not tabs)
+and that all code aligns properly within functions.</li>
+<li>Confirm that no code was accidentally removed or modified outside
+the designated sections.</li>
+</ul>
+<p><strong>Verify environment variables</strong></p>
+<ul>
+<li>Check that both the <em>.env</em> and <em>.env.ps1</em> files exist
+in the project root and contain the <strong>SERVICE_BUS_FQDN</strong>
+value.</li>
+<li>Run <strong>source .env</strong> in Bash or <strong>.
+..env.ps1</strong> in PowerShell to load the environment variables into
+your terminal session.</li>
+</ul>
+<p><strong>Check authentication</strong></p>
+<ul>
+<li>Confirm you are logged in to Azure CLI by running <strong>az account
+show</strong>.</li>
+<li>Verify the Azure Service Bus Data Owner role is assigned to your
+account by checking the role assignments in the Azure portal or running
+the deployment script's option to assign the role again.</li>
+</ul>
+<p><strong>Check Python environment and dependencies</strong></p>
+<ul>
+<li>Confirm the virtual environment is activated before running the
+app.</li>
+<li>Verify that all packages from <em>requirements.txt</em> were
+installed successfully by running <strong>pip list</strong>.</li>
+</ul>
+</details></section></main><footer class="foot">Freddy Vargas · Preparación MCT · Fuente MicrosoftLearning, revisión 863fa72 · 30 dic 2026</footer><script src="../assets/course.js" defer></script></body></html>

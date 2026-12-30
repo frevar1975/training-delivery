@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Demo 15 · Backend de herramientas de agente con PostgreSQL · AI-200</title><link rel="stylesheet" href="../assets/course.css"></head><body><header><a href="../index.html" target="_top">← Centro de laboratorios</a><small>AI-200T00 · LAB-MCT-CREACION</small><h1>Demo 15 · Backend de herramientas de agente con PostgreSQL</h1><p>Preparación MCT y guía original · sin validación Azure</p></header><main><div class="sticky-nav"><div class="links"><a href="demo-14.html">← Anterior</a><a href="../index.html" target="_top">Índice único</a><a href="#oficial">Guía oficial y comandos</a><a href="demo-16.html">Siguiente →</a></div></div><section><div class="sectiontop"><div><small>DEMO 15 · JORNADA 3 · 30 MIN · NIVEL 300</small><h2>Objetivo y escenario</h2><p>Un agente reanuda una tarea interrumpida con estado durable.</p><p class="muted">Diapositiva: pendiente de confirmar con PPT oficial. Ejecutar al terminar el bloque del tema Azure Database for PostgreSQL.</p></div><span class="pill ">TENANT AZURE · verificar</span><span id="labStatus" class="status">Preparada · sin ejecutar</span></div><p class="note">Resultado a demostrar: Consulta SQL y prueba de persistencia de checkpoint.</p><figure class="architecture-figure"><div class="diagram-wrap"><img src="../arquitecturas/demo-15.svg" alt="Backend de herramientas de agente con PostgreSQL"></div><figcaption>Backend de herramientas de agente con PostgreSQL<div class="links"><a href="../arquitecturas/demo-15.svg" target="_blank" rel="noopener noreferrer">Ampliar SVG</a><a href="../arquitecturas/demo-15.svg" download>Descargar SVG</a></div></figcaption></figure></section>
+ <section><h2>1. Prerrequisitos y preparación</h2><p>PowerShell 7, VS Code, Python 3.12+, Git. Azure CLI, suscripción autorizada, cuotas, roles de datos y control; revisa los requisitos específicos en la guía.</p><p class="warn"><b>Coste / modalidad:</b> Flexible Server y almacenamiento; detener/eliminar según alcance.</p><p class="warn"><b>Previo a cualquier despliegue:</b> concilia la región/servicios y el coste con el instructor. Crea un nombre de RG único con prefijo <code>rg-ai200-</code>, comprueba que no existe, y utiliza solo ese grupo en <code>azdeploy.py</code>. No repitas el <code>az login</code> genérico del original; utiliza el perfil autorizado con el chequeo de arriba. No ejecutes bloques de limpieza automática sin comprobar el grupo, y repite el chequeo si cambia el contexto.</p><pre><code># Desde C:\clases\training-delivery\AI-200
+.\Test-AI200Environment.ps1 -Lab 15
+# Si el contexto no coincide y tienes autorizacion: .\Test-AI200Environment.ps1 -Lab 15 -Connect
+.\Get-AI200Lab.ps1 -Lab 15 -WhatIf
+.\Get-AI200Lab.ps1 -Lab 15</code></pre><pre><code># Comprobar un nombre nuevo (cambiar sufijo por uno propio antes de usarlo)
+$rg = &#x27;rg-ai200-15-demo&#x27;
+az group exists --name $rg
+# Antes de una limpieza, cuando el grupo ya exista:
+az resource list --resource-group $rg --query &quot;[].{Name:name,Type:type}&quot; -o table
+# La guía oficial puede incluir eliminación: revisa alcance antes de pegarla.</code></pre><div class="links"><a href="https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/postgresql-build-agent-python.zip" target="_blank" rel="noopener noreferrer">Descargar ZIP oficial fijado</a><a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-database-postgresql/01-build-agent-tool-backend.md" target="_blank" rel="noopener noreferrer">Enunciado oficial fijado</a><a href="../fuente-oficial/instructions/azure-database-postgresql/01-build-agent-tool-backend.md" download>Markdown original</a></div></section>
+ <section><h2>2. Paso a paso MCT</h2><ol class="step-list"><li>Despliega PostgreSQL Flexible Server y configura autenticación Entra.</li><li>Completa funciones Python de herramienta para conversación y estado.</li><li>Crea esquema mediante psql con tablas de mensajes, conversaciones y checkpoints.</li><li>Ejecuta pruebas de guardar, recuperar y reanudar estado; contrasta con SQL.</li></ol><p class="muted">Usar los bloques exactos de la guía oficial de abajo para completar el código. Los pasos anteriores son la adaptación docente en español; la ejecución requiere las instrucciones originales.</p></section>
+ <section><h2>3. Validación, diagnóstico y limpieza</h2><div class="expected"><b>Evidencia esperada:</b> Consulta SQL y prueba de persistencia de checkpoint.</div><p><b>Errores frecuentes:</b> Revisar autenticación Entra, permisos de base, firewall y conectividad psql.</p><p><b>Limpieza:</b> Confirma que el grupo es exclusivo de esta práctica, revisa recursos y coste antes de borrar. Algunas guías no muestran limpieza explícita: consulta Resource Groups y Cost Management, elimina solo el grupo de esta demo tras verificar contenido y autorización. No borres recursos compartidos ni uses comandos de borrado masivo.</p><form id="stateForm" class="manual-state" data-lab="15"><label>Estado de tu práctica<select id="stateInput"><option value="preparada">Preparada · sin ejecutar</option><option value="en-prueba">En prueba</option><option value="pendiente">Pendiente</option><option value="validada">Validada por instructor</option></select></label><label>Evidencia / incidencia local (sin credenciales ni datos reales)<textarea id="evidence" maxlength="4000" placeholder="Resultado confirmado, error y solución..."></textarea></label><div class="links"><button type="submit">Guardar avance local</button><span id="saveStatus" role="status"></span></div></form></section>
+ <section id="oficial" class="original"><h2>4. Guía oficial completa (inglés)</h2><p>Fuente: <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-database-postgresql/01-build-agent-tool-backend.md" target="_blank" rel="noopener noreferrer">Build an agent tool backend on Azure Database for PostgreSQL</a> · revisión 863fa72 · <a href="../fuente-oficial/LICENSE">licencia MIT de Microsoft</a>. Los ZIP de la vista están fijados a esta revisión; el archivo Markdown original se conserva sin modificar. Selecciona los bloques PowerShell en Windows, revisa prerrequisitos y nunca ejecutes comandos de recursos fuera del RG de práctica.</p><details open><summary>Mostrar / ocultar instrucciones y comandos oficiales</summary><h2
+id="build-an-agent-tool-backend-on-azure-database-for-postgresql">Build
+an agent tool backend on Azure Database for PostgreSQL</h2>
+<p>In this exercise, you create an Azure Database for PostgreSQL
+instance that serves as a tool backend for an AI agent. The database
+stores conversation context and task state that an agent can read and
+write during operation. You design a schema for agent memory, build
+Python functions that serve as agent tools, and test the complete
+workflow. This pattern provides a foundation for building AI agents that
+maintain persistent memory across sessions and can resume interrupted
+tasks.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download project starter files and configure the deployment
+script</li>
+<li>Deploy an Azure Database for PostgreSQL Flexible Server with
+Microsoft Entra authentication</li>
+<li>Build Python tool functions for conversation and task state
+management</li>
+<li>Create a database schema for agent memory with tables for
+conversations, messages, and task checkpoints</li>
+<li>Test the agent memory workflow using a provided test script</li>
+<li>Query conversation context using SQL</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to
+complete.</p>
+<h3 id="before-you-start">Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a>
+with the permissions and quota to provision the necessary Azure
+services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on
+one of the <a
+href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported
+platforms</a>.</li>
+<li>The latest version of the <a
+href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure
+CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or
+greater.</li>
+<li><a href="https://www.postgresql.org/download/">PostgreSQL
+command-line tools</a> (<strong>psql</strong>)</li>
+<li><strong>Optional:</strong> The <a
+href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff
+extension for Visual Studio Code</a> for formatting and linting Python
+code.</li>
+</ul>
+<h3
+id="download-project-starter-files-and-deploy-azure-services">Download
+project starter files and deploy Azure services</h3>
+<p>In this section you download the project starter files and use a
+script to deploy the necessary services to your Azure subscription. The
+PostgreSQL server deployment takes a few minutes to complete.</p>
+<ol type="1">
+<li><p>Open a browser and enter the following URL to download the
+starter file. The file will be saved in your default download
+location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/postgresql-build-agent-python.zip</code></pre></li>
+<li><p>Copy, or move, the file to a location in your system where you
+want to work on the project. Then unzip the file into a folder.</p></li>
+<li><p>Launch Visual Studio Code (VS Code) and select <strong>File &gt;
+Open Folder...</strong> in the menu, then choose the folder containing
+the project files.</p></li>
+<li><p>Open the <em>azdeploy.py</em> deployment script and change the
+two values at the top of the script to meet your needs, then save your
+changes. <strong>Note:</strong> Do not change anything else in the
+script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources</code></pre></li>
+<li><p>In the menu bar select <strong>Terminal &gt; New
+Terminal</strong> to open a terminal window in VS Code.</p></li>
+<li><p>Run the following command to check your Azure CLI version. The
+deployment script uses PostgreSQL firewall command arguments introduced
+in version <strong>2.87.0</strong>. Check the <strong>azure-cli</strong>
+value in the output.</p>
+<pre><code>az version</code></pre></li>
+<li><p>Run the following command to upgrade Azure CLI <strong>only if
+your version is earlier than 2.87.0</strong>. When the upgrade finishes,
+repeat the version check and confirm you have <strong>2.87.0</strong> or
+later before signing in.</p>
+<pre><code>az upgrade</code></pre></li>
+<li><p>Run the following command to login to your Azure account. Answer
+the prompts to select your Azure account and subscription for the
+exercise.</p>
+<pre><code>az login</code></pre></li>
+<li><p>Run the following command to ensure your subscription has the
+necessary resource provider for the exercise.</p>
+<pre class="azurecli"><code>az provider register --namespace Microsoft.DBforPostgreSQL</code></pre></li>
+</ol>
+<h4 id="create-resources-in-azure">Create resources in Azure</h4>
+<p>In this section you run the deployment script to deploy the
+PostgreSQL.</p>
+<ol type="1">
+<li><p>Run the following command in the terminal to launch the
+deployment script.</p>
+<pre><code>python azdeploy.py</code></pre></li>
+<li><p>When the script menu appears, enter <strong>1</strong> to launch
+the <strong>Create PostgreSQL server with Entra authentication</strong>
+option. This creates the server with Entra-only authentication enabled.
+<strong>Note:</strong> Deployment can take 5-10 minutes to complete.</p>
+<blockquote>
+<p><strong>IMPORTANT:</strong> Leave the terminal running the deployment
+open for the duration of the exercise. You can move on to the next
+section of the exercise while the deployment continues in the
+terminal.</p>
+</blockquote></li>
+</ol>
+<h3 id="complete-the-tool-function-app">Complete the tool function
+app</h3>
+<p>In this section you complete the <em>agent_tools.py</em> file by
+adding functions that an AI agent can call to persist and retrieve
+state. These functions serve as the agent's interface to the database.
+The <em>test_workflow.py</em> script, which you run later in this
+exercise, imports these functions to demonstrate how an agent would use
+them.</p>
+<ol type="1">
+<li>Open the <em>agent-backend/agent_tools.py</em> file in VS Code.</li>
+</ol>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the
+code flush with the left margin (column 1), select all of the pasted
+lines, and press <strong>Tab</strong> to align the block with the
+<strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong>
+to outdent if needed.</p>
+</blockquote>
+<ol type="1">
+<li><p>Search for the <strong>BEGIN CREATE CONVERSATION
+FUNCTION</strong> comment and add the following code directly after the
+comment. This function creates a new conversation record with a unique
+session ID and stores optional metadata as JSONB.</p>
+<pre class="python"><code>def create_conversation(user_id: str, metadata: dict = None) -&gt; dict:
+    &quot;&quot;&quot;Create a new conversation and return its details.&quot;&quot;&quot;
+    session_id = uuid.uuid4()
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                &quot;&quot;&quot;
+                INSERT INTO conversations (session_id, user_id, metadata)
+                VALUES (%s, %s, %s)
+                RETURNING id, session_id, started_at
+                &quot;&quot;&quot;,
+                (str(session_id), user_id, psycopg.types.json.Json(metadata or {}))
+            )
+            row = cur.fetchone()
+            conn.commit()
+            return {
+                &quot;conversation_id&quot;: row[0],
+                &quot;session_id&quot;: str(row[1]),
+                &quot;started_at&quot;: row[2].isoformat()
+            }</code></pre></li>
+<li><p>Search for the <strong>BEGIN RETRIEVE CONVERSATION HISTORY
+FUNCTION</strong> comment and add the following code directly after the
+comment. This function retrieves messages from a conversation, ordered
+chronologically.</p>
+<pre class="python"><code>def get_conversation_history(conversation_id: int, limit: int = 50) -&gt; list:
+    &quot;&quot;&quot;Retrieve recent messages from a conversation.&quot;&quot;&quot;
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                &quot;&quot;&quot;
+                SELECT id, role, content, created_at, metadata
+                FROM messages
+                WHERE conversation_id = %s
+                ORDER BY created_at DESC
+                LIMIT %s
+                &quot;&quot;&quot;,
+                (conversation_id, limit)
+            )
+            rows = cur.fetchall()
+            return [
+                {
+                    &quot;id&quot;: row[0],
+                    &quot;role&quot;: row[1],
+                    &quot;content&quot;: row[2],
+                    &quot;created_at&quot;: row[3].isoformat(),
+                    &quot;metadata&quot;: row[4]
+                }
+                for row in reversed(rows)  # Return in chronological order
+            ]</code></pre></li>
+<li><p>Search for the <strong>BEGIN TASK CHECKPOINT FUNCTIONS</strong>
+comment and add the following code directly after the comment. This
+function uses an upsert pattern to save or update task state, allowing
+the agent to resume interrupted tasks.</p>
+<pre class="python"><code>def save_task_state(conversation_id: int, task_name: str, status: str, checkpoint_data: dict) -&gt; dict:
+    &quot;&quot;&quot;Save or update a task checkpoint.&quot;&quot;&quot;
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                &quot;&quot;&quot;
+                INSERT INTO task_checkpoints (conversation_id, task_name, status, checkpoint_data)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (conversation_id, task_name)
+                DO UPDATE SET
+                    status = EXCLUDED.status,
+                    checkpoint_data = EXCLUDED.checkpoint_data,
+                    updated_at = CURRENT_TIMESTAMP
+                RETURNING id, updated_at
+                &quot;&quot;&quot;,
+                (conversation_id, task_name, status, psycopg.types.json.Json(checkpoint_data))
+            )
+            # Note: The ON CONFLICT requires a unique constraint we need to add
+            row = cur.fetchone()
+            conn.commit()
+            return {
+                &quot;checkpoint_id&quot;: row[0],
+                &quot;updated_at&quot;: row[1].isoformat()
+            }</code></pre></li>
+<li><p>Save your changes to the <em>agent_tools.py</em> file.</p></li>
+<li><p>Take a few minutes to review all of the code in the app.</p></li>
+</ol>
+<p>Next, you finalize the Azure resource deployment.</p>
+<h3 id="complete-the-azure-resource-deployment">Complete the Azure
+resource deployment</h3>
+<p>In this section you return to the deployment script to retrieve the
+connection information for the PostgreSQL server.</p>
+<ol type="1">
+<li><p>When the <strong>Create PostgreSQL server with Entra
+authentication</strong> operation has completed, enter
+<strong>2</strong> to launch the <strong>Check deployment
+status</strong> option. This verifies the server is ready.</p></li>
+<li><p>Enter <strong>3</strong> to launch the <strong>Retrieve
+connection info and access token</strong> option. This creates a file
+with the necessary environment variables.</p></li>
+<li><p>Enter <strong>4</strong> to exit the deployment script.</p></li>
+<li><p>Run the following command to load the environment variables into
+your terminal session from the file created in a previous step.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .env</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>. .\.env.ps1</code></pre>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and
+create a new terminal, you might need to run the command to create the
+environment variable again.</p>
+</blockquote>
+<blockquote>
+<p><strong>Note:</strong> The access token expires after approximately
+one hour. If you need to reconnect later, run the script again and
+select option <strong>3</strong> to generate a new token, then export
+the variables again.</p>
+</blockquote></li>
+</ol>
+<p>Next, you create the schema to support the agent.</p>
+<h3 id="create-the-agent-memory-schema-with-psql">Create the agent
+memory schema with <strong>psql</strong></h3>
+<p>In this section you connect to the PostgreSQL server using the
+<strong>psql</strong> command-line tool and create the database schema
+for agent memory. The schema includes three tables: one for
+conversations (agent sessions), one for messages within those
+conversations, and one for task checkpoints that enable the agent to
+resume interrupted work.</p>
+<ol type="1">
+<li><p>Run the following command to connect to the server using the
+environment variables. The <strong>PGPASSWORD</strong> environment
+variable is automatically used for authentication.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>psql &quot;host=$DB_HOST port=5432 dbname=$DB_NAME user=$DB_USER sslmode=require&quot;</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>psql &quot;host=$env:DB_HOST port=5432 dbname=$env:DB_NAME user=$env:DB_USER sslmode=require&quot;</code></pre></li>
+<li><p>Run the following command to verify the connection by checking
+the PostgreSQL version.</p>
+<pre class="sql"><code>SELECT version();</code></pre></li>
+<li><p>Run the following command to create a database for the agent
+backend. The <strong>\c</strong> command connects to the new
+database.</p>
+<pre class="sql"><code>CREATE DATABASE agent_memory;
+\c agent_memory</code></pre></li>
+<li><p>Run the following command to create a table for conversations
+(agent sessions). This table stores session metadata and links messages
+to a specific conversation.</p>
+<pre class="sql"><code>CREATE TABLE conversations (
+    id BIGSERIAL PRIMARY KEY,
+    session_id UUID NOT NULL UNIQUE,
+    user_id VARCHAR(255) NOT NULL,
+    started_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    ended_at TIMESTAMP WITH TIME ZONE,
+    metadata JSONB DEFAULT &#39;{}&#39;::jsonb
+);</code></pre></li>
+<li><p>Run the following command to create a table for messages within
+conversations. This table stores the role (user, assistant, system, or
+tool) and content for each message.</p>
+<pre class="sql"><code>CREATE TABLE messages (
+    id BIGSERIAL PRIMARY KEY,
+    conversation_id BIGINT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    role VARCHAR(50) NOT NULL CHECK (role IN (&#39;user&#39;, &#39;assistant&#39;, &#39;system&#39;, &#39;tool&#39;)),
+    content TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    metadata JSONB DEFAULT &#39;{}&#39;::jsonb
+);</code></pre></li>
+<li><p>Run the following command to create a table for task checkpoints.
+This table enables agent state persistence so the agent can resume
+interrupted tasks.</p>
+<pre class="sql"><code>CREATE TABLE task_checkpoints (
+    id BIGSERIAL PRIMARY KEY,
+    conversation_id BIGINT REFERENCES conversations(id) ON DELETE CASCADE,
+    task_name VARCHAR(255) NOT NULL,
+    status VARCHAR(50) NOT NULL CHECK (status IN (&#39;pending&#39;, &#39;in_progress&#39;, &#39;completed&#39;, &#39;failed&#39;)),
+    checkpoint_data JSONB NOT NULL DEFAULT &#39;{}&#39;::jsonb,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);</code></pre></li>
+<li><p>Run the following command to create indexes that optimize common
+queries. These indexes improve performance when retrieving messages by
+conversation or timestamp.</p>
+<pre class="sql"><code>CREATE INDEX idx_messages_conversation_id ON messages(conversation_id);
+CREATE INDEX idx_messages_created_at ON messages(created_at);
+CREATE INDEX idx_task_checkpoints_conversation_id ON task_checkpoints(conversation_id);
+CREATE INDEX idx_conversations_session_id ON conversations(session_id);</code></pre></li>
+<li><p>The app you completed earlier in the exercise uses <strong>ON
+CONFLICT</strong>, which requires a unique constraint. Run the following
+command in your <strong>psql</strong> session in the terminal to add
+it.</p>
+<pre class="sql"><code>ALTER TABLE task_checkpoints
+ADD CONSTRAINT unique_conversation_task
+UNIQUE (conversation_id, task_name);</code></pre></li>
+<li><p>Run the following command to verify the schema was created
+correctly.</p>
+<pre class="sql"><code>\dt</code></pre>
+<p>You should see the three tables listed.</p></li>
+<li><p>Enter <code>exit</code> to close the <strong>psql</strong>
+session and return to the terminal.</p></li>
+</ol>
+<h3 id="test-the-agent-memory-workflow">Test the agent memory
+workflow</h3>
+<p>In this section you run a test script to verify the tool functions
+work correctly. The <em>test_workflow.py</em> script is included in the
+project files and demonstrates creating conversations, storing messages,
+and managing task checkpoints.</p>
+<ol type="1">
+<li><p>Run the following command to navigate to the
+<em>agent-backend</em> directory.</p>
+<pre><code>cd agent-backend</code></pre></li>
+<li><p>Run the following command to create a virtual environment for the
+<em>test_workflow.py</em> app. Depending on your environment the command
+might be <strong>python</strong> or <strong>python3</strong>.</p>
+<pre><code>python -m venv .venv</code></pre></li>
+<li><p>Run the following command to activate the Python environment.
+<strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows,
+use the PowerShell command. If using Git Bash on Windows, use
+<strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .venv/bin/activate</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>.\.venv\Scripts\Activate.ps1</code></pre></li>
+<li><p>Run the following command to install the Python dependencies for
+the app. This installs the <strong>psycopg</strong> library for
+PostgreSQL connectivity and <strong>azure-identity</strong> for
+Microsoft Entra authentication.</p>
+<pre class="bash"><code>pip install -r requirements.txt</code></pre></li>
+<li><p>Run the following command to execute the test script. This script
+exercises all the agent tool functions you created.</p>
+<pre class="bash"><code>python test_workflow.py</code></pre></li>
+<li><p>You should see output showing each step completing successfully,
+demonstrating that the agent can create conversations, store messages,
+save task state, and retrieve history.</p></li>
+<li><p>Optional: Open the <em>test_workflow.py</em> file and review the
+code.</p></li>
+</ol>
+<h3 id="query-conversation-context">Query conversation context</h3>
+<p>In this section you practice querying the data an agent would use to
+make decisions.</p>
+<ol type="1">
+<li><p>Run the following command to connect to the
+<strong>agent_memory</strong> database using the environment
+variables.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>psql &quot;host=$DB_HOST port=5432 dbname=agent_memory user=$DB_USER sslmode=require&quot;</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>psql &quot;host=$env:DB_HOST port=5432 dbname=agent_memory user=$env:DB_USER sslmode=require&quot;</code></pre>
+<blockquote>
+<p><strong>Tip:</strong> When query results are displayed, psql uses a
+pager if it can't fit the results in the current terminal window. If it
+does, press <strong>q</strong> to exit the pager and return to the psql
+prompt. Maximizing the terminal window will reduce this from happening,
+and make it easier to review the results from the commands.</p>
+</blockquote></li>
+<li><p>Run the following query to find all conversations for a specific
+user. The test script created a conversation with
+<strong>user_id</strong> set to <strong>user_123</strong>.</p>
+<pre class="sql"><code>SELECT id, session_id, started_at, metadata
+FROM conversations
+WHERE user_id = &#39;user_123&#39;
+ORDER BY started_at DESC;</code></pre></li>
+<li><p>Run the following query to get recent messages across all
+conversations. This returns the messages stored by the test script.</p>
+<pre class="sql"><code>SELECT c.session_id, m.role, m.content, m.created_at
+FROM messages m
+JOIN conversations c ON m.conversation_id = c.id
+ORDER BY m.created_at DESC
+LIMIT 10;</code></pre></li>
+<li><p>Run the following query to find completed tasks. The test script
+updated the task status to <strong>completed</strong> at the end of the
+workflow.</p>
+<pre class="sql"><code>SELECT
+    c.session_id,
+    t.task_name,
+    t.status,
+    t.checkpoint_data,
+    t.updated_at
+FROM task_checkpoints t
+JOIN conversations c ON t.conversation_id = c.id
+WHERE t.status = &#39;completed&#39;;</code></pre></li>
+<li><p>Run the following query to count messages by role in each
+conversation. This helps understand the distribution of user, assistant,
+system, and tool messages.</p>
+<pre class="sql"><code>SELECT
+    c.id AS conversation_id,
+    m.role,
+    COUNT(*) AS message_count
+FROM conversations c
+JOIN messages m ON c.id = m.conversation_id
+GROUP BY c.id, m.role
+ORDER BY c.id, m.role;</code></pre></li>
+<li><p>Enter <strong>quit</strong> in the psql prompt to exit.</p></li>
+</ol>
+<h3 id="summary">Summary</h3>
+<p>In this exercise, you built a PostgreSQL-based tool backend for AI
+agents. You deployed an Azure Database for PostgreSQL Flexible Server
+with Microsoft Entra authentication, created Python functions that
+agents can call to manage conversations and task state, and designed a
+database schema with tables for conversations, messages, and task
+checkpoints. You tested the workflow by running a script that simulated
+agent operations, then queried the stored data using SQL. This pattern
+enables AI agents to maintain persistent memory across sessions and
+resume interrupted tasks.</p>
+<h2 id="clean-up-resources">Clean up resources</h2>
+<p>Now that you finished the exercise, you should delete the cloud
+resources you created to avoid unnecessary resource usage.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to delete the
+resource group, and all resources in the group. Replace
+<strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the
+exercise. The command will launch a background task in Azure to delete
+the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all
+resources contained within it. If you chose an existing resource group
+for this exercise, any existing resources outside the scope of this
+exercise will also be deleted.</p>
+</blockquote>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<p>If you encounter issues during this exercise, try these steps:</p>
+<p><strong>Deployment fails</strong></p>
+<ul>
+<li>Run the deployment script again and select option
+<strong>1</strong>.</li>
+<li>If the script detects an existing PostgreSQL server, it warns that
+redeployment permanently deletes the server and all of its data. Enter
+<code>yes</code> to confirm that you want to delete and redeploy the
+server.</li>
+<li>If Azure does not release the PostgreSQL server name within five
+minutes, exit the deployment script, wait five minutes, then run the
+script and select option <strong>1</strong> again.</li>
+</ul>
+<p><strong>psql connection fails</strong></p>
+<ul>
+<li>Ensure both the <em>.env</em> and <em>.env.ps1</em> files were
+created by running the deployment script option <strong>3</strong></li>
+<li>Ensure you ran <strong>source .env</strong> (Bash) or <strong>.
+..env.ps1</strong> (PowerShell) to load environment variables</li>
+<li>The access token expires after approximately one hour; run the
+deployment script option <strong>3</strong> again to generate a new
+token</li>
+<li>Verify the server is ready by running the deployment script option
+<strong>2</strong></li>
+</ul>
+<p><strong>Access denied or authentication errors</strong></p>
+<ul>
+<li>The Microsoft Entra administrator is configured automatically when
+option <strong>1</strong> creates the server. If access is still denied,
+verify the administrator by running option <strong>2</strong>. If it is
+missing, run option <strong>1</strong> and confirm that you want to
+delete and redeploy the server.</li>
+<li>Verify <strong>PGPASSWORD</strong> is set correctly in your terminal
+session</li>
+<li>Ensure you're using the correct <strong>DB_USER</strong> value (your
+Azure account email)</li>
+</ul>
+<p><strong>Python test script fails</strong></p>
+<ul>
+<li>Ensure Python virtual environment is activated (you should see
+<strong>(.venv)</strong> in your terminal prompt)</li>
+<li>Ensure dependencies are installed: <strong>pip install -r
+requirements.txt</strong></li>
+<li>Ensure you created the <strong>agent_memory</strong> database and
+all tables in <strong>psql</strong></li>
+<li>Ensure you added the unique constraint on
+<strong>task_checkpoints</strong> table</li>
+</ul>
+<p><strong>Database or table not found errors</strong></p>
+<ul>
+<li>Ensure you connected to the <strong>agent_memory</strong> database
+using <strong>\c agent_memory</strong> in <strong>psql</strong></li>
+<li>Verify tables exist by running <strong>\dt</strong> in
+<strong>psql</strong></li>
+<li>Re-run the CREATE TABLE statements if tables are missing</li>
+</ul>
+<p><strong>Python venv activation issues</strong></p>
+<ul>
+<li>On Linux/macOS, use: <strong>source .venv/bin/activate</strong></li>
+<li>On Windows PowerShell, use:
+<strong>..venv\Scripts\Activate.ps1</strong></li>
+<li>If <strong>activate</strong> script is missing, reinstall
+<strong>python3-venv</strong> package and recreate the venv</li>
+</ul>
+</details></section></main><footer class="foot">Freddy Vargas · Preparación MCT · Fuente MicrosoftLearning, revisión 863fa72 · 30 dic 2026</footer><script src="../assets/course.js" defer></script></body></html>

@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Demo 02 · Publicar contenedor en App Service con identidad administrada · AI-200</title><link rel="stylesheet" href="../assets/course.css"></head><body><header><a href="../index.html" target="_top">← Centro de laboratorios</a><small>AI-200T00 · LAB-MCT-CREACION</small><h1>Demo 02 · Publicar contenedor en App Service con identidad administrada</h1><p>Preparación MCT y guía original · sin validación Azure</p></header><main><div class="sticky-nav"><div class="links"><a href="demo-01.html">← Anterior</a><a href="../index.html" target="_top">Índice único</a><a href="#oficial">Guía oficial y comandos</a><a href="demo-03.html">Siguiente →</a></div></div><section><div class="sectiontop"><div><small>DEMO 02 · JORNADA 1 · 30 MIN · NIVEL 300</small><h2>Objetivo y escenario</h2><p>Una API de documentos debe ejecutarse sin una contraseña de registro.</p><p class="muted">Diapositiva: pendiente de confirmar con PPT oficial. Ejecutar al terminar el bloque del tema Container Registry y App Service.</p></div><span class="pill ">TENANT AZURE · verificar</span><span id="labStatus" class="status">Preparada · sin ejecutar</span></div><p class="note">Resultado a demostrar: API responde; identidad administrada y AcrPull; logs de ejecución.</p><figure class="architecture-figure"><div class="diagram-wrap"><img src="../arquitecturas/demo-02.svg" alt="Publicar contenedor en App Service con identidad administrada"></div><figcaption>Publicar contenedor en App Service con identidad administrada<div class="links"><a href="../arquitecturas/demo-02.svg" target="_blank" rel="noopener noreferrer">Ampliar SVG</a><a href="../arquitecturas/demo-02.svg" download>Descargar SVG</a></div></figcaption></figure></section>
+ <section><h2>1. Prerrequisitos y preparación</h2><p>PowerShell 7, VS Code, Python 3.12+, Git. Azure CLI, suscripción autorizada, cuotas, roles de datos y control; revisa los requisitos específicos en la guía.</p><p class="warn"><b>Coste / modalidad:</b> ACR Tasks y App Service plan; verificar SKU y coste.</p><p class="warn"><b>Previo a cualquier despliegue:</b> concilia la región/servicios y el coste con el instructor. Crea un nombre de RG único con prefijo <code>rg-ai200-</code>, comprueba que no existe, y utiliza solo ese grupo en <code>azdeploy.py</code>. No repitas el <code>az login</code> genérico del original; utiliza el perfil autorizado con el chequeo de arriba. No ejecutes bloques de limpieza automática sin comprobar el grupo, y repite el chequeo si cambia el contexto.</p><pre><code># Desde C:\clases\training-delivery\AI-200
+.\Test-AI200Environment.ps1 -Lab 02
+# Si el contexto no coincide y tienes autorizacion: .\Test-AI200Environment.ps1 -Lab 02 -Connect
+.\Get-AI200Lab.ps1 -Lab 02 -WhatIf
+.\Get-AI200Lab.ps1 -Lab 02</code></pre><pre><code># Comprobar un nombre nuevo (cambiar sufijo por uno propio antes de usarlo)
+$rg = &#x27;rg-ai200-02-demo&#x27;
+az group exists --name $rg
+# Antes de una limpieza, cuando el grupo ya exista:
+az resource list --resource-group $rg --query &quot;[].{Name:name,Type:type}&quot; -o table
+# La guía oficial puede incluir eliminación: revisa alcance antes de pegarla.</code></pre><div class="links"><a href="https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/app-svc-container-python.zip" target="_blank" rel="noopener noreferrer">Descargar ZIP oficial fijado</a><a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/container-hosting/02-app-svc-container.md" target="_blank" rel="noopener noreferrer">Enunciado oficial fijado</a><a href="../fuente-oficial/instructions/container-hosting/02-app-svc-container.md" download>Markdown original</a></div></section>
+ <section><h2>2. Paso a paso MCT</h2><ol class="step-list"><li>Prepara ACR y App Service para contenedores Linux con el starter.</li><li>Crea la web app y habilita identidad administrada; asigna AcrPull en el registro únicamente.</li><li>Configura las variables de ejecución y logging del contenedor según la guía.</li><li>Verifica el endpoint de procesamiento y consulta logs y consola de diagnóstico.</li></ol><p class="muted">Usar los bloques exactos de la guía oficial de abajo para completar el código. Los pasos anteriores son la adaptación docente en español; la ejecución requiere las instrucciones originales.</p></section>
+ <section><h2>3. Validación, diagnóstico y limpieza</h2><div class="expected"><b>Evidencia esperada:</b> API responde; identidad administrada y AcrPull; logs de ejecución.</div><p><b>Errores frecuentes:</b> Si aparece 401/403 o fallo de pull, revisa rol, identidad, imagen y latencia de propagación.</p><p><b>Limpieza:</b> Confirma que el grupo es exclusivo de esta práctica, revisa recursos y coste antes de borrar. Algunas guías no muestran limpieza explícita: consulta Resource Groups y Cost Management, elimina solo el grupo de esta demo tras verificar contenido y autorización. No borres recursos compartidos ni uses comandos de borrado masivo.</p><form id="stateForm" class="manual-state" data-lab="02"><label>Estado de tu práctica<select id="stateInput"><option value="preparada">Preparada · sin ejecutar</option><option value="en-prueba">En prueba</option><option value="pendiente">Pendiente</option><option value="validada">Validada por instructor</option></select></label><label>Evidencia / incidencia local (sin credenciales ni datos reales)<textarea id="evidence" maxlength="4000" placeholder="Resultado confirmado, error y solución..."></textarea></label><div class="links"><button type="submit">Guardar avance local</button><span id="saveStatus" role="status"></span></div></form></section>
+ <section id="oficial" class="original"><h2>4. Guía oficial completa (inglés)</h2><p>Fuente: <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/container-hosting/02-app-svc-container.md" target="_blank" rel="noopener noreferrer">Deploy a container to Azure App Service</a> · revisión 863fa72 · <a href="../fuente-oficial/LICENSE">licencia MIT de Microsoft</a>. Los ZIP de la vista están fijados a esta revisión; el archivo Markdown original se conserva sin modificar. Selecciona los bloques PowerShell en Windows, revisa prerrequisitos y nunca ejecutes comandos de recursos fuera del RG de práctica.</p><details open><summary>Mostrar / ocultar instrucciones y comandos oficiales</summary><h2 id="deploy-a-container-to-azure-app-service">Deploy a container to
+Azure App Service</h2>
+<p>In this exercise, you deploy a Linux container image from Azure
+Container Registry (ACR) to Azure App Service. You configure the web app
+to use a system-assigned managed identity and the
+<strong>AcrPull</strong> role so App Service can pull images from your
+private registry without storing registry credentials in app
+settings.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Deploy Azure Container Registry and build a container image using
+ACR Tasks</li>
+<li>Deploy an App Service plan for Linux containers</li>
+<li>Create and configure a Web App for Containers to pull from ACR using
+managed identity</li>
+<li>Configure runtime settings and enable container logging</li>
+<li>Verify the deployment and test the document processing endpoint</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to
+complete.</p>
+<blockquote>
+<p><strong>Important:</strong> Azure Container Registry task runs are
+temporarily paused from Azure free credits. This exercise requires a
+Pay-As-You-Go, or another paid plan.</p>
+</blockquote>
+<h3 id="before-you-start">Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a>
+with the permissions and quota to provision the necessary Azure
+services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on
+one of the <a
+href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported
+platforms</a>.</li>
+<li>The latest version of the <a
+href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure
+CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or
+greater.</li>
+</ul>
+<h3
+id="download-project-starter-files-and-deploy-azure-services">Download
+project starter files and deploy Azure services</h3>
+<p>In this section you download the project starter files and use a
+script to deploy the necessary services to your Azure subscription. The
+Azure Container Registry and App Service plan deployment takes a few
+minutes to complete.</p>
+<ol type="1">
+<li><p>Open a browser and enter the following URL to download the
+starter file. The file will be saved in your default download
+location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/app-svc-container-python.zip</code></pre></li>
+<li><p>Copy, or move, the file to a location in your system where you
+want to work on the project. Then unzip the file into a folder.</p></li>
+<li><p>Launch Visual Studio Code (VS Code) and select <strong>File &gt;
+Open Folder...</strong> in the menu, then choose the folder containing
+the project files.</p></li>
+<li><p>Open the <em>azdeploy.py</em> deployment script and change the
+two values at the top of the script to meet your needs, then save your
+changes. <strong>Note:</strong> Do not change anything else in the
+script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources</code></pre></li>
+<li><p>In the menu bar select <strong>Terminal &gt; New
+Terminal</strong> to open a terminal window in VS Code.</p></li>
+<li><p>Run the following command to login to your Azure account. Answer
+the prompts to select your Azure account and subscription for the
+exercise.</p>
+<pre><code>az login</code></pre></li>
+<li><p>Run the following commands to ensure your subscription has the
+necessary resource providers for Azure Container Registry (ACR) and
+Azure App Service.</p>
+<pre><code>az provider register --namespace Microsoft.ContainerRegistry
+az provider register --namespace Microsoft.Web</code></pre></li>
+</ol>
+<h4 id="create-resources-in-azure">Create resources in Azure</h4>
+<p>In this section you run the deployment script to deploy the necessary
+services to your Azure subscription.</p>
+<ol type="1">
+<li><p>Make sure you are in the root directory of the project and run
+the following command in the terminal to launch the deployment script.
+The deployment script deploys ACR and creates the environment variable
+files needed for the exercise.</p>
+<pre><code>python azdeploy.py</code></pre></li>
+<li><p>When the script is running, enter <strong>1</strong> to launch
+the <strong>1. Create Azure Container Registry and build container
+image</strong> option. This option creates the ACR service with the
+registry admin account disabled, then uses ACR Tasks to build and push
+the image to the registry. Disabling the admin account avoids shared
+registry credentials and keeps the web app from relying on them instead
+of its managed identity and <strong>AcrPull</strong> role.</p></li>
+<li><p>When the previous operation is finished, enter <strong>2</strong>
+to launch the <strong>Create App Service Plan</strong> options. This
+option creates the App Service plan needed for web app.</p>
+<blockquote>
+<p><strong>Note:</strong> A file containing environment variables is
+created after the App Service plan is created. You use these variables
+throughout the exercise.</p>
+</blockquote></li>
+<li><p>When the previous operation is finished, enter <strong>4</strong>
+to exit the deployment script.</p></li>
+<li><p>Run the appropriate command to load the environment variables
+into your terminal session from the file created in a previous step.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .env</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>. .\.env.ps1</code></pre>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and
+create a new terminal, you might need to run the command to create the
+environment variable again.</p>
+</blockquote></li>
+</ol>
+<h3 id="create-the-web-app">Create the web app</h3>
+<p>In this section you create the web app with CLI commands. You then
+configure the web app with a system-assigned managed identity to give
+the app access to the image in ACR.</p>
+<ol type="1">
+<li><p>Run the following command to create a Web App for Containers
+configured to pull from your container registry.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>az webapp create \
+    --resource-group $RESOURCE_GROUP \
+    --plan $APP_PLAN \
+    --name $APP_NAME \
+    --container-image-name $ACR_NAME.azurecr.io/docprocessor:v1</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az webapp create `
+    --resource-group $env:RESOURCE_GROUP `
+    --plan $env:APP_PLAN `
+    --name $env:APP_NAME `
+    --container-image-name &quot;$($env:ACR_NAME).azurecr.io/docprocessor:v1&quot;</code></pre>
+<p>By default, your Azure Container Registry is private. App Service
+needs a way to authenticate to ACR before it can pull the image.</p>
+<p>You configure that authentication using a system-assigned managed
+identity (recommended) instead of storing registry credentials in your
+app settings.</p></li>
+<li><p>Run the following command to enable a system-assigned managed
+identity on the web app.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>az webapp identity assign \
+    --resource-group $RESOURCE_GROUP \
+    --name $APP_NAME</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az webapp identity assign `
+    --resource-group $env:RESOURCE_GROUP `
+    --name $env:APP_NAME</code></pre></li>
+</ol>
+<h4 id="assign-the-acrpull-role-to-the-web-app">Assign the AcrPull role
+to the web app</h4>
+<p>In this section, you grant the web app permission to pull images from
+your private registry. Managed identities are Microsoft Entra-backed
+identities that Azure creates and manages for you. When you enable a
+system-assigned identity on the web app, App Service can request tokens
+as that identity.</p>
+<p>To enable the web app use that identity to pull images, you assign
+the built-in <strong>AcrPull</strong> role scoped to your registry. This
+follows least-privilege access: the web app can download images, but it
+cannot push or administer the registry.</p>
+<ol type="1">
+<li><p>Run the following command to retrieve the principal ID of the web
+app.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>PRINCIPAL_ID=$(az webapp identity show \
+    --resource-group $RESOURCE_GROUP \
+    --name $APP_NAME \
+    --query principalId \
+    --output tsv)</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>$PRINCIPAL_ID = az webapp identity show `
+    --resource-group $env:RESOURCE_GROUP `
+    --name $env:APP_NAME `
+    --query principalId `
+    --output tsv</code></pre></li>
+<li><p>Run the following command to retrieve the ID of the ACR.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>ACR_ID=$(az acr show \
+    --resource-group $RESOURCE_GROUP \
+    --name $ACR_NAME \
+    --query id \
+    --output tsv)</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>$ACR_ID = az acr show `
+    --resource-group $env:RESOURCE_GROUP `
+    --name $env:ACR_NAME `
+    --query id `
+    --output tsv</code></pre></li>
+<li><p>Run the following command to assign the AcrPull role to the web
+app.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>az role assignment create \
+    --assignee $PRINCIPAL_ID \
+    --scope $ACR_ID \
+    --role AcrPull</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az role assignment create `
+    --assignee $PRINCIPAL_ID `
+    --scope $ACR_ID `
+    --role AcrPull</code></pre>
+<blockquote>
+<p><strong>Note:</strong> Role assignments can take a minute or two to
+propagate. If the app still can’t pull the image immediately after this
+step, wait briefly and try again.</p>
+</blockquote></li>
+<li><p>Run the following command to configure the web app to use managed
+identity for registry authentication. This setting tells App Service to
+use the web app’s managed identity (instead of registry admin
+credentials) when accessing the container registry.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>az webapp config set \
+    --resource-group $RESOURCE_GROUP \
+    --name $APP_NAME \
+    --acr-use-identity true \
+    --acr-identity [system]</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az webapp config set `
+    --resource-group $env:RESOURCE_GROUP `
+    --name $env:APP_NAME `
+    --acr-use-identity true `
+    --acr-identity [system]</code></pre></li>
+<li><p>Run the following command to update the container settings to use
+the registry with managed identity. This step explicitly sets the image
+and registry URL that the web app should use. If you later update the
+image tag, this is where you point the web app to the new version.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>az webapp config container set \
+    --resource-group $RESOURCE_GROUP \
+    --name $APP_NAME \
+    --container-image-name $ACR_NAME.azurecr.io/docprocessor:v1 \
+    --container-registry-url https://$ACR_NAME.azurecr.io</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az webapp config container set `
+    --resource-group $env:RESOURCE_GROUP `
+    --name $env:APP_NAME `
+    --container-image-name &quot;$($env:ACR_NAME).azurecr.io/docprocessor:v1&quot; `
+    --container-registry-url &quot;https://$($env:ACR_NAME).azurecr.io&quot;</code></pre>
+<blockquote>
+<p><strong>Note:</strong> This command might display a failed credential
+lookup. You can safely ignore it because the registry admin account is
+disabled and the web app uses managed identity. Do not enable the admin
+account.</p>
+</blockquote></li>
+</ol>
+<h3
+id="configure-runtime-settings-and-enable-container-logging">Configure
+runtime settings and enable container logging</h3>
+<p>In this section you configure runtime settings and enable logging to
+make the container run more reliably, and help troubleshoot issues.</p>
+<ol type="1">
+<li><p>Run the following command to configure the container port. The
+sample image listens on port 80 (the default), so this step demonstrates
+the setting without changing behavior.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>az webapp config appsettings set \
+    --resource-group $RESOURCE_GROUP \
+    --name $APP_NAME \
+    --settings WEBSITES_PORT=80</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az webapp config appsettings set `
+    --resource-group $env:RESOURCE_GROUP `
+    --name $env:APP_NAME `
+    --settings WEBSITES_PORT=80</code></pre></li>
+<li><p>Run the following command to enable persistent storage for
+processed documents. This setting enables the App Service storage mount
+(for example, the <strong>/home</strong> path in Linux containers).</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>az webapp config appsettings set \
+    --resource-group $RESOURCE_GROUP \
+    --name $APP_NAME \
+    --settings WEBSITES_ENABLE_APP_SERVICE_STORAGE=true</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az webapp config appsettings set `
+    --resource-group $env:RESOURCE_GROUP `
+    --name $env:APP_NAME `
+    --settings WEBSITES_ENABLE_APP_SERVICE_STORAGE=true</code></pre></li>
+<li><p>Run the following command to enable always-on. Always-on helps
+reduce cold start latency by keeping the app warm.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>az webapp config set \
+    --resource-group $RESOURCE_GROUP \
+    --name $APP_NAME \
+    --always-on true</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az webapp config set `
+    --resource-group $env:RESOURCE_GROUP `
+    --name $env:APP_NAME `
+    --always-on true</code></pre></li>
+<li><p>Run the following command to enable container logging. This
+captures stdout/stderr from your container so you can view logs from the
+CLI.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>az webapp log config \
+    --resource-group $RESOURCE_GROUP \
+    --name $APP_NAME \
+    --docker-container-logging filesystem</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az webapp log config `
+    --resource-group $env:RESOURCE_GROUP `
+    --name $env:APP_NAME `
+    --docker-container-logging filesystem</code></pre></li>
+</ol>
+<h3 id="verify-the-deployment">Verify the deployment</h3>
+<p>In this section you verify the web app is running and responding.</p>
+<ol type="1">
+<li><p>Run the following command to retrieve the web app host name.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>APP_URL=$(az webapp show \
+    --resource-group $RESOURCE_GROUP \
+    --name $APP_NAME \
+    --query defaultHostName \
+    --output tsv)
+
+echo &quot;Application URL: https://$APP_URL&quot;</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>$APP_URL = az webapp show `
+    --resource-group $env:RESOURCE_GROUP `
+    --name $env:APP_NAME `
+    --query defaultHostName `
+    --output tsv
+
+Write-Host &quot;Application URL: https://$APP_URL&quot;</code></pre></li>
+<li><p>Open the URL in a browser to verify the application responds.
+Leave the browser open, you use it later in the exercise. The
+application should return a response indicating it is running. The first
+request may take longer as App Service pulls the container image and
+starts the application.</p></li>
+</ol>
+<h3 id="test-document-processing">Test document processing</h3>
+<p>In this section you send a request to the API so you can confirm the
+app is working and that results are being written to persistent
+storage.</p>
+<ol type="1">
+<li><p>Run the following command to submit the <em>document.txt</em>
+file included in the project to the processing endpoint.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>curl -X POST &quot;https://$APP_URL/process&quot; \
+    -H &quot;Content-Type: text/plain&quot; \
+    --data-binary @document.txt</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>$body = Get-Content -Raw -Path &quot;document.txt&quot;
+Invoke-RestMethod -Method Post -Uri &quot;https://$APP_URL/process&quot; -ContentType &quot;text/plain&quot; -Body $body | ConvertTo-Json -Depth 10</code></pre>
+<p>The API returns mock analysis results including extracted entities,
+key phrases, and sentiment analysis. Notice that the response indicates
+whether the result was saved to persistent storage.</p></li>
+<li><p>Run the following command to list all processed documents.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>curl https://$APP_URL/documents</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>Invoke-RestMethod -Uri &quot;https://$APP_URL/documents&quot; | ConvertTo-Json -Depth 10</code></pre>
+<p>If persistent storage is enabled correctly, you should see the
+document you just processed in the list.</p></li>
+</ol>
+<h3 id="stream-container-logs">Stream container logs</h3>
+<p>In this section you stream container logs to help troubleshoot
+startup and request processing.</p>
+<ol type="1">
+<li><p>Run the following command to view real-time logs from the
+container.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>az webapp log tail \
+    --resource-group $RESOURCE_GROUP \
+    --name $APP_NAME</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az webapp log tail `
+    --resource-group $env:RESOURCE_GROUP `
+    --name $env:APP_NAME</code></pre></li>
+<li><p>Generate more requests to the application by refreshing the
+browser. You should see log entries appear in the stream. Press Ctrl+C
+to stop streaming.</p></li>
+</ol>
+<h3 id="inspect-the-diagnostic-console">Inspect the diagnostic
+console</h3>
+<p>In this section you open the SCM (Kudu) site to inspect configuration
+views and common log locations.</p>
+<ol type="1">
+<li><p>Run the following command to print the SCM (Kudu) URL.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>echo &quot;Kudu URL: https://$APP_NAME.scm.azurewebsites.net&quot;</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>Write-Host &quot;Kudu URL: https://$($env:APP_NAME).scm.azurewebsites.net&quot;</code></pre></li>
+<li><p>Open this URL in a browser. In the left nagivation pane, navigate
+to:</p>
+<ol type="1">
+<li><strong>Environment</strong> to view environment variables and
+verify your app settings are present.</li>
+<li>Expand <strong>SSH</strong>, then select <strong>Kudu</strong> to
+open a browser-based shell.</li>
+<li><strong>File Manager</strong> and then navigate to
+<strong>/home/LogFiles/</strong> to view log files.</li>
+</ol>
+<blockquote>
+<p><strong>Tip:</strong> In the left navigation pane, you can also
+expand Logs and select Log Stream to view logs in the browser, or use
+the Application entry under SSH to connect to the app container.</p>
+</blockquote>
+<p>The SCM site is separate from your app container, so it doesn't
+provide a complete view of the container's file system or running
+processes.</p></li>
+</ol>
+<h3 id="view-application-settings">View application settings</h3>
+<p>In this section you confirm the app settings you configured are
+present.</p>
+<ol type="1">
+<li><p>Run the following command to list application settings.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>az webapp config appsettings list \
+    --resource-group $RESOURCE_GROUP \
+    --name $APP_NAME \
+    --output table</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az webapp config appsettings list `
+    --resource-group $env:RESOURCE_GROUP `
+    --name $env:APP_NAME `
+    --output table</code></pre>
+<p>Confirm that your settings appear in the list along with
+system-provided settings.</p></li>
+</ol>
+<h3 id="clean-up-resources">Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud
+resources you created to avoid unnecessary resource usage.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to delete the
+resource group, and all resources in the group. Replace
+<strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the
+exercise. The command will launch a background task in Azure to delete
+the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all
+resources contained within it. If you chose an existing resource group
+for this exercise, any existing resources outside the scope of this
+exercise will also be deleted.</p>
+</blockquote>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<p>If you encounter issues while completing this exercise, try the
+following troubleshooting steps:</p>
+<p><strong>Verify Azure authentication and environment
+variables</strong></p>
+<ul>
+<li>Run <strong>az account show</strong> to confirm you're logged in to
+the correct Azure subscription.</li>
+<li>Verify your environment variables are set by running <strong>echo
+<span
+class="math inline"><em>A</em><em>C</em><em>R</em><sub><em>N</em></sub><em>A</em><em>M</em><em>E</em> * *(<em>B</em><em>a</em><em>s</em><em>h</em>)<em>o</em><em>r</em> * *</span>env:ACR_NAME</strong>
+(PowerShell).</li>
+<li>If variables are empty, re-run <strong>source .env</strong> (Bash)
+or <strong>. ..env.ps1</strong> (PowerShell).</li>
+</ul>
+<p><strong>Verify ACR deployment</strong></p>
+<ul>
+<li>Navigate to the <a href="https://portal.azure.com">Azure portal</a>
+and locate your resource group.</li>
+<li>Confirm that the Azure Container Registry exists and shows a
+<strong>Provisioning State</strong> of <strong>Succeeded</strong>.</li>
+<li>Run <strong>az acr list --output table</strong> to verify your
+registry is accessible.</li>
+</ul>
+<p><strong>Troubleshoot build failures</strong></p>
+<ul>
+<li>The deployment script suppresses verbose <strong>az acr
+build</strong> output. To troubleshoot failures, check the status and
+logs of the most recent ACR Task run.</li>
+<li>Verify you're running the deployment script from the project root
+directory (where the <em>api</em> folder is located).</li>
+<li>List recent ACR Task runs:
+<ul>
+<li><strong>Bash:</strong> <strong>az acr task list-runs --registry
+$ACR_NAME --output table</strong></li>
+<li><strong>PowerShell:</strong> <strong>az acr task list-runs
+--registry $env:ACR_NAME --output table</strong></li>
+</ul></li>
+<li>View logs for a specific run (replace <strong><run-id></strong> with
+a value from the previous command):
+<ul>
+<li><strong>Bash:</strong> <strong>az acr task logs --registry $ACR_NAME
+--run-id <run-id></strong></li>
+<li><strong>PowerShell:</strong> <strong>az acr task logs --registry
+$env:ACR_NAME --run-id <run-id></strong></li>
+</ul></li>
+</ul>
+<p><strong>"No credential was provided to access Azure Container
+Registry" message</strong></p>
+<ul>
+<li>This message is expected when you configure the container. The
+registry admin account is disabled by design, and the web app uses its
+managed identity instead.</li>
+<li>Do not enable the registry admin account or add registry
+credentials.</li>
+<li>Confirm that managed identity authentication is enabled:
+<ul>
+<li><strong>Bash:</strong> <strong>az webapp config show
+--resource-group $RESOURCE_GROUP --name $APP_NAME --query
+acrUseManagedIdentityCreds --output tsv</strong></li>
+<li><strong>PowerShell:</strong> <strong>az webapp config show
+--resource-group $env:RESOURCE_GROUP --name $env:APP_NAME --query
+acrUseManagedIdentityCreds --output tsv</strong></li>
+</ul></li>
+<li>Verify that the command returns <strong>true</strong>. No other
+action is needed.</li>
+</ul>
+<p><strong>Troubleshoot container pull failures (ImagePullBackOff /
+unauthorized / 403)</strong></p>
+<ul>
+<li>Confirm the web app has a system-assigned managed identity enabled
+by running <strong>az webapp identity show</strong>.</li>
+<li>Confirm the web app has the <strong>AcrPull</strong> role assignment
+scoped to the registry. Role assignments can take a minute or two to
+propagate after creation.</li>
+<li>Re-run the container configuration step to ensure the image name and
+registry URL are correct.</li>
+</ul>
+<p><strong>Troubleshoot container startup and application
+errors</strong></p>
+<ul>
+<li>Ensure container logging is enabled, then stream logs:
+<ul>
+<li><strong>Bash:</strong> <strong>az webapp log tail --resource-group
+$RESOURCE_GROUP --name $APP_NAME</strong></li>
+<li><strong>PowerShell:</strong> <strong>az webapp log tail
+--resource-group $env:RESOURCE_GROUP --name $env:APP_NAME</strong></li>
+</ul></li>
+<li>If the app returns a 502/503 shortly after deployment, wait a minute
+and try again. The first start can take longer while App Service pulls
+and starts the container.</li>
+</ul>
+<p><strong>Verify persistent storage is enabled</strong></p>
+<ul>
+<li>Confirm the <strong>WEBSITES_ENABLE_APP_SERVICE_STORAGE</strong>
+setting is present and set to <strong>true</strong>.</li>
+<li>Call the <strong>/documents</strong> endpoint after submitting a
+document to confirm results are being written to persistent
+storage.</li>
+</ul>
+</details></section></main><footer class="foot">Freddy Vargas · Preparación MCT · Fuente MicrosoftLearning, revisión 863fa72 · 30 dic 2026</footer><script src="../assets/course.js" defer></script></body></html>

@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Demo 12 · Búsqueda semántica vectorial en Cosmos DB · AI-200</title><link rel="stylesheet" href="../assets/course.css"></head><body><header><a href="../index.html" target="_top">← Centro de laboratorios</a><small>AI-200T00 · LAB-MCT-CREACION</small><h1>Demo 12 · Búsqueda semántica vectorial en Cosmos DB</h1><p>Preparación MCT y guía original · sin validación Azure</p></header><main><div class="sticky-nav"><div class="links"><a href="demo-11.html">← Anterior</a><a href="../index.html" target="_top">Índice único</a><a href="#oficial">Guía oficial y comandos</a><a href="demo-13.html">Siguiente →</a></div></div><section><div class="sectiontop"><div><small>DEMO 12 · JORNADA 2 · 30 MIN · NIVEL 300</small><h2>Objetivo y escenario</h2><p>Mesa de ayuda busca tickets similares por significado.</p><p class="muted">Diapositiva: pendiente de confirmar con PPT oficial. Ejecutar al terminar el bloque del tema Azure Cosmos DB for NoSQL.</p></div><span class="pill ">TENANT AZURE · verificar</span><span id="labStatus" class="status">Preparada · sin ejecutar</span></div><p class="note">Resultado a demostrar: Resultados ordenados por similitud y política vectorial comprobada.</p><figure class="architecture-figure"><div class="diagram-wrap"><img src="../arquitecturas/demo-12.svg" alt="Búsqueda semántica vectorial en Cosmos DB"></div><figcaption>Búsqueda semántica vectorial en Cosmos DB<div class="links"><a href="../arquitecturas/demo-12.svg" target="_blank" rel="noopener noreferrer">Ampliar SVG</a><a href="../arquitecturas/demo-12.svg" download>Descargar SVG</a></div></figcaption></figure></section>
+ <section><h2>1. Prerrequisitos y preparación</h2><p>PowerShell 7, VS Code, Python 3.12+, Git. Azure CLI, suscripción autorizada, cuotas, roles de datos y control; revisa los requisitos específicos en la guía.</p><p class="warn"><b>Coste / modalidad:</b> Cosmos DB con capacidad vectorial y RU.</p><p class="warn"><b>Previo a cualquier despliegue:</b> concilia la región/servicios y el coste con el instructor. Crea un nombre de RG único con prefijo <code>rg-ai200-</code>, comprueba que no existe, y utiliza solo ese grupo en <code>azdeploy.py</code>. No repitas el <code>az login</code> genérico del original; utiliza el perfil autorizado con el chequeo de arriba. No ejecutes bloques de limpieza automática sin comprobar el grupo, y repite el chequeo si cambia el contexto.</p><pre><code># Desde C:\clases\training-delivery\AI-200
+.\Test-AI200Environment.ps1 -Lab 12
+# Si el contexto no coincide y tienes autorizacion: .\Test-AI200Environment.ps1 -Lab 12 -Connect
+.\Get-AI200Lab.ps1 -Lab 12 -WhatIf
+.\Get-AI200Lab.ps1 -Lab 12</code></pre><pre><code># Comprobar un nombre nuevo (cambiar sufijo por uno propio antes de usarlo)
+$rg = &#x27;rg-ai200-12-demo&#x27;
+az group exists --name $rg
+# Antes de una limpieza, cuando el grupo ya exista:
+az resource list --resource-group $rg --query &quot;[].{Name:name,Type:type}&quot; -o table
+# La guía oficial puede incluir eliminación: revisa alcance antes de pegarla.</code></pre><div class="links"><a href="https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/cosmosdb-implement-vector-python.zip" target="_blank" rel="noopener noreferrer">Descargar ZIP oficial fijado</a><a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/cosmosdb/02-build-semantic-search.md" target="_blank" rel="noopener noreferrer">Enunciado oficial fijado</a><a href="../fuente-oficial/instructions/cosmosdb/02-build-semantic-search.md" download>Markdown original</a></div></section>
+ <section><h2>2. Paso a paso MCT</h2><ol class="step-list"><li>Despliega Cosmos DB con capacidad vectorial habilitada.</li><li>Configura políticas de embedding e índice en el contenedor siguiendo la guía.</li><li>Carga tickets de soporte con embeddings precomputados.</li><li>Ejecuta VectorDistance desde Flask y compara casos similares.</li></ol><p class="muted">Usar los bloques exactos de la guía oficial de abajo para completar el código. Los pasos anteriores son la adaptación docente en español; la ejecución requiere las instrucciones originales.</p></section>
+ <section><h2>3. Validación, diagnóstico y limpieza</h2><div class="expected"><b>Evidencia esperada:</b> Resultados ordenados por similitud y política vectorial comprobada.</div><p><b>Errores frecuentes:</b> Verificar dimensiones, métrica, índice, partición y permiso de datos.</p><p><b>Limpieza:</b> Confirma que el grupo es exclusivo de esta práctica, revisa recursos y coste antes de borrar. Algunas guías no muestran limpieza explícita: consulta Resource Groups y Cost Management, elimina solo el grupo de esta demo tras verificar contenido y autorización. No borres recursos compartidos ni uses comandos de borrado masivo.</p><form id="stateForm" class="manual-state" data-lab="12"><label>Estado de tu práctica<select id="stateInput"><option value="preparada">Preparada · sin ejecutar</option><option value="en-prueba">En prueba</option><option value="pendiente">Pendiente</option><option value="validada">Validada por instructor</option></select></label><label>Evidencia / incidencia local (sin credenciales ni datos reales)<textarea id="evidence" maxlength="4000" placeholder="Resultado confirmado, error y solución..."></textarea></label><div class="links"><button type="submit">Guardar avance local</button><span id="saveStatus" role="status"></span></div></form></section>
+ <section id="oficial" class="original"><h2>4. Guía oficial completa (inglés)</h2><p>Fuente: <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/cosmosdb/02-build-semantic-search.md" target="_blank" rel="noopener noreferrer">Build a semantic search application with Azure Cosmos DB for NoSQL</a> · revisión 863fa72 · <a href="../fuente-oficial/LICENSE">licencia MIT de Microsoft</a>. Los ZIP de la vista están fijados a esta revisión; el archivo Markdown original se conserva sin modificar. Selecciona los bloques PowerShell en Windows, revisa prerrequisitos y nunca ejecutes comandos de recursos fuera del RG de práctica.</p><details open><summary>Mostrar / ocultar instrucciones y comandos oficiales</summary><h2
+id="build-a-semantic-search-application-with-azure-cosmos-db-for-nosql">Build
+a semantic search application with Azure Cosmos DB for NoSQL</h2>
+<p>In this exercise, you implement vector similarity search using Azure
+Cosmos DB for NoSQL. Vector search enables semantic matching by
+comparing high-dimensional vector representations of text, finding
+relevant results even when exact terms don't match. You configure a
+container with vector embedding and indexing policies, load support
+tickets with pre-computed embeddings, and execute similarity queries
+using the <strong>VectorDistance</strong> function. This pattern
+provides a foundation for building AI applications that perform semantic
+search, such as finding similar support cases to help resolve customer
+issues faster.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download project starter files and configure the deployment
+script</li>
+<li>Deploy an Azure Cosmos DB for NoSQL account with vector search
+capability</li>
+<li>Build Python functions for vector similarity search</li>
+<li>Create a container with vector embedding and indexing policies</li>
+<li>Test vector search using a Flask web application</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to
+complete.</p>
+<h3 id="before-you-start">Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a>
+with the permissions and quota to provision the necessary Azure
+services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on
+one of the <a
+href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported
+platforms</a>.</li>
+<li>The latest version of the <a
+href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure
+CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or
+greater.</li>
+<li><strong>Optional:</strong> The <a
+href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff
+extension for Visual Studio Code</a> for formatting and linting Python
+code.</li>
+</ul>
+<h3
+id="download-project-starter-files-and-deploy-azure-services">Download
+project starter files and deploy Azure services</h3>
+<p>In this section you download the project starter files and use a
+script to deploy the necessary services to your Azure subscription. The
+Cosmos DB account deployment takes a few minutes to complete.</p>
+<ol type="1">
+<li><p>Open a browser and enter the following URL to download the
+starter file. The file will be saved in your default download
+location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/cosmosdb-implement-vector-python.zip</code></pre></li>
+<li><p>Copy, or move, the file to a location in your system where you
+want to work on the project. Then unzip the file into a folder.</p></li>
+<li><p>Launch Visual Studio Code (VS Code) and select <strong>File &gt;
+Open Folder...</strong> in the menu, then choose the folder containing
+the project files.</p></li>
+<li><p>Open the <em>azdeploy.py</em> deployment script and change the
+two values at the top of the script to meet your needs, then save your
+changes. <strong>Note:</strong> Do not change anything else in the
+script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources</code></pre></li>
+<li><p>In the menu bar select <strong>Terminal &gt; New
+Terminal</strong> to open a terminal window in VS Code.</p></li>
+<li><p>Run the following command to login to your Azure account. Answer
+the prompts to select your Azure account and subscription for the
+exercise.</p>
+<pre><code>az login</code></pre></li>
+<li><p>Run the following command to ensure your subscription has the
+necessary resource provider for the exercise.</p>
+<pre class="azurecli"><code>az provider register --namespace Microsoft.DocumentDB</code></pre></li>
+</ol>
+<h4 id="create-resources-in-azure">Create resources in Azure</h4>
+<p>In this section you run the deployment script to deploy the Cosmos DB
+account with vector search capability.</p>
+<ol type="1">
+<li><p>Make sure you are in the root directory of the project and run
+the following command in the terminal to launch the deployment
+script.</p>
+<pre><code>python azdeploy.py</code></pre></li>
+<li><p>When the script menu appears, enter <strong>1</strong> to launch
+the <strong>Create Cosmos DB account</strong> option. This creates the
+Cosmos DB for NoSQL account with the
+<strong>EnableNoSQLVectorSearch</strong> capability and a database.
+<strong>Note:</strong> Deployment can take 5-10 minutes to complete.</p>
+<blockquote>
+<p><strong>IMPORTANT:</strong> Leave the terminal running the deployment
+open for the duration of the exercise. You can move on to the next
+section of the exercise while the deployment continues in the
+terminal.</p>
+</blockquote></li>
+</ol>
+<h3 id="complete-the-apps">Complete the apps</h3>
+<p>In this section you complete the Python code for both the vector
+search functions and the container setup script. The vector functions
+perform similarity searches using the <strong>VectorDistance</strong>
+function, while the setup script creates the container with the
+necessary vector policies.</p>
+<h4 id="complete-the-vector-search-functions">Complete the vector search
+functions</h4>
+<p>In this section you complete the <em>vector_functions.py</em> file by
+adding functions that perform vector similarity search. These functions
+use the <strong>VectorDistance</strong> function to calculate similarity
+between query vectors and ticket embeddings. A support application could
+use these functions to find similar tickets when a new issue is
+reported.</p>
+<ol type="1">
+<li>Open the <em>client/vector_functions.py</em> file in VS Code.</li>
+</ol>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the
+code flush with the left margin (column 1), select all of the pasted
+lines, and press <strong>Tab</strong> to align the block with the
+<strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong>
+to outdent if needed.</p>
+</blockquote>
+<ol type="1">
+<li><p>Search for the <strong>BEGIN STORE VECTOR DOCUMENT
+FUNCTION</strong> comment and add the following code directly after the
+comment. This function stores a support ticket with its vector embedding
+for similarity search.</p>
+<pre class="python"><code>def store_vector_document(
+    document_id: str,
+    chunk_id: str,
+    content: str,
+    embedding: list,
+    metadata: dict = None
+) -&gt; dict:
+    &quot;&quot;&quot;Store a document with its vector embedding for similarity search.&quot;&quot;&quot;
+    container = get_container()
+
+    # Build the document structure with embedding for vector search
+    # The &#39;id&#39; field is required by Cosmos DB and must be unique within the partition
+    # The &#39;documentId&#39; field is our partition key - chunks from the same source document
+    # are stored together for efficient retrieval
+    # The &#39;embedding&#39; field contains the vector that will be used for similarity search
+    document = {
+        &quot;id&quot;: chunk_id,
+        &quot;documentId&quot;: document_id,
+        &quot;content&quot;: content,
+        &quot;embedding&quot;: embedding,  # 256-dimensional vector for similarity search
+        &quot;metadata&quot;: metadata or {},
+        &quot;createdAt&quot;: datetime.utcnow().isoformat(),
+        &quot;chunkIndex&quot;: metadata.get(&quot;chunkIndex&quot;, 0) if metadata else 0
+    }
+
+    # upsert_item inserts if new, updates if exists (based on id + partition key)
+    # This is idempotent - safe to call multiple times with the same data
+    response = container.upsert_item(body=document)
+
+    # Request Units (RUs) measure the cost of database operations in Cosmos DB
+    # Tracking RU consumption helps optimize queries and estimate costs
+    ru_charge = response.get_response_headers()[&#39;x-ms-request-charge&#39;]
+
+    return {
+        &quot;chunk_id&quot;: chunk_id,
+        &quot;document_id&quot;: document_id,
+        &quot;ru_charge&quot;: float(ru_charge)
+    }</code></pre></li>
+<li><p>Search for the <strong>BEGIN VECTOR SIMILARITY SEARCH
+FUNCTION</strong> comment and add the following code directly after the
+comment. This function finds tickets most similar to a query using
+vector distance.</p>
+<pre class="python"><code>def vector_similarity_search(
+    query_embedding: list,
+    top_n: int = 5
+) -&gt; list:
+    &quot;&quot;&quot;
+    Find documents most similar to the query using vector distance.
+
+    Uses the VectorDistance function to calculate cosine similarity between
+    the query embedding and document embeddings stored in Cosmos DB.
+    Results are ordered by similarity (lowest distance = most similar).
+    &quot;&quot;&quot;
+    container = get_container()
+
+    # The VectorDistance function calculates the distance between two vectors
+    # Using cosine distance: 0 = identical, 2 = opposite
+    # We order by distance ascending so most similar results come first
+    # The @queryVector parameter contains our 256-dimensional query embedding
+    query = &quot;&quot;&quot;
+        SELECT TOP @topN
+            c.id,
+            c.documentId,
+            c.content,
+            c.metadata,
+            VectorDistance(c.embedding, @queryVector) AS similarityScore
+        FROM c
+        ORDER BY VectorDistance(c.embedding, @queryVector)
+    &quot;&quot;&quot;
+
+    items = container.query_items(
+        query=query,
+        parameters=[
+            {&quot;name&quot;: &quot;@topN&quot;, &quot;value&quot;: top_n},
+            {&quot;name&quot;: &quot;@queryVector&quot;, &quot;value&quot;: query_embedding}
+        ],
+        enable_cross_partition_query=True
+    )
+
+    return [
+        {
+            &quot;chunk_id&quot;: item[&quot;id&quot;],
+            &quot;document_id&quot;: item[&quot;documentId&quot;],
+            &quot;content&quot;: item[&quot;content&quot;],
+            &quot;metadata&quot;: item[&quot;metadata&quot;],
+            &quot;similarity_score&quot;: item[&quot;similarityScore&quot;]
+        }
+        for item in items
+    ]</code></pre></li>
+<li><p>Search for the <strong>BEGIN FILTERED VECTOR SEARCH
+FUNCTION</strong> comment and add the following code directly after the
+comment. This function combines vector similarity search with metadata
+filtering for hybrid queries.</p>
+<pre class="python"><code>def filtered_vector_search(
+    query_embedding: list,
+    category: str = None,
+    top_n: int = 5
+) -&gt; list:
+    &quot;&quot;&quot;
+    Combine vector similarity search with metadata filtering.
+
+    This hybrid approach first filters documents by category (or other metadata),
+    then ranks the filtered results by vector similarity. This is useful for
+    narrowing results to a specific domain before applying semantic search.
+    &quot;&quot;&quot;
+    container = get_container()
+
+    # Build WHERE clause for metadata filtering
+    # The filter is applied BEFORE vector ranking, reducing the search space
+    where_clause = &quot;&quot;
+    parameters = [
+        {&quot;name&quot;: &quot;@topN&quot;, &quot;value&quot;: top_n},
+        {&quot;name&quot;: &quot;@queryVector&quot;, &quot;value&quot;: query_embedding}
+    ]
+
+    if category:
+        where_clause = &quot;WHERE c.metadata.category = @category&quot;
+        parameters.append({&quot;name&quot;: &quot;@category&quot;, &quot;value&quot;: category})
+
+    # Filtered vector search: apply metadata filter, then rank by similarity
+    query = f&quot;&quot;&quot;
+        SELECT TOP @topN
+            c.id,
+            c.documentId,
+            c.content,
+            c.metadata,
+            VectorDistance(c.embedding, @queryVector) AS similarityScore
+        FROM c
+        {where_clause}
+        ORDER BY VectorDistance(c.embedding, @queryVector)
+    &quot;&quot;&quot;
+
+    items = container.query_items(
+        query=query,
+        parameters=parameters,
+        enable_cross_partition_query=True
+    )
+
+    return [
+        {
+            &quot;chunk_id&quot;: item[&quot;id&quot;],
+            &quot;document_id&quot;: item[&quot;documentId&quot;],
+            &quot;content&quot;: item[&quot;content&quot;],
+            &quot;metadata&quot;: item[&quot;metadata&quot;],
+            &quot;similarity_score&quot;: item[&quot;similarityScore&quot;]
+        }
+        for item in items
+    ]</code></pre></li>
+<li><p>Save your changes to the <em>vector_functions.py</em>
+file.</p></li>
+<li><p>Take a few minutes to review all of the code in the
+file.</p></li>
+</ol>
+<h4 id="review-the-setup-container-code">Review the setup container
+code</h4>
+<p>In this section you review the <em>setup_container.py</em> script
+used to create a Cosmos DB container with vector embedding and indexing
+policies. The deployment script already created the container with these
+policies, but reviewing the code helps you understand the
+configuration.</p>
+<ol type="1">
+<li><p>Open the <em>client/setup_container.py</em> file in VS
+Code.</p></li>
+<li><p>Search for the <strong>BEGIN CREATE VECTOR CONTAINER
+FUNCTION</strong> comment and review the code. Notice the two key policy
+configurations:</p>
+<pre class="python"><code>def create_vector_container():
+    &quot;&quot;&quot;
+    Create a container with vector embedding and indexing policies.
+    &quot;&quot;&quot;
+    database = get_database()
+    container_name = os.environ.get(&quot;COSMOS_CONTAINER&quot;, &quot;vectors&quot;)
+
+    # Define the vector embedding policy
+    # This tells Cosmos DB how to handle vector data at the /embedding path
+    vector_embedding_policy = {
+        &quot;vectorEmbeddings&quot;: [
+            {
+                &quot;path&quot;: &quot;/embedding&quot;,
+                &quot;dataType&quot;: &quot;float32&quot;,
+                &quot;distanceFunction&quot;: &quot;cosine&quot;,
+                &quot;dimensions&quot;: 256
+            }
+        ]
+    }
+
+    # Define the indexing policy with vector index
+    # - DiskANN provides efficient approximate nearest neighbor search
+    # - Exclude /embedding/* from standard indexing (vectors use their own index)
+    indexing_policy = {
+        &quot;indexingMode&quot;: &quot;consistent&quot;,
+        &quot;automatic&quot;: True,
+        &quot;includedPaths&quot;: [
+            {&quot;path&quot;: &quot;/*&quot;}
+        ],
+        &quot;excludedPaths&quot;: [
+            {&quot;path&quot;: &quot;/embedding/*&quot;}
+        ],
+        &quot;vectorIndexes&quot;: [
+            {
+                &quot;path&quot;: &quot;/embedding&quot;,
+                &quot;type&quot;: &quot;diskANN&quot;
+            }
+        ]
+    }
+
+    # Create the container with vector policies
+    # partition_key determines how data is distributed across physical partitions
+    container = database.create_container_if_not_exists(
+        id=container_name,
+        partition_key=PartitionKey(path=&quot;/documentId&quot;),
+        indexing_policy=indexing_policy,
+        vector_embedding_policy=vector_embedding_policy
+    )
+
+    return container</code></pre></li>
+<li><p>Take a moment to understand the key configuration elements:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Policy</th>
+<th>Setting</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>vectorEmbeddings</strong></td>
+<td>path: /embedding</td>
+<td>Location where vector data is stored</td>
+</tr>
+<tr class="even">
+<td><strong>vectorEmbeddings</strong></td>
+<td>dimensions: 256</td>
+<td>Must match your embedding model output</td>
+</tr>
+<tr class="odd">
+<td><strong>vectorEmbeddings</strong></td>
+<td>distanceFunction: cosine</td>
+<td>Similarity metric for VectorDistance</td>
+</tr>
+<tr class="even">
+<td><strong>vectorIndexes</strong></td>
+<td>type: diskANN</td>
+<td>Efficient approximate nearest neighbor algorithm</td>
+</tr>
+<tr class="odd">
+<td><strong>excludedPaths</strong></td>
+<td>/embedding/*</td>
+<td>Vectors use specialized index, not standard</td>
+</tr>
+</tbody>
+</table></li>
+</ol>
+<p>Next, you finalize the Azure resource deployment.</p>
+<h3 id="complete-the-azure-resource-deployment">Complete the Azure
+resource deployment</h3>
+<p>In this section you return to the deployment script to create the
+container, configure Entra ID access, and retrieve the connection
+information.</p>
+<ol type="1">
+<li><p>When the <strong>Create Cosmos DB account</strong> operation has
+completed, enter <strong>2</strong> to launch the <strong>Create
+container</strong> option. This creates the vector container with the
+embedding and indexing policies needed for similarity search.</p></li>
+<li><p>Enter <strong>3</strong> to launch the <strong>Configure Entra ID
+access</strong> option. This assigns your user account the necessary
+role to access the Cosmos DB data plane.</p></li>
+<li><p>Enter <strong>4</strong> to launch the <strong>Check deployment
+status</strong> option. Verify the Cosmos DB account shows as ready with
+the vector search capability enabled.</p></li>
+<li><p>Enter <strong>5</strong> to launch the <strong>Retrieve
+connection info</strong> option. This creates a file with the necessary
+environment variables.</p></li>
+<li><p>Enter <strong>6</strong> to exit the deployment script.</p></li>
+<li><p>Run the following command to load the environment variables into
+your terminal session from the file created in a previous step.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .env</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>. .\.env.ps1</code></pre>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and
+create a new terminal, you might need to run the command to create the
+environment variable again.</p>
+</blockquote></li>
+</ol>
+<p>Next, you set up the Python environment and run the application.</p>
+<h3 id="set-up-the-python-environment">Set up the Python
+environment</h3>
+<p>In this section you create a Python virtual environment and install
+the dependencies needed for both the container setup script and the
+Flask application.</p>
+<ol type="1">
+<li><p>Run the following command to navigate to the <em>client</em>
+directory.</p>
+<pre><code>cd client</code></pre></li>
+<li><p>Run the following command to create a virtual environment for the
+Python scripts. Depending on your environment the command might be
+<strong>python</strong> or <strong>python3</strong>.</p>
+<pre><code>python -m venv .venv</code></pre></li>
+<li><p>Run the following command to activate the Python environment.
+<strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows,
+use the PowerShell command. If using Git Bash on Windows, use
+<strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .venv/bin/activate</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>.\.venv\Scripts\Activate.ps1</code></pre></li>
+<li><p>Run the following command to install the Python dependencies.
+This installs the <strong>flask</strong>, <strong>azure-cosmos</strong>,
+and <strong>azure-identity</strong> libraries.</p>
+<pre class="bash"><code>pip install -r requirements.txt</code></pre></li>
+</ol>
+<p>Next, you test the vector search functions using the Flask
+application.</p>
+<h3 id="test-the-vector-search-functions-with-the-flask-app">Test the
+vector search functions with the Flask app</h3>
+<p>In this section you start the Flask web application and use its
+interface to test the vector search functions you created. The app
+provides a visual way to load sample support tickets and execute vector
+similarity searches.</p>
+<ol type="1">
+<li><p>Ensure you are still in the <em>client</em> directory with the
+virtual environment activated. You should see <strong>(.venv)</strong>
+in your terminal prompt.</p></li>
+<li><p>Run the following command to start the Flask application.</p>
+<pre class="bash"><code>python app.py</code></pre></li>
+<li><p>Open a browser and navigate to <code>http://127.0.0.1:5000</code>
+to view the application.</p></li>
+</ol>
+<h4 id="load-sample-data">Load sample data</h4>
+<p>In this section you use the app to load sample support tickets with
+pre-computed embeddings into the Cosmos DB container. The sample data
+includes 12 support tickets across different categories (billing,
+technical, account, shipping), each with a 256-dimensional embedding
+vector. The app calls the <strong>store_vector_document()</strong>
+function you created in <em>vector_functions.py</em>.</p>
+<ol type="1">
+<li><p>In the <strong>Load Sample Data</strong> section, select
+<strong>Load Vector Data</strong>. This inserts tickets with their
+pre-computed embeddings from the <em>sample_vectors.json</em>
+file.</p></li>
+<li><p>Verify that the success message appears in the
+<strong>Results</strong> section showing the number of tickets loaded
+and the total RU (Request Unit) charge.</p></li>
+</ol>
+<h4 id="vector-similarity-search">Vector similarity search</h4>
+<p>In this section you perform semantic searches using pre-computed
+query vectors. The app calls the
+<strong>vector_similarity_search()</strong> function you created in
+<em>vector_functions.py</em>.</p>
+<ol type="1">
+<li><p>In the <strong>Vector Similarity Search</strong> section, select
+<strong>I can't login to my account</strong> from the <strong>Select
+Query</strong> dropdown.</p></li>
+<li><p>Keep the default <strong>Top 5</strong> results and select
+<strong>Search</strong>.</p></li>
+<li><p>Review the results showing tickets ranked by similarity score.
+Notice that tickets about authentication and account access appear
+first, even though they may use different terminology than the
+query.</p></li>
+<li><p>Try selecting different queries such as <strong>My payment was
+charged twice</strong> or <strong>Package hasn't arrived yet</strong> to
+see how the semantic search finds relevant support cases.</p></li>
+</ol>
+<h4 id="filtered-vector-search">Filtered vector search</h4>
+<p>In this section you combine metadata filtering with vector similarity
+ranking. The app calls the <strong>filtered_vector_search()</strong>
+function you created in <em>vector_functions.py</em>. You observe how
+filtering narrows results to a specific category.</p>
+<ol type="1">
+<li><p>In the <strong>Filtered Vector Search</strong> section, select
+<strong>I can't login to my account</strong> from the <strong>Select
+Query</strong> dropdown.</p></li>
+<li><p>Select <strong>technical</strong> from the <strong>Filter by
+Category</strong> dropdown.</p></li>
+<li><p>Select <strong>Search with Filter</strong> to execute the
+filtered search.</p></li>
+<li><p>Review the results. Notice that only tickets with the
+<strong>technical</strong> category are returned, ranked by similarity
+to the query.</p></li>
+<li><p>Try the same query with the <strong>account</strong> category to
+see different results that are still semantically relevant but limited
+to account-related issues.</p></li>
+<li><p>Return to the terminal and press <strong>Ctrl+C</strong> to stop
+the Flask application.</p></li>
+</ol>
+<h3 id="summary">Summary</h3>
+<p>In this exercise, you implemented vector similarity search using
+Azure Cosmos DB for NoSQL. You deployed an Azure Cosmos DB account with
+the <strong>EnableNoSQLVectorSearch</strong> capability and configured
+Entra ID authentication. You created a container using the Python SDK
+with vector embedding and indexing policies that enable the
+<strong>VectorDistance</strong> function. You built Python functions
+that store support tickets with embeddings, perform vector similarity
+search, and combine vector search with metadata filters. You tested the
+workflow using a Flask web application. This pattern enables
+applications to perform semantic search over support data, finding
+similar tickets based on meaning rather than exact keyword matches.</p>
+<h3 id="clean-up-resources">Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud
+resources you created to avoid unnecessary resource usage.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to delete the
+resource group, and all resources in the group. Replace
+<strong>&lt;rg-name&gt;</strong> with the name you chose earlier in the
+exercise. The command will launch a background task in Azure to delete
+the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all
+resources contained within it. If you chose an existing resource group
+for this exercise, any existing resources outside the scope of this
+exercise will also be deleted.</p>
+</blockquote>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<p>If you encounter issues during this exercise, try these steps:</p>
+<p><strong>Flask app fails to start</strong></p>
+<ul>
+<li>Ensure Python virtual environment is activated (you should see
+<strong>(.venv)</strong> in your terminal prompt)</li>
+<li>Ensure dependencies are installed: <strong>pip install -r
+requirements.txt</strong></li>
+<li>Ensure environment variables are loaded by running <strong>source
+.env</strong> (Bash) or <strong>. ..env.ps1</strong> (PowerShell)</li>
+<li>Ensure you are in the <em>client</em> directory when running
+<strong>python app.py</strong></li>
+</ul>
+<p><strong>Authentication or access denied errors</strong></p>
+<ul>
+<li>Ensure Entra ID access was configured by running the deployment
+script option <strong>3</strong></li>
+<li>Verify your user has both the <strong>Contributor</strong> role and
+the <strong>Cosmos DB Built-in Data Contributor</strong> role</li>
+<li>Ensure <strong>COSMOS_ENDPOINT</strong> is set correctly in your
+terminal session</li>
+</ul>
+<p><strong>Vector search returns no results or errors</strong></p>
+<ul>
+<li>Verify the vector container was created by running the deployment
+script option <strong>2</strong></li>
+<li>Ensure the container has the vector embedding policy configured
+(check status with deployment script option <strong>4</strong>)</li>
+<li>Verify sample tickets were loaded before running searches</li>
+</ul>
+<p><strong>setup_container.py fails</strong></p>
+<ul>
+<li>Ensure Python virtual environment is activated</li>
+<li>Ensure environment variables are set
+(<strong>COSMOS_ENDPOINT</strong>, <strong>COSMOS_DATABASE</strong>,
+<strong>COSMOS_CONTAINER</strong>)</li>
+<li>If container already exists, the script will use the existing
+container</li>
+</ul>
+<p><strong>Cosmos DB operations fail</strong></p>
+<ul>
+<li>Verify the Cosmos DB account is ready by running the deployment
+script option <strong>4</strong></li>
+<li>Ensure the database was created during deployment</li>
+<li>Check that the account has the
+<strong>EnableNoSQLVectorSearch</strong> capability</li>
+</ul>
+<p><strong>Environment variable issues</strong></p>
+<ul>
+<li>Ensure the <em>.env</em> file was created by running the deployment
+script option <strong>5</strong></li>
+<li>Run <strong>source .env</strong> (Bash) or <strong>.
+..env.ps1</strong> (PowerShell) after creating a new terminal</li>
+<li>Verify variables are set by running <strong>echo <span
+class="math inline"><em>C</em><em>O</em><em>S</em><em>M</em><em>O</em><em>S</em><sub><em>E</em></sub><em>N</em><em>D</em><em>P</em><em>O</em><em>I</em><em>N</em><em>T</em> * *(<em>B</em><em>a</em><em>s</em><em>h</em>)<em>o</em><em>r</em> * *</span>env:COSMOS_ENDPOINT</strong>
+(PowerShell)</li>
+</ul>
+<p><strong>Python venv activation issues</strong></p>
+<ul>
+<li>On Linux/macOS, use: <strong>source .venv/bin/activate</strong></li>
+<li>On Windows PowerShell, use:
+<strong>..venv\Scripts\Activate.ps1</strong></li>
+<li>If <strong>activate</strong> script is missing, reinstall
+<strong>python3-venv</strong> package and recreate the venv</li>
+</ul>
+</details></section></main><footer class="foot">Freddy Vargas · Preparación MCT · Fuente MicrosoftLearning, revisión 863fa72 · 30 dic 2026</footer><script src="../assets/course.js" defer></script></body></html>

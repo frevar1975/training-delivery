@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Demo 04 · Desplegar API en Azure Container Apps · AI-200</title><link rel="stylesheet" href="../assets/course.css"></head><body><header><a href="../index.html" target="_top">← Centro de laboratorios</a><small>AI-200T00 · LAB-MCT-CREACION</small><h1>Demo 04 · Desplegar API en Azure Container Apps</h1><p>Preparación MCT y guía original · sin validación Azure</p></header><main><div class="sticky-nav"><div class="links"><a href="demo-03.html">← Anterior</a><a href="../index.html" target="_top">Índice único</a><a href="#oficial">Guía oficial y comandos</a><a href="demo-05.html">Siguiente →</a></div></div><section><div class="sectiontop"><div><small>DEMO 04 · JORNADA 1 · 30 MIN · NIVEL 300</small><h2>Objetivo y escenario</h2><p>Un backend necesita ingress y un pull seguro de imágenes.</p><p class="muted">Diapositiva: pendiente de confirmar con PPT oficial. Ejecutar al terminar el bloque del tema Azure Container Apps.</p></div><span class="pill ">TENANT AZURE · verificar</span><span id="labStatus" class="status">Preparada · sin ejecutar</span></div><p class="note">Resultado a demostrar: Respuesta HTTP y revisión saludable; secretos no expuestos.</p><figure class="architecture-figure"><div class="diagram-wrap"><img src="../arquitecturas/demo-04.svg" alt="Desplegar API en Azure Container Apps"></div><figcaption>Desplegar API en Azure Container Apps<div class="links"><a href="../arquitecturas/demo-04.svg" target="_blank" rel="noopener noreferrer">Ampliar SVG</a><a href="../arquitecturas/demo-04.svg" download>Descargar SVG</a></div></figcaption></figure></section>
+ <section><h2>1. Prerrequisitos y preparación</h2><p>PowerShell 7, VS Code, Python 3.12+, Git. Azure CLI, suscripción autorizada, cuotas, roles de datos y control; revisa los requisitos específicos en la guía.</p><p class="warn"><b>Coste / modalidad:</b> ACR Tasks y Container Apps; revisar consumo.</p><p class="warn"><b>Previo a cualquier despliegue:</b> concilia la región/servicios y el coste con el instructor. Crea un nombre de RG único con prefijo <code>rg-ai200-</code>, comprueba que no existe, y utiliza solo ese grupo en <code>azdeploy.py</code>. No repitas el <code>az login</code> genérico del original; utiliza el perfil autorizado con el chequeo de arriba. No ejecutes bloques de limpieza automática sin comprobar el grupo, y repite el chequeo si cambia el contexto.</p><pre><code># Desde C:\clases\training-delivery\AI-200
+.\Test-AI200Environment.ps1 -Lab 04
+# Si el contexto no coincide y tienes autorizacion: .\Test-AI200Environment.ps1 -Lab 04 -Connect
+.\Get-AI200Lab.ps1 -Lab 04 -WhatIf
+.\Get-AI200Lab.ps1 -Lab 04</code></pre><pre><code># Comprobar un nombre nuevo (cambiar sufijo por uno propio antes de usarlo)
+$rg = &#x27;rg-ai200-04-demo&#x27;
+az group exists --name $rg
+# Antes de una limpieza, cuando el grupo ya exista:
+az resource list --resource-group $rg --query &quot;[].{Name:name,Type:type}&quot; -o table
+# La guía oficial puede incluir eliminación: revisa alcance antes de pegarla.</code></pre><div class="links"><a href="https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/aca-deploy-python.zip" target="_blank" rel="noopener noreferrer">Descargar ZIP oficial fijado</a><a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-container-apps/01-aca-deploy-containers.md" target="_blank" rel="noopener noreferrer">Enunciado oficial fijado</a><a href="../fuente-oficial/instructions/azure-container-apps/01-aca-deploy-containers.md" download>Markdown original</a></div></section>
+ <section><h2>2. Paso a paso MCT</h2><ol class="step-list"><li>Prepara registro y entorno Container Apps con el starter.</li><li>Configura identidad administrada y acceso AcrPull antes de desplegar el contenedor.</li><li>Configura ingress y secretos referenciados por variables de entorno.</li><li>Llama al endpoint y revisa logs y revisión activa.</li></ol><p class="muted">Usar los bloques exactos de la guía oficial de abajo para completar el código. Los pasos anteriores son la adaptación docente en español; la ejecución requiere las instrucciones originales.</p></section>
+ <section><h2>3. Validación, diagnóstico y limpieza</h2><div class="expected"><b>Evidencia esperada:</b> Respuesta HTTP y revisión saludable; secretos no expuestos.</div><p><b>Errores frecuentes:</b> Verifica imagen, permisos, puerto de ingreso, revisión y logs.</p><p><b>Limpieza:</b> Confirma que el grupo es exclusivo de esta práctica, revisa recursos y coste antes de borrar. Algunas guías no muestran limpieza explícita: consulta Resource Groups y Cost Management, elimina solo el grupo de esta demo tras verificar contenido y autorización. No borres recursos compartidos ni uses comandos de borrado masivo.</p><form id="stateForm" class="manual-state" data-lab="04"><label>Estado de tu práctica<select id="stateInput"><option value="preparada">Preparada · sin ejecutar</option><option value="en-prueba">En prueba</option><option value="pendiente">Pendiente</option><option value="validada">Validada por instructor</option></select></label><label>Evidencia / incidencia local (sin credenciales ni datos reales)<textarea id="evidence" maxlength="4000" placeholder="Resultado confirmado, error y solución..."></textarea></label><div class="links"><button type="submit">Guardar avance local</button><span id="saveStatus" role="status"></span></div></form></section>
+ <section id="oficial" class="original"><h2>4. Guía oficial completa (inglés)</h2><p>Fuente: <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-container-apps/01-aca-deploy-containers.md" target="_blank" rel="noopener noreferrer">Deploy a containerized backend API to Container Apps</a> · revisión 863fa72 · <a href="../fuente-oficial/LICENSE">licencia MIT de Microsoft</a>. Los ZIP de la vista están fijados a esta revisión; el archivo Markdown original se conserva sin modificar. Selecciona los bloques PowerShell en Windows, revisa prerrequisitos y nunca ejecutes comandos de recursos fuera del RG de práctica.</p><details open><summary>Mostrar / ocultar instrucciones y comandos oficiales</summary><h2
+id="deploy-a-containerized-backend-api-to-azure-container-apps">Deploy a
+containerized backend API to Azure Container Apps</h2>
+<p>In this exercise, you deploy a containerized backend API to Azure
+Container Apps. You use a managed identity to securely pull images from
+Azure Container Registry and configure secrets as environment
+variables.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files and deploy Azure services</li>
+<li>Deploy the container app with managed identity authentication</li>
+<li>Configure secrets and reference them from environment variables</li>
+<li>Verify the deployment by calling API endpoints and reviewing
+logs</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to
+complete.</p>
+<blockquote>
+<p><strong>Important:</strong> Azure Container Registry task runs are
+temporarily paused from Azure free credits. This exercise requires a
+Pay-As-You-Go, or another paid plan.</p>
+</blockquote>
+<h3 id="before-you-start">Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a>
+with the permissions and quota to provision the necessary Azure
+services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on
+one of the <a
+href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported
+platforms</a>.</li>
+<li>The latest version of the <a
+href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure
+CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or
+greater.</li>
+</ul>
+<h3
+id="download-project-starter-files-and-deploy-azure-services">Download
+project starter files and deploy Azure services</h3>
+<p>In this section you download the project starter files and use a
+script to deploy the necessary services to your Azure subscription. The
+Azure Container Registry and Container Apps environment deployment takes
+a few minutes to complete.</p>
+<ol type="1">
+<li><p>Open a browser and enter the following URL to download the
+starter file. The file will be saved in your default download
+location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/aca-deploy-python.zip</code></pre></li>
+<li><p>Copy, or move, the file to a location in your system where you
+want to work on the project. Then unzip the file into a folder.</p></li>
+<li><p>Launch Visual Studio Code (VS Code) and select <strong>File &gt;
+Open Folder...</strong> in the menu, then choose the folder containing
+the project files.</p></li>
+<li><p>Open the <em>azdeploy.py</em> deployment script and change the
+two values at the top of the script to meet your needs, then save your
+changes. <strong>Note:</strong> Do not change anything else in the
+script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources</code></pre></li>
+<li><p>In the menu bar select <strong>Terminal &gt; New
+Terminal</strong> to open a terminal window in VS Code.</p></li>
+<li><p>Run the following command to login to your Azure account. Answer
+the prompts to select your Azure account and subscription for the
+exercise.</p>
+<pre><code>az login</code></pre></li>
+<li><p>Run the following command to ensure you have the
+<strong>containerapp</strong> extension for Azure CLI.</p>
+<pre class="azurecli"><code>az extension add --name containerapp
+az extension add --name log-analytics</code></pre></li>
+<li><p>Run the following commands to ensure your subscription has the
+necessary resource providers for the exercise.</p>
+<pre class="azurecli"><code>az provider register --namespace Microsoft.App
+az provider register --namespace Microsoft.OperationalInsights
+az provider register --namespace Microsoft.ContainerRegistry</code></pre></li>
+</ol>
+<h4 id="create-resources-in-azure">Create resources in Azure</h4>
+<p>In this section you run the deployment script to deploy the necessary
+services to your Azure subscription.</p>
+<ol type="1">
+<li><p>Make sure you are in the root directory of the project and run
+the following command in the terminal to launch the deployment script.
+The deployment script deploys ACR and creates the environment variable
+files needed for the exercise.</p>
+<pre><code>python azdeploy.py</code></pre></li>
+<li><p>When the script is running, enter <strong>1</strong> to launch
+the <strong>Create Azure Container Registry and build container
+image</strong> option. This option creates the ACR service and uses ACR
+Tasks to build and push the image to the registry.</p></li>
+<li><p>When the previous operation is finished, enter <strong>2</strong>
+to launch the <strong>Create Container Apps environment</strong>
+options. Creating the environment is necessary before deploying the
+container.</p>
+<blockquote>
+<p><strong>Note:</strong> A file containing environment variables is
+created after the Container Apps environment is created. You use these
+variables throughout the exercise.</p>
+</blockquote></li>
+<li><p>When the previous operation is finished, enter <strong>4</strong>
+to exit the deployment script.</p></li>
+<li><p>Run the appropriate command to load the environment variables
+into your terminal session from the file created in a previous step.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .env</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>. .\.env.ps1</code></pre>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and
+create a new terminal, you might need to run the command to create the
+environment variable again.</p>
+</blockquote></li>
+</ol>
+<h3 id="deploy-the-container-app-and-configure-secrets">Deploy the
+container app and configure secrets</h3>
+<p>In this section you deploy the API as a container app with external
+ingress. Because the image is in a private registry, you must configure
+registry authentication at create time so the first revision can pull
+the image. You then configure a secret and reference it from an
+environment variable. This pattern mirrors how AI apps store provider
+API keys</p>
+<ol type="1">
+<li><p>Create the container app with a system-assigned managed identity
+and configure registry authentication at create time. The
+<strong>--registry-identity</strong> flag tells Container Apps to use
+the app's managed identity to pull images from the specified registry.
+The CLI automatically assigns the <strong>AcrPull</strong> role when you
+use this flag with an Azure Container Registry.</p>
+<p><strong>Bash</strong></p>
+<pre class="azurecli"><code>az containerapp create \
+    --name $CONTAINER_APP_NAME \
+    --resource-group $RESOURCE_GROUP \
+    --environment $ACA_ENVIRONMENT \
+    --image &quot;$ACR_SERVER/$CONTAINER_IMAGE&quot; \
+    --ingress external \
+    --target-port $TARGET_PORT \
+    --env-vars MODEL_NAME=$MODEL_NAME \
+    --registry-server &quot;$ACR_SERVER&quot; \
+    --registry-identity system</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az containerapp create `
+    --name $env:CONTAINER_APP_NAME `
+    --resource-group $env:RESOURCE_GROUP `
+    --environment $env:ACA_ENVIRONMENT `
+    --image &quot;$env:ACR_SERVER/$env:CONTAINER_IMAGE&quot; `
+    --ingress external `
+    --target-port $env:TARGET_PORT `
+    --env-vars MODEL_NAME=$env:MODEL_NAME `
+    --registry-server &quot;$env:ACR_SERVER&quot; `
+    --registry-identity system</code></pre></li>
+<li><p>Create a secret and reference it from an environment
+variable.</p>
+<p><strong>Bash</strong></p>
+<pre class="azurecli"><code>az containerapp secret set -n $CONTAINER_APP_NAME -g $RESOURCE_GROUP \
+    --secrets embeddings-api-key=$EMBEDDINGS_API_KEY</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az containerapp secret set -n $env:CONTAINER_APP_NAME -g $env:RESOURCE_GROUP `
+    --secrets embeddings-api-key=$env:EMBEDDINGS_API_KEY</code></pre></li>
+<li><p>Reference the secret from an environment variable. This command
+creates a new revision, which restarts the app so the secret change
+takes effect.</p>
+<p><strong>Bash</strong></p>
+<pre class="azurecli"><code>az containerapp update -n $CONTAINER_APP_NAME -g $RESOURCE_GROUP \
+    --set-env-vars EMBEDDINGS_API_KEY=secretref:embeddings-api-key</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az containerapp update -n $env:CONTAINER_APP_NAME -g $env:RESOURCE_GROUP `
+    --set-env-vars EMBEDDINGS_API_KEY=secretref:embeddings-api-key</code></pre></li>
+<li><p>Run the following command to list the revisions to confirm a new
+revision was created.</p>
+<p><strong>Bash</strong></p>
+<pre class="azurecli"><code>az containerapp revision list -n $CONTAINER_APP_NAME -g $RESOURCE_GROUP -o table</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>az containerapp revision list -n $env:CONTAINER_APP_NAME -g $env:RESOURCE_GROUP -o table</code></pre>
+<p>The revision name ends with a suffix like <code>--0000002</code>,
+indicating this is the second revision. Container Apps creates a new
+revision whenever you change environment variables or secrets, which
+restarts the app with the updated configuration. Old inactive revisions
+may be pruned over time.</p></li>
+</ol>
+<h3 id="verify-the-deployment">Verify the deployment</h3>
+<p>You should validate that the app starts and that ingress works. You
+also use logs to confirm the app is behaving as expected.</p>
+<ol type="1">
+<li><p>Run the following command to retrieve the app FQDN and store the
+result to a variable.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>FQDN=$(az containerapp show -n $CONTAINER_APP_NAME -g $RESOURCE_GROUP \
+    --query properties.configuration.ingress.fqdn -o tsv)
+
+echo &quot;$FQDN&quot;</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>$FQDN = az containerapp show -n $env:CONTAINER_APP_NAME -g $env:RESOURCE_GROUP `
+    --query properties.configuration.ingress.fqdn -o tsv
+
+Write-Output $FQDN</code></pre></li>
+<li><p>Run the following command to call the health endpoint. The
+command should return <strong>{"status": "healthy"}</strong>.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>curl -s &quot;https://$FQDN/health&quot;</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>Invoke-RestMethod -Uri &quot;https://$FQDN/health&quot;</code></pre></li>
+<li><p>Run the following command to verify the secret is configured by
+calling the root endpoint. The endpoint returns JSON containing app
+information including the configured model name and whether the API key
+secret is configured.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>curl -s &quot;https://$FQDN/&quot;</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>Invoke-RestMethod -Uri &quot;https://$FQDN/&quot;</code></pre></li>
+<li><p>Run the following command to test the document processing
+endpoint. The command sends the <em>document.txt</em> file to the
+endpoint. The operation returns JSON with mock data analysis
+information.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>curl -s -X POST &quot;https://$FQDN/process&quot; \
+    -H &quot;Content-Type: text/plain&quot; \
+    -d @document.txt</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>Invoke-RestMethod -Uri &quot;https://$FQDN/process&quot; `
+    -Method Post `
+    -ContentType &quot;text/plain&quot; `
+    -Body (Get-Content -Raw document.txt)</code></pre></li>
+<li><p>Run the following command to review logs for startup and runtime
+signals. This command shows recent console output only. For historical
+logs and advanced troubleshooting, logs persist in the Log Analytics
+workspace associated with your Container Apps environment.</p>
+<p><strong>Bash</strong></p>
+<pre class="azurecli"><code>az containerapp logs show -n $CONTAINER_APP_NAME -g $RESOURCE_GROUP</code></pre>
+<p><strong>Powershell</strong></p>
+<pre class="powershell"><code>az containerapp logs show -n $env:CONTAINER_APP_NAME -g $env:RESOURCE_GROUP</code></pre>
+<p>Look for <strong>gunicorn</strong> startup messages showing workers
+spawned and listening on port 8000. You should also see HTTP request
+logs from your curl commands (GET /health, POST /process,
+etc.).</p></li>
+</ol>
+<h3 id="clean-up-resources">Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud
+resources you created to avoid unnecessary resource usage.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to delete the
+resource group, and all resources in the group. Replace
+<strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the
+exercise. The command will launch a background task in Azure to delete
+the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all
+resources contained within it. If you chose an existing resource group
+for this exercise, any existing resources outside the scope of this
+exercise will also be deleted.</p>
+</blockquote>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<p>If you encounter issues while completing this exercise, try the
+following troubleshooting steps:</p>
+<p><strong>Check deployment status with the script</strong></p>
+<ul>
+<li>Run the deployment script and select option <strong>3</strong> to
+check the status of your ACR and Container Apps environment. This
+verifies the base infrastructure is deployed and the container image
+exists.</li>
+</ul>
+<p><strong>Verify Azure authentication and environment
+variables</strong></p>
+<ul>
+<li>Run <strong>az account show</strong> to confirm you're logged in to
+the correct Azure subscription.</li>
+<li>Verify your environment variables are set by running <strong>echo
+<span
+class="math inline"><em>A</em><em>C</em><em>R</em><sub><em>N</em></sub><em>A</em><em>M</em><em>E</em> * *(<em>B</em><em>a</em><em>s</em><em>h</em>)<em>o</em><em>r</em> * *</span>env:ACR_NAME</strong>
+(PowerShell).</li>
+<li>If variables are empty, re-run <strong>source .env</strong> (Bash)
+or <strong>. ..env.ps1</strong> (PowerShell).</li>
+</ul>
+<p><strong>Verify ACR deployment</strong></p>
+<ul>
+<li>Navigate to the <a href="https://portal.azure.com">Azure portal</a>
+and locate your resource group.</li>
+<li>Confirm that the Azure Container Registry exists and shows a
+<strong>Provisioning State</strong> of <strong>Succeeded</strong>.</li>
+<li>Run <strong>az acr list --output table</strong> to verify your
+registry is accessible.</li>
+</ul>
+<p><strong>Troubleshoot build failures</strong></p>
+<ul>
+<li>The deployment script suppresses verbose <strong>az acr
+build</strong> output. To troubleshoot failures, check the status and
+logs of the most recent ACR Task run.</li>
+<li>Verify you're running the deployment script from the project root
+directory (where the <em>api</em> folder is located).</li>
+<li>List recent ACR Task runs:
+<ul>
+<li><strong>Bash:</strong> <strong>az acr task list-runs --registry
+$ACR_NAME --output table</strong></li>
+<li><strong>PowerShell:</strong> <strong>az acr task list-runs
+--registry $env:ACR_NAME --output table</strong></li>
+</ul></li>
+<li>View logs for a specific run (replace
+<strong>&lt;run-id&gt;</strong> with a value from the previous command):
+<ul>
+<li><strong>Bash:</strong> <strong>az acr task logs --registry $ACR_NAME
+--run-id &lt;run-id&gt;</strong></li>
+<li><strong>PowerShell:</strong> <strong>az acr task logs --registry
+$env:ACR_NAME --run-id &lt;run-id&gt;</strong></li>
+</ul></li>
+</ul>
+<p><strong>Troubleshoot container pull failures (ImagePullBackOff /
+unauthorized / 403)</strong></p>
+<ul>
+<li>Confirm the container app has a system-assigned managed identity
+enabled:
+<ul>
+<li><strong>Bash:</strong> <strong>az containerapp identity show -n
+$CONTAINER_APP_NAME -g $RESOURCE_GROUP</strong></li>
+<li><strong>PowerShell:</strong> <strong>az containerapp identity show
+-n $env:CONTAINER_APP_NAME -g $env:RESOURCE_GROUP</strong></li>
+</ul></li>
+<li>Confirm the container app has the <strong>AcrPull</strong> role
+assignment scoped to the registry. Role assignments can take a minute or
+two to propagate after creation.</li>
+</ul>
+<p><strong>Troubleshoot container startup and application
+errors</strong></p>
+<ul>
+<li>Stream container logs to diagnose startup issues:
+<ul>
+<li><strong>Bash:</strong> <strong>az containerapp logs show -n
+$CONTAINER_APP_NAME -g $RESOURCE_GROUP --follow</strong></li>
+<li><strong>PowerShell:</strong> <strong>az containerapp logs show -n
+$env:CONTAINER_APP_NAME -g $env:RESOURCE_GROUP --follow</strong></li>
+</ul></li>
+<li>If the app returns a 502/503 shortly after deployment, wait a minute
+and try again. The first start can take longer while Container Apps
+pulls and starts the container.</li>
+<li>Check revision status for provisioning errors:
+<ul>
+<li><strong>Bash:</strong> <strong>az containerapp revision list -n
+$CONTAINER_APP_NAME -g $RESOURCE_GROUP -o table</strong></li>
+<li><strong>PowerShell:</strong> <strong>az containerapp revision list
+-n $env:CONTAINER_APP_NAME -g $env:RESOURCE_GROUP -o table</strong></li>
+</ul></li>
+</ul>
+<p><strong>Troubleshoot secret configuration</strong></p>
+<ul>
+<li>Verify the secret was created:
+<ul>
+<li><strong>Bash:</strong> <strong>az containerapp secret list -n
+$CONTAINER_APP_NAME -g $RESOURCE_GROUP -o table</strong></li>
+<li><strong>PowerShell:</strong> <strong>az containerapp secret list -n
+$env:CONTAINER_APP_NAME -g $env:RESOURCE_GROUP -o table</strong></li>
+</ul></li>
+<li>Confirm the environment variable references the secret correctly by
+calling the root endpoint (<strong>/</strong>), which shows whether the
+API key is configured.</li>
+</ul>
+</details></section></main><footer class="foot">Freddy Vargas · Preparación MCT · Fuente MicrosoftLearning, revisión 863fa72 · 30 dic 2026</footer><script src="../assets/course.js" defer></script></body></html>

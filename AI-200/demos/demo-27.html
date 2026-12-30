@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Demo 27 · Administrar configuración y referencias a secretos · AI-200</title><link rel="stylesheet" href="../assets/course.css"></head><body><header><a href="../index.html" target="_top">← Centro de laboratorios</a><small>AI-200T00 · LAB-MCT-CREACION</small><h1>Demo 27 · Administrar configuración y referencias a secretos</h1><p>Preparación MCT y guía original · sin validación Azure</p></header><main><div class="sticky-nav"><div class="links"><a href="demo-26.html">← Anterior</a><a href="../index.html" target="_top">Índice único</a><a href="#oficial">Guía oficial y comandos</a><a href="demo-28.html">Siguiente →</a></div></div><section><div class="sectiontop"><div><small>DEMO 27 · JORNADA 5 · 30 MIN · NIVEL 300</small><h2>Objetivo y escenario</h2><p>Una app cambia settings por ambiente sin redeploy.</p><p class="muted">Diapositiva: pendiente de confirmar con PPT oficial. Ejecutar al terminar el bloque del tema Seguridad y configuración.</p></div><span class="pill ">TENANT AZURE · verificar</span><span id="labStatus" class="status">Preparada · sin ejecutar</span></div><p class="note">Resultado a demostrar: Valor no sensible actualizado y referencia resuelta sin exponer secreto.</p><figure class="architecture-figure"><div class="diagram-wrap"><img src="../arquitecturas/demo-27.svg" alt="Administrar configuración y referencias a secretos"></div><figcaption>Administrar configuración y referencias a secretos<div class="links"><a href="../arquitecturas/demo-27.svg" target="_blank" rel="noopener noreferrer">Ampliar SVG</a><a href="../arquitecturas/demo-27.svg" download>Descargar SVG</a></div></figcaption></figure></section>
+ <section><h2>1. Prerrequisitos y preparación</h2><p>PowerShell 7, VS Code, Python 3.12+, Git. Azure CLI, suscripción autorizada, cuotas, roles de datos y control; revisa los requisitos específicos en la guía.</p><p class="warn"><b>Coste / modalidad:</b> App Configuration y Key Vault; verificar tier.</p><p class="warn"><b>Previo a cualquier despliegue:</b> concilia la región/servicios y el coste con el instructor. Crea un nombre de RG único con prefijo <code>rg-ai200-</code>, comprueba que no existe, y utiliza solo ese grupo en <code>azdeploy.py</code>. No repitas el <code>az login</code> genérico del original; utiliza el perfil autorizado con el chequeo de arriba. No ejecutes bloques de limpieza automática sin comprobar el grupo, y repite el chequeo si cambia el contexto.</p><pre><code># Desde C:\clases\training-delivery\AI-200
+.\Test-AI200Environment.ps1 -Lab 27
+# Si el contexto no coincide y tienes autorizacion: .\Test-AI200Environment.ps1 -Lab 27 -Connect
+.\Get-AI200Lab.ps1 -Lab 27 -WhatIf
+.\Get-AI200Lab.ps1 -Lab 27</code></pre><pre><code># Comprobar un nombre nuevo (cambiar sufijo por uno propio antes de usarlo)
+$rg = &#x27;rg-ai200-27-demo&#x27;
+az group exists --name $rg
+# Antes de una limpieza, cuando el grupo ya exista:
+az resource list --resource-group $rg --query &quot;[].{Name:name,Type:type}&quot; -o table
+# La guía oficial puede incluir eliminación: revisa alcance antes de pegarla.</code></pre><div class="links"><a href="https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/app-config-python.zip" target="_blank" rel="noopener noreferrer">Descargar ZIP oficial fijado</a><a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/app-sec-config/02-exercise-retrieve-settings.md" target="_blank" rel="noopener noreferrer">Enunciado oficial fijado</a><a href="../fuente-oficial/instructions/app-sec-config/02-exercise-retrieve-settings.md" download>Markdown original</a></div></section>
+ <section><h2>2. Paso a paso MCT</h2><ol class="step-list"><li>Despliega App Configuration y Key Vault con muestras ficticias.</li><li>Completa Flask para cargar settings por etiquetas y resolver referencias de Key Vault.</li><li>Lista metadatos sin revelar secretos; cambia un setting de prueba y el sentinel.</li><li>Ejecuta refresco dinámico y comprueba el cambio sin reiniciar.</li></ol><p class="muted">Usar los bloques exactos de la guía oficial de abajo para completar el código. Los pasos anteriores son la adaptación docente en español; la ejecución requiere las instrucciones originales.</p></section>
+ <section><h2>3. Validación, diagnóstico y limpieza</h2><div class="expected"><b>Evidencia esperada:</b> Valor no sensible actualizado y referencia resuelta sin exponer secreto.</div><p><b>Errores frecuentes:</b> Revisar rol App Configuration Data Reader, rol de Key Vault y sentinel.</p><p><b>Limpieza:</b> Confirma que el grupo es exclusivo de esta práctica, revisa recursos y coste antes de borrar. Algunas guías no muestran limpieza explícita: consulta Resource Groups y Cost Management, elimina solo el grupo de esta demo tras verificar contenido y autorización. No borres recursos compartidos ni uses comandos de borrado masivo.</p><form id="stateForm" class="manual-state" data-lab="27"><label>Estado de tu práctica<select id="stateInput"><option value="preparada">Preparada · sin ejecutar</option><option value="en-prueba">En prueba</option><option value="pendiente">Pendiente</option><option value="validada">Validada por instructor</option></select></label><label>Evidencia / incidencia local (sin credenciales ni datos reales)<textarea id="evidence" maxlength="4000" placeholder="Resultado confirmado, error y solución..."></textarea></label><div class="links"><button type="submit">Guardar avance local</button><span id="saveStatus" role="status"></span></div></form></section>
+ <section id="oficial" class="original"><h2>4. Guía oficial completa (inglés)</h2><p>Fuente: <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/app-sec-config/02-exercise-retrieve-settings.md" target="_blank" rel="noopener noreferrer">Retrieve settings and secrets from Azure App Configuration</a> · revisión 863fa72 · <a href="../fuente-oficial/LICENSE">licencia MIT de Microsoft</a>. Los ZIP de la vista están fijados a esta revisión; el archivo Markdown original se conserva sin modificar. Selecciona los bloques PowerShell en Windows, revisa prerrequisitos y nunca ejecutes comandos de recursos fuera del RG de práctica.</p><details open><summary>Mostrar / ocultar instrucciones y comandos oficiales</summary><h2
+id="retrieve-settings-and-secrets-from-azure-app-configuration">Retrieve
+settings and secrets from Azure App Configuration</h2>
+<p>AI applications depend on both non-sensitive configuration such as
+model endpoints and batch sizes, and sensitive credentials such as API
+keys. Azure App Configuration provides a centralized store for managing
+these settings with label-based environment overrides, Key Vault
+references for secrets, and sentinel-based dynamic refresh so
+applications can pick up configuration changes without restarting.</p>
+<p>In this exercise, you deploy an Azure App Configuration store and Key
+Vault pre-loaded with sample settings and build a Python Flask web
+application that demonstrates core configuration management patterns
+using the Azure SDK. You load settings with label stacking and automatic
+Key Vault reference resolution, list all setting properties and
+metadata, and trigger a sentinel-based refresh to pick up changes
+dynamically.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Create an Azure App Configuration store and Key Vault with sample
+settings</li>
+<li>Add code to the starter files to complete the app</li>
+<li>Run the app to perform configuration operations</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to
+complete.</p>
+<h3 id="before-you-start">Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a>
+with the permissions and quota to provision the necessary Azure
+services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on
+one of the <a
+href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported
+platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or
+greater.</li>
+<li>The latest version of the <a
+href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure
+CLI</a>.</li>
+<li><strong>Optional:</strong> The <a
+href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff
+extension for Visual Studio Code</a> for formatting and linting Python
+code.</li>
+</ul>
+<h3
+id="download-project-starter-files-and-deploy-azure-app-configuration">Download
+project starter files and deploy Azure App Configuration</h3>
+<p>In this section you download the starter files for the app and use a
+script to deploy an Azure App Configuration store and Key Vault with
+sample settings to your subscription.</p>
+<ol type="1">
+<li><p>Open a browser and enter the following URL to download the
+starter file. The file will be saved in your default download
+location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/app-config-python.zip</code></pre></li>
+<li><p>Copy, or move, the file to a location in your system where you
+want to work on the project. Then unzip the file into a folder.</p></li>
+<li><p>Launch Visual Studio Code (VS Code) and select <strong>File &gt;
+Open Folder...</strong> in the menu, then choose the folder containing
+the project files.</p></li>
+<li><p>Open the <em>azdeploy.py</em> deployment script and change the
+two values at the top of the script to meet your needs, then save your
+changes. <strong>Note:</strong> Do not change anything else in the
+script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources</code></pre></li>
+<li><p>In the menu bar select <strong>Terminal &gt; New
+Terminal</strong> to open a terminal window in VS Code.</p></li>
+<li><p>Run the following command to login to your Azure account. Answer
+the prompts to select your Azure account and subscription for the
+exercise.</p>
+<pre><code>az login</code></pre></li>
+<li><p>Run the following commands to ensure your subscription has the
+necessary resource providers for the exercise.</p>
+<pre><code>az provider register --namespace Microsoft.AppConfiguration
+az provider register --namespace Microsoft.KeyVault</code></pre></li>
+<li><p>Run the following command in the terminal to launch the
+deployment script.</p>
+<pre><code>python azdeploy.py</code></pre></li>
+<li><p>When the script is running, enter <strong>1</strong> to launch
+the <strong>1. Create App Configuration</strong> option.</p>
+<p>This option creates the resource group if it doesn't already exist
+and deploys an Azure App Configuration store. App Configuration provides
+a centralized service for managing application settings separately from
+code.</p></li>
+<li><p>Enter <strong>2</strong> to run the <strong>2. Create Key
+Vault</strong> option. This creates an Azure Key Vault with RBAC
+authorization enabled. The Key Vault stores sensitive values such as API
+keys that App Configuration references securely.</p></li>
+<li><p>Enter <strong>3</strong> to run the <strong>3. Assign
+roles</strong> option. This assigns the App Configuration Data Owner
+role and the Key Vault Secrets Officer role to your account so you can
+read, create, and update settings and secrets using Microsoft Entra
+authentication.</p></li>
+<li><p>Enter <strong>4</strong> to run the <strong>4. Store
+settings</strong> option. This stores configuration settings in the App
+Configuration store including default (unlabeled) values and
+Production-labeled overrides for environment-specific settings. It also
+stores a secret in Key Vault and creates a Key Vault reference in App
+Configuration that points to the secret. Finally, it creates a sentinel
+key used for dynamic refresh.</p></li>
+<li><p>Enter <strong>5</strong> to run the <strong>5. Check deployment
+status</strong> option. Verify the App Configuration store and Key Vault
+both show <strong>Succeeded</strong>, the roles are assigned, and the
+settings are stored before continuing. If resources are still
+provisioning, wait a moment and try again.</p></li>
+<li><p>Enter <strong>6</strong> to run the <strong>6. Retrieve
+connection info</strong> option. This creates the environment variable
+file with the App Configuration endpoint URL needed by the app.</p></li>
+<li><p>Enter <strong>7</strong> to exit the deployment script.</p></li>
+<li><p>Run the appropriate command to load the environment variables
+into your terminal session from the file created in a previous step.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .env</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>. .\.env.ps1</code></pre>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and
+create a new terminal, you need to run this command again to reload the
+environment variables.</p>
+</blockquote></li>
+</ol>
+<h3 id="complete-the-app">Complete the app</h3>
+<p>In this section you add code to the <em>appconfig_functions.py</em>
+file to complete the App Configuration management functions. The Flask
+app in <em>app.py</em> calls these functions and displays the results in
+the browser. You run the app later in the exercise.</p>
+<ol type="1">
+<li>Open the <em>client/appconfig_functions.py</em> file to begin adding
+code.</li>
+</ol>
+<h4 id="add-code-to-load-settings">Add code to load settings</h4>
+<p>In this section, you add code to load all configuration settings from
+the App Configuration store with label stacking and automatic Key Vault
+reference resolution. The function creates a provider that merges
+unlabeled default values with Production-labeled overrides and resolves
+Key Vault references transparently.</p>
+<p>The function calls <strong>load()</strong> with two
+<strong>SettingSelector</strong> entries: the first selects all
+unlabeled settings (using the null label filter <strong>\0</strong>),
+and the second selects all Production-labeled settings. Because the
+Production selector appears second, its values override the defaults for
+any matching keys. The
+<strong>AzureAppConfigurationKeyVaultOptions</strong> parameter tells
+the provider to resolve Key Vault references automatically using the
+same credential, so the application receives the actual secret value
+rather than a reference URI.</p>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the
+code flush with the left margin (column 1), select all of the pasted
+lines, and press <strong>Tab</strong> to align the block with the
+<strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong>
+to outdent if needed.</p>
+</blockquote>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN LOAD SETTINGS FUNCTION</strong>
+comment and add the following code under the comment. Be sure to check
+for proper code alignment.</p>
+<pre class="python"><code>def load_settings():
+    &quot;&quot;&quot;Load all settings with label stacking and Key Vault reference resolution.&quot;&quot;&quot;
+    provider = get_provider()
+    results = []
+
+    # The provider resolves Key Vault references automatically and
+    # applies label stacking: Production-labeled values override
+    # unlabeled defaults for matching keys
+    known_keys = [
+        &quot;OpenAI:Endpoint&quot;,
+        &quot;OpenAI:DeploymentName&quot;,
+        &quot;OpenAI:ApiKey&quot;,
+        &quot;Pipeline:BatchSize&quot;,
+        &quot;Pipeline:RetryCount&quot;,
+        &quot;Sentinel&quot;
+    ]
+
+    for key in known_keys:
+        try:
+            value = provider[key]
+            is_secret = key == &quot;OpenAI:ApiKey&quot;
+            display_value = value[:10] + &quot;...&quot; if is_secret and len(value) &gt; 10 else value
+            results.append({
+                &quot;key&quot;: key,
+                &quot;value&quot;: display_value,
+                &quot;type&quot;: &quot;Key Vault reference&quot; if is_secret else &quot;configuration&quot;,
+                &quot;status&quot;: &quot;loaded&quot;
+            })
+        except KeyError:
+            results.append({
+                &quot;key&quot;: key,
+                &quot;value&quot;: None,
+                &quot;type&quot;: &quot;unknown&quot;,
+                &quot;status&quot;: &quot;not found&quot;
+            })
+
+    return results</code></pre></li>
+<li><p>Take a few minutes to review the code.</p></li>
+</ol>
+<h4 id="add-code-to-list-setting-properties">Add code to list setting
+properties</h4>
+<p>In this section, you add code to list the properties of all settings
+in the App Configuration store. Unlike the <strong>load()</strong>
+function which merges labels and resolves Key Vault references, this
+function shows the raw storage view with every individual setting entry,
+including all labels and content types.</p>
+<p>The function calls <strong>list_configuration_settings()</strong> on
+the management client, which returns an iterable of setting objects with
+metadata such as key, label, content type, last modified timestamp, and
+read-only status. This is useful for inventory and audit operations
+where you need to see exactly what is stored, including the separate
+unlabeled and Production-labeled entries.</p>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN LIST SETTINGS FUNCTION</strong>
+comment and add the following code under the comment. Be sure to check
+for proper code alignment.</p>
+<pre class="python"><code>def list_setting_properties():
+    &quot;&quot;&quot;List all setting properties from the App Configuration store.&quot;&quot;&quot;
+    client = get_client()
+    results = []
+
+    # list_configuration_settings returns every setting in the store
+    # including all labels, showing the raw storage view rather than
+    # the merged view that load() provides
+    for setting in client.list_configuration_settings():
+        results.append({
+            &quot;key&quot;: setting.key,
+            &quot;label&quot;: setting.label or &quot;(no label)&quot;,
+            &quot;content_type&quot;: setting.content_type or &quot;—&quot;,
+            &quot;last_modified&quot;: str(setting.last_modified) if setting.last_modified else &quot;—&quot;,
+            &quot;read_only&quot;: setting.read_only
+        })
+
+    return results</code></pre></li>
+<li><p>Save your changes and take a few minutes to review the
+code.</p></li>
+</ol>
+<h4 id="add-code-for-dynamic-refresh">Add code for dynamic refresh</h4>
+<p>In this section, you add code that demonstrates sentinel-based
+dynamic refresh. The function updates a setting and sets a new sentinel
+value, then calls <strong>refresh()</strong> on the provider to reload
+configuration without restarting the application.</p>
+<p>The function captures the current provider values, then uses the
+management client to update <strong>Pipeline:BatchSize</strong> with a
+new random value and set the <strong>Sentinel</strong> key to a new
+timestamp value. The sentinel acts as a change signal: the provider
+watches it, and when its value changes, a call to
+<strong>refresh()</strong> triggers a reload of all settings. The
+function waits briefly for the refresh interval to elapse, then calls
+<strong>refresh()</strong> and compares the before and after values to
+confirm the update propagated.</p>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN REFRESH CONFIGURATION
+FUNCTION</strong> comment and add the following code under the comment.
+Be sure to check for proper code alignment.</p>
+<pre class="python"><code>def refresh_configuration():
+    &quot;&quot;&quot;Demonstrate sentinel-based dynamic refresh of configuration settings.&quot;&quot;&quot;
+    provider = get_provider()
+    client = get_client()
+
+    # Capture current values before the change
+    tracked_keys = [&quot;Pipeline:BatchSize&quot;]
+    before = {}
+    for key in tracked_keys:
+        try:
+            before[key] = provider[key]
+        except KeyError:
+            before[key] = &quot;—&quot;
+
+    # Update Pipeline:BatchSize with a new value to simulate a
+    # configuration change, then increment the Sentinel key to
+    # signal the provider that settings have changed
+    import random
+    new_batch = str(random.randint(100, 999))
+
+    setting = ConfigurationSetting(
+        key=&quot;Pipeline:BatchSize&quot;,
+        value=new_batch,
+        label=&quot;Production&quot;,
+        content_type=&quot;text/plain&quot;
+    )
+    client.set_configuration_setting(setting)
+
+    # Update the Sentinel to signal the provider that settings have changed.
+    # Using a timestamp ensures the value is always different from whatever
+    # the provider has cached, even if settings were reset externally.
+    new_sentinel = str(int(time.time()))
+
+    sentinel_setting = ConfigurationSetting(
+        key=&quot;Sentinel&quot;,
+        value=new_sentinel
+    )
+    client.set_configuration_setting(sentinel_setting)
+
+    # Wait briefly for the refresh interval to elapse, then call
+    # refresh() to reload settings from the store
+    time.sleep(2)
+    provider.refresh()
+
+    # Capture values after the refresh
+    after = {}
+    for key in tracked_keys:
+        try:
+            after[key] = provider[key]
+        except KeyError:
+            after[key] = &quot;—&quot;
+
+    settings = []
+    for key in tracked_keys:
+        settings.append({
+            &quot;key&quot;: key,
+            &quot;before&quot;: before[key],
+            &quot;after&quot;: after[key],
+            &quot;changed&quot;: before[key] != after[key]
+        })
+
+    return {
+        &quot;settings&quot;: settings,
+        &quot;sentinel_value&quot;: new_sentinel,
+        &quot;new_batch_size&quot;: new_batch,
+        &quot;batch_size_updated&quot;: after[&quot;Pipeline:BatchSize&quot;] == new_batch
+    }</code></pre></li>
+<li><p>Save your changes and take a few minutes to review the
+code.</p></li>
+</ol>
+<h3 id="configure-the-python-environment">Configure the Python
+environment</h3>
+<p>In this section, you navigate to the client app directory, create the
+Python environment, and install the dependencies.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to navigate to
+the <em>client</em> directory.</p>
+<pre><code>cd client</code></pre></li>
+<li><p>Run the following command to create the Python environment.</p>
+<pre><code>python -m venv .venv</code></pre></li>
+<li><p>Run the following command to activate the Python environment.
+<strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows,
+use the PowerShell command. If using Git Bash on Windows, use
+<strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .venv/bin/activate</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>.\.venv\Scripts\Activate.ps1</code></pre></li>
+<li><p>Run the following command in the VS Code terminal to install the
+dependencies.</p>
+<pre><code>pip install -r requirements.txt</code></pre></li>
+</ol>
+<h3 id="run-the-app">Run the app</h3>
+<p>In this section, you run the completed Flask application to perform
+various App Configuration management operations. The app provides a web
+interface that lets you load settings, list their properties, and test
+dynamic refresh.</p>
+<ol type="1">
+<li><p>Run the following command in the terminal to start the app. Refer
+to the commands from earlier in the exercise to activate the
+environment, if needed, before running the command. If you navigated
+away from the <em>client</em> directory, run <strong>cd client</strong>
+first.</p>
+<pre><code>python app.py</code></pre></li>
+<li><p>Open a browser and navigate to <code>http://localhost:5000</code>
+to access the app.</p></li>
+<li><p>Select <strong>Load Settings</strong> in the left panel. This
+loads all configuration settings with label stacking and Key Vault
+reference resolution. The results show each setting's key, value, and
+type. Settings labeled as <strong>configuration</strong> are regular App
+Configuration values, while <strong>Key Vault reference</strong>
+indicates the value was resolved from a Key Vault secret.</p></li>
+<li><p>Select <strong>List Setting Properties</strong>. This lists every
+individual setting entry in the store, including both unlabeled defaults
+and Production-labeled overrides as separate rows. The results show each
+setting's key, label, content type, last modified timestamp, and
+read-only status. Notice that <strong>Pipeline:BatchSize</strong>
+appears twice: once with no label (value 10) and once with the
+<strong>Production</strong> label (value 200). The <strong>Load
+Settings</strong> results showed 200 because the Production-labeled
+override took precedence over the unlabeled default.</p></li>
+<li><p>Select <strong>Refresh Configuration</strong>. This demonstrates
+sentinel-based dynamic refresh. The function updates
+<strong>Pipeline:BatchSize</strong> with a new random value, sets the
+<strong>Sentinel</strong> key to a new timestamp, waits briefly, and
+then calls <strong>refresh()</strong> on the provider. The results show
+the before and after values for tracked settings, confirming that the
+provider picked up the change without restarting the
+application.</p></li>
+</ol>
+<h3 id="clean-up-resources">Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud
+resources you created to avoid unnecessary resource usage.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to delete the
+resource group, and all resources in the group. Replace
+<strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the
+exercise. The command will launch a background task in Azure to delete
+the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all
+resources contained within it. If you chose an existing resource group
+for this exercise, any existing resources outside the scope of this
+exercise will also be deleted.</p>
+</blockquote>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<p>If you encounter issues while completing this exercise, try the
+following troubleshooting steps:</p>
+<p><strong>Verify Azure App Configuration deployment</strong></p>
+<ul>
+<li>Navigate to the <a href="https://portal.azure.com">Azure portal</a>
+and locate your resource group.</li>
+<li>Confirm that the App Configuration store shows a
+<strong>Provisioning State</strong> of <strong>Succeeded</strong>.</li>
+<li>Confirm that the Key Vault shows a <strong>Provisioning
+State</strong> of <strong>Succeeded</strong> and has RBAC authorization
+enabled.</li>
+</ul>
+<p><strong>Check settings</strong></p>
+<ul>
+<li>Run the deployment script's <strong>Check deployment status</strong>
+option to verify the settings were stored successfully.</li>
+<li>If settings are missing, run the <strong>Store settings</strong>
+option again.</li>
+</ul>
+<p><strong>Check code completeness and indentation</strong></p>
+<ul>
+<li>Ensure all code blocks were added to the correct sections in
+<em>appconfig_functions.py</em> between the appropriate BEGIN/END
+comment markers.</li>
+<li>Verify that Python indentation is consistent (use spaces, not tabs)
+and that all code aligns properly within functions.</li>
+<li>Confirm that no code was accidentally removed or modified outside
+the designated sections.</li>
+</ul>
+<p><strong>Verify environment variables</strong></p>
+<ul>
+<li>Check that the <em>.env</em> file exists in the project root and
+contains the <strong>AZURE_APPCONFIG_ENDPOINT</strong> value.</li>
+<li>Ensure you ran <strong>source .env</strong> (Bash) or <strong>.
+..env.ps1</strong> (PowerShell) to load environment variables into your
+terminal session.</li>
+<li>If variables are empty, re-run <strong>source .env</strong> (Bash)
+or <strong>. ..env.ps1</strong> (PowerShell).</li>
+</ul>
+<p><strong>Check authentication</strong></p>
+<ul>
+<li>Confirm you are logged in to Azure CLI by running <strong>az account
+show</strong>.</li>
+<li>Verify the App Configuration Data Owner and Key Vault Secrets
+Officer roles are assigned to your account by checking the role
+assignments in the Azure portal or running the deployment script's
+option to assign the roles again.</li>
+</ul>
+<p><strong>Check Python environment and dependencies</strong></p>
+<ul>
+<li>Confirm the virtual environment is activated before running the
+app.</li>
+<li>Verify that all packages from <em>requirements.txt</em> were
+installed successfully by running <strong>pip list</strong>.</li>
+</ul>
+</details></section></main><footer class="foot">Freddy Vargas · Preparación MCT · Fuente MicrosoftLearning, revisión 863fa72 · 30 dic 2026</footer><script src="../assets/course.js" defer></script></body></html>

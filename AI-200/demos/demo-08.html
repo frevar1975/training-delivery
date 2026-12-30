@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Demo 08 · Desplegar una API de inferencia en AKS · AI-200</title><link rel="stylesheet" href="../assets/course.css"></head><body><header><a href="../index.html" target="_top">← Centro de laboratorios</a><small>AI-200T00 · LAB-MCT-CREACION</small><h1>Demo 08 · Desplegar una API de inferencia en AKS</h1><p>Preparación MCT y guía original · sin validación Azure</p></header><main><div class="sticky-nav"><div class="links"><a href="demo-07.html">← Anterior</a><a href="../index.html" target="_top">Índice único</a><a href="#oficial">Guía oficial y comandos</a><a href="demo-09.html">Siguiente →</a></div></div><section><div class="sectiontop"><div><small>DEMO 08 · JORNADA 2 · 30 MIN · NIVEL 300</small><h2>Objetivo y escenario</h2><p>Una API de modelo requiere despliegue con probes y límites.</p><p class="muted">Diapositiva: pendiente de confirmar con PPT oficial. Ejecutar al terminar el bloque del tema Azure Kubernetes Service.</p></div><span class="pill ">TENANT AZURE · verificar</span><span id="labStatus" class="status">Preparada · sin ejecutar</span></div><p class="note">Resultado a demostrar: Pods Ready, servicio operativo y respuesta del modelo.</p><figure class="architecture-figure"><div class="diagram-wrap"><img src="../arquitecturas/demo-08.svg" alt="Desplegar una API de inferencia en AKS"></div><figcaption>Desplegar una API de inferencia en AKS<div class="links"><a href="../arquitecturas/demo-08.svg" target="_blank" rel="noopener noreferrer">Ampliar SVG</a><a href="../arquitecturas/demo-08.svg" download>Descargar SVG</a></div></figcaption></figure></section>
+ <section><h2>1. Prerrequisitos y preparación</h2><p>PowerShell 7, VS Code, Python 3.12+, Git. Azure CLI, suscripción autorizada, cuotas, roles de datos y control; revisa los requisitos específicos en la guía.</p><p class="warn"><b>Coste / modalidad:</b> AKS nodos, LB, ACR Tasks y tokens Foundry; coste alto relativo.</p><p class="warn"><b>Previo a cualquier despliegue:</b> concilia la región/servicios y el coste con el instructor. Crea un nombre de RG único con prefijo <code>rg-ai200-</code>, comprueba que no existe, y utiliza solo ese grupo en <code>azdeploy.py</code>. No repitas el <code>az login</code> genérico del original; utiliza el perfil autorizado con el chequeo de arriba. No ejecutes bloques de limpieza automática sin comprobar el grupo, y repite el chequeo si cambia el contexto.</p><pre><code># Desde C:\clases\training-delivery\AI-200
+.\Test-AI200Environment.ps1 -Lab 08
+# Si el contexto no coincide y tienes autorizacion: .\Test-AI200Environment.ps1 -Lab 08 -Connect
+.\Get-AI200Lab.ps1 -Lab 08 -WhatIf
+.\Get-AI200Lab.ps1 -Lab 08</code></pre><pre><code># Comprobar un nombre nuevo (cambiar sufijo por uno propio antes de usarlo)
+$rg = &#x27;rg-ai200-08-demo&#x27;
+az group exists --name $rg
+# Antes de una limpieza, cuando el grupo ya exista:
+az resource list --resource-group $rg --query &quot;[].{Name:name,Type:type}&quot; -o table
+# La guía oficial puede incluir eliminación: revisa alcance antes de pegarla.</code></pre><div class="links"><a href="https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/aks-deploy-python.zip" target="_blank" rel="noopener noreferrer">Descargar ZIP oficial fijado</a><a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-kubernetes-service/01-aks-deploy-container.md" target="_blank" rel="noopener noreferrer">Enunciado oficial fijado</a><a href="../fuente-oficial/instructions/azure-kubernetes-service/01-aks-deploy-container.md" download>Markdown original</a></div></section>
+ <section><h2>2. Paso a paso MCT</h2><ol class="step-list"><li>Despliega Foundry modelo, registro y clúster de laboratorio desde el starter.</li><li>Completa deployment.yaml y service.yaml; revisa imagen, probes y recursos.</li><li>Comprueba el contexto kubectl, aplica manifests y espera pods Ready.</li><li>Ejecuta cliente Python: health, readiness e inferencia.</li></ol><p class="muted">Usar los bloques exactos de la guía oficial de abajo para completar el código. Los pasos anteriores son la adaptación docente en español; la ejecución requiere las instrucciones originales.</p></section>
+ <section><h2>3. Validación, diagnóstico y limpieza</h2><div class="expected"><b>Evidencia esperada:</b> Pods Ready, servicio operativo y respuesta del modelo.</div><p><b>Errores frecuentes:</b> Si Pending o ImagePullBackOff, revisa nodos, cuota, ACR y eventos kubectl.</p><p><b>Limpieza:</b> Confirma que el grupo es exclusivo de esta práctica, revisa recursos y coste antes de borrar. Algunas guías no muestran limpieza explícita: consulta Resource Groups y Cost Management, elimina solo el grupo de esta demo tras verificar contenido y autorización. No borres recursos compartidos ni uses comandos de borrado masivo.</p><form id="stateForm" class="manual-state" data-lab="08"><label>Estado de tu práctica<select id="stateInput"><option value="preparada">Preparada · sin ejecutar</option><option value="en-prueba">En prueba</option><option value="pendiente">Pendiente</option><option value="validada">Validada por instructor</option></select></label><label>Evidencia / incidencia local (sin credenciales ni datos reales)<textarea id="evidence" maxlength="4000" placeholder="Resultado confirmado, error y solución..."></textarea></label><div class="links"><button type="submit">Guardar avance local</button><span id="saveStatus" role="status"></span></div></form></section>
+ <section id="oficial" class="original"><h2>4. Guía oficial completa (inglés)</h2><p>Fuente: <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-kubernetes-service/01-aks-deploy-container.md" target="_blank" rel="noopener noreferrer">Deploy an AI inference API to Azure Kubernetes Service</a> · revisión 863fa72 · <a href="../fuente-oficial/LICENSE">licencia MIT de Microsoft</a>. Los ZIP de la vista están fijados a esta revisión; el archivo Markdown original se conserva sin modificar. Selecciona los bloques PowerShell en Windows, revisa prerrequisitos y nunca ejecutes comandos de recursos fuera del RG de práctica.</p><details open><summary>Mostrar / ocultar instrucciones y comandos oficiales</summary><h2 id="deploy-an-ai-inference-api-to-azure-kubernetes-service">Deploy
+an AI inference API to Azure Kubernetes Service</h2>
+<p>In this exercise, you deploy Azure resources including a Microsoft
+Foundry AI model, Azure Container Registry (ACR), and Azure Kubernetes
+Service (AKS) cluster. You then complete Kubernetes manifest files to
+define container specifications, health probes, resource limits, and
+load balancing. After deploying the containerized API to AKS, you use a
+Python client application to test the deployed API endpoints including
+health checks, readiness validation, and AI model inference
+requests.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Deploy resources to Azure</li>
+<li>Complete the <em>deployment.yaml</em> and <em>service.yaml</em>
+files and deploy the container to AKS</li>
+<li>Run the client app to test the API</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to
+complete.</p>
+<blockquote>
+<p><strong>Important:</strong> Azure Container Registry task runs are
+temporarily paused from Azure free credits. This exercise requires a
+Pay-As-You-Go, or another paid plan.</p>
+</blockquote>
+<h3 id="before-you-start">Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a>
+with the permissions and quota to provision the necessary Azure
+services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on
+one of the <a
+href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported
+platforms</a>.</li>
+<li>The latest version of the <a
+href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure
+CLI</a>.</li>
+<li>The Kubernetes command-line tool, <a
+href="https://kubernetes.io/docs/tasks/tools/">kubectl</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or
+greater.</li>
+<li><strong>Optional:</strong> The <a
+href="https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml">YAML
+extension for Visual Studio Code</a> for YAML language support,
+validation, and formatting.</li>
+</ul>
+<h3
+id="download-project-starter-files-and-deploy-azure-services">Download
+project starter files and deploy Azure services</h3>
+<p>In this section you download the starter files for the console app
+and use a script to deploy the necessary services to your Azure
+subscription. The Azure resource deployments can take 15-20 minutes to
+complete.</p>
+<ol type="1">
+<li><p>Open a browser and enter the following URL to download the
+starter file. The file will be saved in your default download
+location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/aks-deploy-python.zip</code></pre></li>
+<li><p>Copy, or move, the file to a location in your system where you
+want to work on the project. Then unzip the file into a folder.</p></li>
+<li><p>Launch Visual Studio Code (VS Code) and select <strong>File &gt;
+Open Folder...</strong> in the menu, then choose the folder containing
+the project files.</p></li>
+<li><p>Open the <em>azdeploy.py</em> deployment script and change the
+resource group and location values at the top of the script to meet your
+needs, then save your changes. <strong>Note:</strong> Do not change
+anything else in the script.</p>
+<pre class="python"><code>rg = &quot;&lt;your-resource-group-name&gt;&quot;  # Resource Group name
+location = &quot;&lt;your-azure-region&gt;&quot;   # Azure region for the resources</code></pre>
+<blockquote>
+<p><strong>Note:</strong> It is recommended to use one of the following
+three Azure regions for deployment: <strong>eastus2</strong>,
+<strong>swedencentral</strong>, or <strong>australiaeast</strong>. These
+regions support the deployment of the AI inference model used in the
+exercise.</p>
+</blockquote></li>
+<li><p>In the menu bar select <strong>Terminal &gt; New
+Terminal</strong> to open a terminal window in VS Code.</p></li>
+<li><p>Run the following command to login to your Azure account. Answer
+the prompts to select your Azure account and subscription for the
+exercise.</p>
+<pre><code>az login</code></pre></li>
+<li><p>Run the following commands to ensure your subscription has the
+necessary resource providers to install AKS, ACR, and the Foundry AI
+model. The <strong>Microsoft.Compute</strong>,
+<strong>Microsoft.Network</strong>, and
+<strong>Microsoft.Storage</strong> providers are dependencies of AKS
+that Azure usually registers automatically, but explicitly registering
+them avoids occasional cluster creation failures on new
+subscriptions.</p>
+<pre><code>az provider register --namespace Microsoft.CognitiveServices
+az provider register --namespace Microsoft.ContainerService
+az provider register --namespace Microsoft.ContainerRegistry
+az provider register --namespace Microsoft.Compute
+az provider register --namespace Microsoft.Network
+az provider register --namespace Microsoft.Storage</code></pre></li>
+<li><p>Make sure you are in the root directory of the project and run
+the following command to launch the deployment script.</p>
+<pre><code>python azdeploy.py</code></pre>
+<blockquote>
+<p><strong>Note:</strong> Depending on your system configuration, the
+Python command might be <strong>python3</strong> instead of
+<strong>python</strong>.</p>
+</blockquote></li>
+</ol>
+<h4 id="deploy-resources-to-azure">Deploy resources to Azure</h4>
+<p>With the deployment script running, follow these steps to create the
+needed resources in Azure.</p>
+<ol type="1">
+<li><p>Enter <strong>1</strong> to launch the <strong>1. Provision
+gpt-5-mini model in Microsoft Foundry</strong> option. This option
+creates the resource group if it doesn't already exist, creates the
+resource in MIcrosoft Foundry, and deploys the
+<strong>gpt-5-mini</strong> model to the resource.</p>
+<blockquote>
+<p><strong>Important:</strong> If there are errors during the model
+deployment, enter <strong>7</strong> to launch the <strong>7.
+Delete/Purge Foundry deployment</strong> option. This will delete the
+deployment and purge the resource name. Exit the menu, and change the
+region in the deployment script to one of the other recommended regions.
+Then restart the deployment script and run the model provisioning option
+again.</p>
+</blockquote></li>
+<li><p>After the model is deployed, enter <strong>2</strong> to launch
+<strong>2. Create Azure Container Registry (ACR)</strong>. This creates
+the resource where the API container will be stored, and later pulled
+into the AKS resource.</p></li>
+<li><p>After the ACR resource has been created, enter <strong>3</strong>
+to launch <strong>3. Build and push API image to ACR</strong>. This
+option uses ACR tasks to build the image and add it to the ACR
+repository. This operation can take 3-5 minutes to complete.</p></li>
+<li><p>After the image has been built and pushed to ACR, enter
+<strong>4</strong> to launch the <strong>4. Create AKS cluster</strong>
+option. This creates the AKS resource configured with a managed identity
+and gives the service permission to pull images from the ACR resource.
+This operation can take 5-10 minutes to complete.</p></li>
+<li><p>After the AKS resources have been deployed, enter
+<strong>5</strong> to launch the <strong>5. Check deployment
+status</strong> option. This option reports whether all three resources
+were successfully deployed.</p>
+<p>If all of the services return a <strong>successful</strong> message,
+enter <strong>9</strong> to exit the deployment script.</p>
+<p>If the AKS cluster is in a <strong>Failed</strong> or
+<strong>Canceled</strong> state, correct the reported issue, then enter
+<strong>8</strong> to launch the <strong>8. Delete failed AKS
+deployment</strong> option before running option <strong>4</strong>
+again. This guarded option does not delete a healthy or in-progress
+cluster.</p></li>
+</ol>
+<p>Next, you complete the YAML files necessary to deploy the API to
+AKS.</p>
+<h3 id="complete-the-yaml-deployment-files-and-deploy-to-aks">Complete
+the YAML deployment files and deploy to AKS</h3>
+<p>In this section you complete both the <em>deployment.yaml</em> and
+<em>service.yaml</em> files. The deployment manifest defines how the API
+container is deployed and managed in AKS, while the service manifest
+exposes the API to external traffic through a load balancer.</p>
+<ol type="1">
+<li>Open the <em>k8s/deployment.yaml</em> file to begin completing the
+file.</li>
+</ol>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the
+code flush with the left margin (column 1), select all of the pasted
+lines, and press <strong>Tab</strong> to align the block with the
+<strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong>
+to outdent if needed.</p>
+</blockquote>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN: Container specification</strong>
+comment and add the following YAML section to the manifest under the
+comment. Ensure YAML indentation is correct.</p>
+<pre class="yml"><code>containers:  # List of containers to run in the pod
+- name: api
+  image: ACR_ENDPOINT/aks-api:latest  # Container image from ACR
+  imagePullPolicy: Always  # Always pull the latest image from registry
+  ports:  # Ports exposed by the container
+  - name: http
+    containerPort: 8000
+    protocol: TCP</code></pre>
+<p>This section defines the container specification, including which
+container image to use from ACR, the pull policy, and which port the
+container exposes for HTTP traffic.</p></li>
+<li><p>Locate the <strong># BEGIN: Liveness Probe Configuration</strong>
+comment and add the following YAML section to the manifest under the
+comment. Ensure YAML indentation is correct.</p>
+<pre class="yml"><code>livenessProbe:  # Detects if container is alive or needs restart
+  httpGet:
+    path: /healthz  # Health check endpoint path
+    port: http
+  initialDelaySeconds: 10  # Seconds to wait before first check
+  periodSeconds: 30
+  timeoutSeconds: 5
+  failureThreshold: 3  # Consecutive failures before restarting container</code></pre>
+<p>This section configures the liveness probe, which periodically checks
+if the container is healthy by making HTTP requests to the
+<strong>/healthz</strong> endpoint. If the probe fails three consecutive
+times, Kubernetes automatically restarts the container.</p></li>
+<li><p>Locate the <strong># BEGIN: Resource Limits
+Configuration</strong> comment and add the following YAML section to the
+manifest under the comment. Ensure YAML indentation is correct.</p>
+<pre class="yml"><code>resources:  # CPU and memory resource specifications
+  requests:  # Minimum resources guaranteed to the container
+    memory: &quot;256Mi&quot;
+    cpu: &quot;250m&quot;
+  limits:  # Maximum resources the container can use
+    memory: &quot;512Mi&quot;
+    cpu: &quot;500m&quot;</code></pre>
+<p>This section defines the CPU and memory resources for the container.
+Requests specify the minimum resources guaranteed, while limits set the
+maximum resources the container can consume. This helps Kubernetes
+schedule pods efficiently and prevents resource starvation.</p></li>
+<li><p>Save your changes and take a few minutes to review the completed
+<em>deployment.yaml</em> file.</p></li>
+</ol>
+<p>Next, you update the <em>service.yaml</em> file.</p>
+<ol type="1">
+<li><p>Open the empty <em>k8s/service.yaml</em> file.</p></li>
+<li><p>Add the following YAML to the manifest. Ensure YAML indentation
+is correct.</p>
+<pre class="yml"><code>apiVersion: v1
+kind: Service  # Service: exposes pods on a network and provides load balancing
+metadata:
+  name: aks-api-service  # Unique name for the service
+  labels:
+    app: aks-api # Matches deployment and pod labels
+  annotations:
+    service.beta.kubernetes.io/azure-load-balancer-internal: &quot;false&quot;  # Use public load balancer
+spec:  # Service specification
+  type: LoadBalancer  # Exposes service externally
+  selector:  # Selects which pods to route traffic to based on labels
+    app: aks-api
+    version: v1
+  ports:  # Port mappings between service and pods
+  - name: http
+    port: 80  # Service port exposed externally
+    targetPort: http  # Pod container port to forward traffic to
+    protocol: TCP
+  sessionAffinity: None  # Client requests not pinned to specific pods</code></pre>
+<p>This manifest creates a LoadBalancer Service that exposes your API
+pods externally through an Azure Load Balancer. It routes incoming
+traffic on port 80 to the container's port 8000, using label selectors
+to identify which pods should receive traffic.</p></li>
+<li><p>Save your changes and take a few minutes to review the
+file.</p></li>
+</ol>
+<h4 id="apply-the-manifests-to-aks">Apply the manifests to AKS</h4>
+<p>In this section you use the deployment script to apply the manifests
+to AKS.</p>
+<ol type="1">
+<li><p>Make sure you are in the root directory of the project and run
+the following command to launch the deployment script.</p>
+<pre><code>python azdeploy.py</code></pre></li>
+<li><p>Enter <strong>6</strong> to launch the <strong>6. Deploy to
+AKS</strong> option. This option performs several operations: it
+retrieves your AKS credentials and configures kubectl, assigns the
+<strong>Cognitive Services OpenAI User</strong> role to the AKS kubelet
+managed identity so the API can authenticate to Foundry using Microsoft
+Entra ID, updates the deployment manifest with your ACR endpoint and
+Foundry endpoint, and then uses <strong>kubectl apply</strong> to deploy
+both manifests to your AKS cluster. When the operation is complete,
+enter <strong>9</strong> to exit the deployment script.</p></li>
+<li><p>Run the following commands in the terminal to verify the
+deployment. Expect <strong>kubectl get deploy,svc</strong> to show the
+Deployment <strong>READY</strong> as <strong>1/1</strong> (or your
+replica count) and the Service <strong>EXTERNAL-IP</strong> to have a
+public IP (not <strong>&lt;pending&gt;</strong>). The rollout command
+should print <strong>deployment "aks-api" successfully rolled
+out</strong> when the update is complete.</p>
+<pre><code>kubectl get deploy,svc
+kubectl rollout status deploy/aks-api</code></pre></li>
+</ol>
+<h3 id="run-the-client-app">Run the client app</h3>
+<p>In this section, you configure the Python environment and then
+perform operations on the API using the client app</p>
+<h4 id="configure-the-python-environment">Configure the Python
+environment</h4>
+<p>In this section, you create the Python environment and install the
+dependencies.</p>
+<ol type="1">
+<li><p>Ensure you are in the <em>client</em> folder of the project in
+the terminal.</p></li>
+<li><p>Run the following command in the VS Code terminal to create the
+Python environment.</p>
+<pre><code>python -m venv .venv</code></pre></li>
+<li><p>Run the following command to activate the Python environment.
+<strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows,
+use the PowerShell command. If using Git Bash on Windows, use
+<strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .venv/bin/activate</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>.\.venv\Scripts\Activate.ps1</code></pre></li>
+<li><p>Run the following command in the VS Code terminal to install the
+dependencies.</p>
+<pre><code>pip install -r requirements.txt</code></pre></li>
+</ol>
+<h4 id="perform-operations-with-the-app">Perform operations with the
+app</h4>
+<p>Now it's time to run the client application to perform various
+operations on the API. The app provides a menu-driven interface.</p>
+<ol type="1">
+<li><p>Run the following command in the terminal to start the console
+app. Refer to the commands from earlier in the exercise to activate the
+environment, if needed, before running the command.</p>
+<pre><code>python main.py</code></pre></li>
+<li><p>Enter <strong>1</strong> to start the <strong>1. Check API Health
+(Liveness)</strong> option. This verifies that the API container is
+running and responds to health checks, which is the same endpoint used
+by the Kubernetes liveness probe.</p></li>
+<li><p>Enter <strong>2</strong> to start the <strong>2. Check API
+Readiness (Foundry Connectivity)</strong> option. This confirms the API
+can successfully connect to the Foundry model endpoint and is ready to
+process inference requests.</p></li>
+<li><p>Enter <strong>3</strong> to start the <strong>3. Send Inference
+Request</strong> option. This sends a single prompt to the API and
+receives a complete response from the deployed model. Single inference
+requests are useful for batch processing, automated tasks, or when you
+need the entire response at once for further processing.</p></li>
+<li><p>Enter <strong>4</strong> to start the <strong>4. Start Chat
+Session (Streaming)</strong> option. This starts an interactive chat
+session where responses from the model are streamed in real-time as
+they're generated.</p></li>
+</ol>
+<p>When you're finished enter <strong>5</strong> to exit the app.</p>
+<h3 id="clean-up-resources">Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud
+resources you created to avoid unnecessary resource usage.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to delete the
+resource group, and all resources in the group. Replace
+<strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the
+exercise. The command will launch a background task in Azure to delete
+the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all
+resources contained within it. If you chose an existing resource group
+for this exercise, any existing resources outside the scope of this
+exercise will also be deleted.</p>
+</blockquote>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<p>If you encounter issues while completing this exercise, try the
+following troubleshooting steps:</p>
+<p><strong>Verify Azure resource deployment</strong></p>
+<ul>
+<li>Navigate to the <a href="https://portal.azure.com">Azure portal</a>
+and locate your resource group.</li>
+<li>Confirm that the Microsoft Foundry resource shows a
+<strong>Provisioning State</strong> of <strong>Succeeded</strong> and
+the <strong>gpt-5-mini</strong> model is deployed.</li>
+<li>Verify the Azure Container Registry (ACR) exists and contains the
+<strong>aks-api</strong> image.</li>
+<li>Check that the AKS cluster is in a <strong>Succeeded</strong> state
+and the nodes are running.</li>
+</ul>
+<p><strong>Resolve AKS cluster creation failures</strong></p>
+<ul>
+<li>Run the deployment script and select option <strong>5. Check
+deployment status</strong>. Quota validation can fail before an AKS
+resource is created, while failures later in provisioning can leave the
+cluster in a <strong>Failed</strong> or <strong>Canceled</strong>
+state.</li>
+<li>If the error reports that <strong>Standard_D2s_v7</strong> is
+unavailable or that the region has insufficient capacity, exit with
+option <strong>9</strong>. Change <strong>AKS_VM_SIZE</strong> to one of
+the v5 or v6 fallback sizes listed near the top of the deployment
+script, or change the <strong>location</strong> value to another
+recommended region, and then run option <strong>4. Create AKS
+cluster</strong> again.</li>
+<li>If the error reports insufficient quota, select a region where your
+subscription has available Dsv5-family quota or request a quota
+increase. Changing regions only helps when the other region has
+sufficient quota.</li>
+<li>The AKS cluster uses the <strong>location</strong> configured in the
+script even when the resource group already exists in another
+region.</li>
+<li>If option <strong>5</strong> reports <strong>Failed</strong> or
+<strong>Canceled</strong>, correct the underlying issue and run option
+<strong>8. Delete failed AKS deployment</strong> before retrying option
+<strong>4</strong>. If no AKS resource was created, no deletion is
+needed.</li>
+</ul>
+<p><strong>Verify AKS deployment status</strong></p>
+<ul>
+<li>Run <strong>kubectl get pods</strong> to check if the API pods are
+running. Look for <strong>Running</strong> status.</li>
+<li>Run <strong>kubectl get svc</strong> to verify the LoadBalancer
+service has an external IP assigned (not
+<strong>&lt;pending&gt;</strong>).</li>
+<li>Run <strong>kubectl describe pod &lt;pod-name&gt;</strong> to see
+detailed pod status and events if issues occur.</li>
+<li>Check pod logs with <strong>kubectl logs &lt;pod-name&gt;</strong>
+to see container startup errors or runtime issues.</li>
+</ul>
+<p><strong>Verify YAML file completeness</strong></p>
+<ul>
+<li>Ensure all YAML sections were added correctly to
+<em>deployment.yaml</em> and <em>service.yaml</em> between the
+appropriate comment markers.</li>
+<li>Verify YAML indentation is correct (use spaces, not tabs) as
+incorrect indentation will cause deployment failures.</li>
+<li>Confirm the ACR endpoint was properly substituted in the deployment
+manifest by the deployment script.</li>
+</ul>
+<p><strong>Verify client connectivity</strong></p>
+<ul>
+<li>Ensure the API endpoint uses the correct external IP from the
+LoadBalancer service.</li>
+<li>Verify you can reach the API endpoint by running <strong>curl
+http://&lt;external-ip&gt;/healthz</strong> from the terminal.</li>
+</ul>
+<p><strong>Check Python environment and dependencies</strong></p>
+<ul>
+<li>Confirm the virtual environment is activated before running the
+client app.</li>
+<li>Verify that all packages from <em>requirements.txt</em> were
+installed successfully by running <strong>pip list</strong>.</li>
+<li>Ensure you're running the client from the <em>client</em>
+directory.</li>
+</ul>
+</details></section></main><footer class="foot">Freddy Vargas · Preparación MCT · Fuente MicrosoftLearning, revisión 863fa72 · 30 dic 2026</footer><script src="../assets/course.js" defer></script></body></html>
