@@ -19,6 +19,10 @@ $paths += Get-ChildItem -LiteralPath $course -Directory -Filter 'lab-*' |
     ForEach-Object { Join-Path $_.FullName 'index.html' } |
     Where-Object { Test-Path -LiteralPath $_ -PathType Leaf }
 if ($paths.Count -ne 35) { throw "Se requiere la copia completa del curso (indice y 34 demos)." }
+$examRoot = Join-Path $course "exam"
+if (Test-Path -LiteralPath $examRoot -PathType Container) {
+    $paths += @(Get-ChildItem -LiteralPath $examRoot -Directory -Filter "case-*" | ForEach-Object { Join-Path $_.FullName "index.html" } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
+}
 $files = @{}
 foreach ($page in $paths) {
     $html = [IO.File]::ReadAllText($page)

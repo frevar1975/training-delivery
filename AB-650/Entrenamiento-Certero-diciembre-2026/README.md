@@ -127,6 +127,11 @@ $ab650Files = @(
     'TIMING-RESTO-CURSO.md',
     'Test-DemoRequisitos.ps1',
     'index.html',
+    'exam/case-01-au/index.html',
+    'exam/case-01-au/README.md',
+    'exam/case-01-au/scripts/Test-ExamAU.ps1',
+    'arquitecturas/exam-01-case.svg',
+    'arquitecturas/exam-01-au.svg',
     'lab-00/demo-01-licencias/README.md',
     'lab-00/demo-01-licencias/index.html',
     'lab-00/demo-01-licencias/scripts/01-Inventario.ps1',
@@ -405,3 +410,14 @@ Los nuevos demos se incorporarán al panel conforme estén preparados. Las pági
 ## PowerShell y versión gráfica
 
 Los 34 demos incluyen apoyos visuales organizados por paso; la demo 02.01 muestra los comandos nativos de PowerShell como ruta principal y la alternativa gráfica desplegable del portal en cada paso, junto con automatización opcional. En cada página abre **Versión gráfica** o **Apoyo visual** bajo el paso; el botón *Mostrar todas las rutas gráficas* despliega las rutas de navegación y las evidencias. Los enlaces dirigen a los centros de administración reales y documentación oficial. No se muestran pantallas falsas de Microsoft 365. Los pasos de preparación local, diagnóstico parcial y simulación se identifican expresamente; nunca se repite una escritura en ambas modalidades. Para pasos con estado/respaldos, usa un solo ciclo de ejecución y verificación.
+
+
+## Preparación para certificación · Ejemplos y demos de examen
+
+Los ejercicios se incorporan como una sección complementaria del índice y no alteran los 34 demos existentes.
+
+| Práctica | Tema | Tiempo | Estado |
+|---|---|---:|---|
+| EX-01 | [Unidad administrativa dinámica de dispositivos](exam/case-01-au/index.html) · Lab 03.04 | 15–20 min | Simulación y lectura real opcional |
+
+[Guía y comandos](exam/case-01-au/README.md) · [Mapa del caso](arquitecturas/exam-01-case.svg) · [Flujo de evaluación](arquitecturas/exam-01-au.svg). Para nuevas prácticas, usar datos ficticios y etiquetas que distingan resultados simulados de evidencia real. El simulador no requiere tenant; para Graph selecciona el perfil M365 autorizado, no Azure.
