@@ -13,3 +13,9 @@
 - No se descargaron ni ejecutaron los ZIP ni se crearon recursos Azure. No se confirman licencias, cuota, SKU, roles ni coste.
 - Cotejar números de diapositiva con el PPT del curso y fijar horario, centro y edición.
 - Cada estado inicial es «Preparada · sin ejecutar». Documentar evidencia verificable por laboratorio antes de marcar validado.
+
+## Actualizacion Lab 00: instalador automatico
+- Setup-AI200Environment.ps1 separa deteccion, instalacion y verificacion. Captura stderr y exit code en Windows PowerShell 5.1 y PowerShell 7.
+- Test-AI200Environment.ps1 ahora delega en modo CheckOnly; -InstallMissing activa instalacion y -Strict es opcional.
+- El PostgreSQL portable se fija a EDB 17.12-4 x64 y SHA-256 publicado. No se inicia servicio.
+- Pendiente: prueba real de los scripts en el Windows del instructor. El entorno de desarrollo no tiene PowerShell disponible. No se ejecutaron instaladores ni se desplegaron recursos Azure.

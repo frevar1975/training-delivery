@@ -8,7 +8,10 @@ az version
 kubectl version --client
 psql --version
 func --version</code></pre></section>
-<section><h2>2. Contexto y perfiles</h2><p>Se reutilizan perfiles privados de SC-500, sin copiar IDs ni credenciales. Azure se usa para los servicios, MCT y Antiguo son de consulta. Los labs 23 y 24 son locales.</p><pre><code>cd C:\clases\training-delivery\AI-200
+<section><h2>Instalación automática (solo faltantes)</h2><p>El script revisa herramientas, instala lo ausente desde proveedores oficiales y continúa si una instalación falla. No despliega recursos Azure. PostgreSQL se instala portable, sin servidor. Las licencias y accesos siguen siendo manuales.</p><pre><code>cd C:\clases\training-delivery\AI-200
+.\Setup-AI200Environment.ps1 -WhatIf
+.\Setup-AI200Environment.ps1
+.\Test-AI200Environment.ps1 -Lab 00</code></pre><div class="links"><a href="../Setup-AI200Environment.ps1" download>Descargar instalador</a><a href="../README.md">Instrucciones</a></div></section><section><h2>2. Contexto y perfiles</h2><p>Se reutilizan perfiles privados de SC-500, sin copiar IDs ni credenciales. Azure se usa para los servicios, MCT y Antiguo son de consulta. Los labs 23 y 24 son locales.</p><pre><code>cd C:\clases\training-delivery\AI-200
 .\Test-AI200Environment.ps1 -Lab 00
 # Solo si requiere login y es tu cuenta Azure autorizada:
 .\Test-AI200Environment.ps1 -Lab 00 -Connect</code></pre><p>Consulta <a href="../config/PERFILES.md">configuración de los tres perfiles</a>. Preflight no comprueba todas las cuotas ni permisos; revisa cada guía.</p><p class="warn">El presupuesto no bloquea automáticamente consumos. ACR Tasks exige plan compatible en varios labs; AKS, PostgreSQL, Redis, App Service y otros SKU pueden tener cargos persistentes. Prepara un RG exclusivo por lab y valida coste antes de crear.</p></section>
