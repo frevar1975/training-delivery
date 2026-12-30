@@ -1,0 +1,1045 @@
+{
+  "revision": "863fa727a990956d7504c996c551f70c32c108f2",
+  "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai",
+  "labs": [
+    {
+      "id": "01",
+      "title": "Construir y versionar imágenes con ACR Tasks",
+      "officialTitle": "Build and run a container image with ACR Tasks",
+      "description": "Learn how to use Azure Container Registry (ACR) Tasks to build and manage container images entirely in the cloud, without requiring a local Docker installation.",
+      "scenario": "Equipo de IA publica una API de inferencia en un registro privado.",
+      "steps": [
+        "Descomprime el starter y define un grupo de recursos exclusivo y la región en azdeploy.py.",
+        "Comprueba contexto Azure, registra Microsoft.ContainerRegistry si está autorizado y ejecuta el despliegue.",
+        "Construye inference-api:v1.0.0 con ACR Tasks y revisa el historial y digest.",
+        "Ejecuta el contenedor desde el registro, agrega otra etiqueta y comprueba el bloqueo de la etiqueta de producción."
+      ],
+      "evidence": "Digest e historial de las dos versiones; ejecución y protección de la etiqueta (sin revelar credenciales).",
+      "nodes": [
+        "VS Code / código y Dockerfile",
+        "ACR Tasks / build",
+        "ACR / repositorio y tags",
+        "Contenedor de prueba / salida"
+      ],
+      "errors": "Si az acr build falla, comprueba plan de suscripción, cuota, nombre y permisos ACR.",
+      "cost": "ACR y ejecución de tareas; requiere plan compatible con ACR Tasks.",
+      "topic": "container-hosting",
+      "topicName": "Container Registry y App Service",
+      "day": 1,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/container-hosting/01-acr-tasks.md",
+      "sourcePath": "instructions/container-hosting/01-acr-tasks.md",
+      "zip": {
+        "path": "downloads/python/acr-tasks-python.zip",
+        "sha": "4d63422abec3c78576cc2cac7cb45d177233ce74",
+        "size": 3718,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/acr-tasks-python.zip"
+      }
+    },
+    {
+      "id": "02",
+      "title": "Publicar contenedor en App Service con identidad administrada",
+      "officialTitle": "Deploy a container to Azure App Service",
+      "description": "Learn how to deploy a container image from Azure Container Registry (ACR) to Azure App Service using a managed identity for secure image pulls, then verify and troubleshoot the running container.",
+      "scenario": "Una API de documentos debe ejecutarse sin una contraseña de registro.",
+      "steps": [
+        "Prepara ACR y App Service para contenedores Linux con el starter.",
+        "Crea la web app y habilita identidad administrada; asigna AcrPull en el registro únicamente.",
+        "Configura las variables de ejecución y logging del contenedor según la guía.",
+        "Verifica el endpoint de procesamiento y consulta logs y consola de diagnóstico."
+      ],
+      "evidence": "API responde; identidad administrada y AcrPull; logs de ejecución.",
+      "nodes": [
+        "Cliente / HTTP",
+        "App Service / API contenedor",
+        "Identidad administrada / AcrPull",
+        "ACR / imagen privada"
+      ],
+      "errors": "Si aparece 401/403 o fallo de pull, revisa rol, identidad, imagen y latencia de propagación.",
+      "cost": "ACR Tasks y App Service plan; verificar SKU y coste.",
+      "topic": "container-hosting",
+      "topicName": "Container Registry y App Service",
+      "day": 1,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/container-hosting/02-app-svc-container.md",
+      "sourcePath": "instructions/container-hosting/02-app-svc-container.md",
+      "zip": {
+        "path": "downloads/python/app-svc-container-python.zip",
+        "sha": "e991469410399a2780f231083654bd0fd4ff90dc",
+        "size": 7284,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/app-svc-container-python.zip"
+      }
+    },
+    {
+      "id": "03",
+      "title": "API de IA con sidecar de modelo local",
+      "officialTitle": "Deploy an AI API with a local model-serving sidecar",
+      "description": "Deploy a chat API and a local Phi-3 model sidecar to Azure App Service, then use a local Flask client to test the application.",
+      "scenario": "Una API de chat invoca un servidor local Phi-3 sin exponer un segundo endpoint.",
+      "steps": [
+        "Despliega ACR y las dos imágenes del starter: API y model server.",
+        "Configura el plan, la web app, identidad administrada y definición de contenedores principal y sidecar.",
+        "Comprueba disponibilidad del modelo y volumen compartido; revisa logs separados.",
+        "Configura el cliente Flask local y envía una consulta de chat."
+      ],
+      "evidence": "Respuesta de inferencia y logs del sidecar; comunicación local y volumen verificados.",
+      "nodes": [
+        "Cliente Flask / chat",
+        "App Service / API principal",
+        "Sidecar / servidor Phi-3 (localhost)",
+        "Volumen temporal compartido"
+      ],
+      "errors": "Verifica recursos suficientes, imagen de sidecar, puerto, readiness y diagnóstico del contenedor.",
+      "cost": "ACR Tasks, App Service con capacidad para modelo; revisar memoria y SKU.",
+      "topic": "container-hosting",
+      "topicName": "Container Registry y App Service",
+      "day": 1,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/container-hosting/03-app-svc-sidecar.md",
+      "sourcePath": "instructions/container-hosting/03-app-svc-sidecar.md",
+      "zip": {
+        "path": "downloads/python/app-svc-sidecar-python.zip",
+        "sha": "1017e5de727503d1541c75a79b1fbe464d0fb4aa",
+        "size": 19089,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/app-svc-sidecar-python.zip"
+      }
+    },
+    {
+      "id": "04",
+      "title": "Desplegar API en Azure Container Apps",
+      "officialTitle": "Deploy a containerized backend API to Container Apps",
+      "description": "Learn how to deploy a container image from Azure Container Registry (ACR) to Azure Container Apps using a managed identity for secure image pulls, then verify the deployment and view logs.",
+      "scenario": "Un backend necesita ingress y un pull seguro de imágenes.",
+      "steps": [
+        "Prepara registro y entorno Container Apps con el starter.",
+        "Configura identidad administrada y acceso AcrPull antes de desplegar el contenedor.",
+        "Configura ingress y secretos referenciados por variables de entorno.",
+        "Llama al endpoint y revisa logs y revisión activa."
+      ],
+      "evidence": "Respuesta HTTP y revisión saludable; secretos no expuestos.",
+      "nodes": [
+        "Cliente / HTTP",
+        "Container Apps / API",
+        "Identidad administrada / AcrPull",
+        "ACR / imagen"
+      ],
+      "errors": "Verifica imagen, permisos, puerto de ingreso, revisión y logs.",
+      "cost": "ACR Tasks y Container Apps; revisar consumo.",
+      "topic": "azure-container-apps",
+      "topicName": "Azure Container Apps",
+      "day": 1,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-container-apps/01-aca-deploy-containers.md",
+      "sourcePath": "instructions/azure-container-apps/01-aca-deploy-containers.md",
+      "zip": {
+        "path": "downloads/python/aca-deploy-python.zip",
+        "sha": "3d8debeaa2a6aa261239afdc873ca106b8666e89",
+        "size": 6798,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/aca-deploy-python.zip"
+      }
+    },
+    {
+      "id": "05",
+      "title": "Diagnosticar despliegue fallido de Container Apps",
+      "officialTitle": "Diagnose and fix a failing deployment",
+      "description": "Learn how to troubleshoot Azure Container Apps by diagnosing missing environment variables, ingress misconfigurations, and querying Log Analytics for historical troubleshooting.",
+      "scenario": "La API no arranca por variables o ingress mal configurados.",
+      "steps": [
+        "Despliega el backend simulado del starter.",
+        "Introduce únicamente el error de variable de entorno indicado por la guía; inspecciona la revisión y corrige.",
+        "Introduce y diagnostica el fallo de ingress de la guía y restaura la configuración.",
+        "Consulta el historial de Log Analytics y prueba la API corregida."
+      ],
+      "evidence": "Comparación del error y estado saludable después de la corrección.",
+      "nodes": [
+        "Cliente / prueba HTTP",
+        "Container Apps / revisión",
+        "Logs / diagnóstico",
+        "Log Analytics / consulta"
+      ],
+      "errors": "Revisar estado de revisión, puerto, configuración de ingress y registros.",
+      "cost": "ACR Tasks, Container Apps, Log Analytics.",
+      "topic": "azure-container-apps",
+      "topicName": "Azure Container Apps",
+      "day": 1,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-container-apps/02-aca-manage-containers.md",
+      "sourcePath": "instructions/azure-container-apps/02-aca-manage-containers.md",
+      "zip": {
+        "path": "downloads/python/aca-manage-python.zip",
+        "sha": "8f33f2305edd90a95f0b81fc3ca522d712f3293a",
+        "size": 7004,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/aca-manage-python.zip"
+      }
+    },
+    {
+      "id": "06",
+      "title": "Escalar una API con KEDA",
+      "officialTitle": "Configure autoscaling for an API using KEDA",
+      "description": "Learn how to configure KEDA-based autoscaling in Azure Container Apps using HTTP concurrency triggers.",
+      "scenario": "Un servicio de agentes recibe picos de concurrencia.",
+      "steps": [
+        "Despliega la API simulada y su entorno.",
+        "Define reglas HTTP de escalado con límites de réplicas controlados.",
+        "Usa únicamente el generador de carga del laboratorio; observa réplicas y evita cargas prolongadas.",
+        "Cambia la regla mediante YAML y compara revisiones y escalado."
+      ],
+      "evidence": "Conteo de réplicas observado antes/durante/después y revisión con regla aplicada.",
+      "nodes": [
+        "Cliente / carga controlada",
+        "Container Apps / ingress",
+        "KEDA / regla HTTP",
+        "Réplicas de API / métricas"
+      ],
+      "errors": "La escala puede tardar; revisar umbral, límites y ventana de métricas.",
+      "cost": "ACR Tasks; mayor consumo al escalar; limitar duración.",
+      "topic": "azure-container-apps",
+      "topicName": "Azure Container Apps",
+      "day": 1,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-container-apps/03-aca-scale-containers.md",
+      "sourcePath": "instructions/azure-container-apps/03-aca-scale-containers.md",
+      "zip": {
+        "path": "downloads/python/aca-scale-python.zip",
+        "sha": "8d48e6f64a6a7a47c1b82c5b6557d38d52f9a2bb",
+        "size": 13361,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/aca-scale-python.zip"
+      }
+    },
+    {
+      "id": "07",
+      "title": "Ejecutar código IA en sesiones dinámicas aisladas",
+      "officialTitle": "Execute AI-generated code securely in Azure Container Apps dynamic sessions",
+      "description": "Learn how to securely execute AI-generated Python code, exchange files, and manage an isolated Azure Container Apps dynamic session.",
+      "scenario": "Un agente analiza datos sin ejecutar código dentro del proceso principal.",
+      "steps": [
+        "Crea un pool de intérprete Python y verifica autorización Entra.",
+        "Completa el cliente Flask con identificador de sesión propio y autenticación REST.",
+        "Sube el dataset ficticio, ejecuta el análisis y descarga el gráfico de la sesión reutilizada.",
+        "Prueba el fallo esperado y solicita la eliminación de la sesión indicada en la guía."
+      ],
+      "evidence": "Archivo de salida recuperado, error detectado y sesión eliminada.",
+      "nodes": [
+        "Cliente Flask / REST",
+        "Entra ID / autorización",
+        "Dynamic sessions / pool aislado",
+        "Sesión Python / archivos temporales"
+      ],
+      "errors": "Revisar disponibilidad regional, permisos de ejecución, endpoint y expiración.",
+      "cost": "Pool de sesiones, ejecución y almacenamiento temporal; comprobar SKU, región y eliminación.",
+      "topic": "azure-container-apps",
+      "topicName": "Azure Container Apps",
+      "day": 1,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-container-apps/04-aca-dynamic-sessions.md",
+      "sourcePath": "instructions/azure-container-apps/04-aca-dynamic-sessions.md",
+      "zip": {
+        "path": "downloads/python/aca-dynamic-sessions-python.zip",
+        "sha": "e40213f502648ba1694396d2da9df00573384399",
+        "size": 14192,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/aca-dynamic-sessions-python.zip"
+      }
+    },
+    {
+      "id": "08",
+      "title": "Desplegar una API de inferencia en AKS",
+      "officialTitle": "Deploy an AI inference API to Azure Kubernetes Service",
+      "description": "Learn how to create Kubernetes deployment and service manifests to deploy an AI inference API container to Azure Kubernetes Service.",
+      "scenario": "Una API de modelo requiere despliegue con probes y límites.",
+      "steps": [
+        "Despliega Foundry modelo, registro y clúster de laboratorio desde el starter.",
+        "Completa deployment.yaml y service.yaml; revisa imagen, probes y recursos.",
+        "Comprueba el contexto kubectl, aplica manifests y espera pods Ready.",
+        "Ejecuta cliente Python: health, readiness e inferencia."
+      ],
+      "evidence": "Pods Ready, servicio operativo y respuesta del modelo.",
+      "nodes": [
+        "Cliente Python / HTTP",
+        "AKS Service / LoadBalancer",
+        "Deployment / pods API",
+        "Foundry / inferencia"
+      ],
+      "errors": "Si Pending o ImagePullBackOff, revisa nodos, cuota, ACR y eventos kubectl.",
+      "cost": "AKS nodos, LB, ACR Tasks y tokens Foundry; coste alto relativo.",
+      "topic": "azure-kubernetes-service",
+      "topicName": "Azure Kubernetes Service",
+      "day": 2,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-kubernetes-service/01-aks-deploy-container.md",
+      "sourcePath": "instructions/azure-kubernetes-service/01-aks-deploy-container.md",
+      "zip": {
+        "path": "downloads/python/aks-deploy-python.zip",
+        "sha": "7b3e4ab111b19a194c93c98de891f575d788226a",
+        "size": 13826,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/aks-deploy-python.zip"
+      }
+    },
+    {
+      "id": "09",
+      "title": "Configurar almacenamiento y configuración en AKS",
+      "officialTitle": "Configure apps on Azure Kubernetes Service",
+      "description": "Learn how to configure Kubernetes deployments with persistent storage, and store sensitive and non-sensitive settings. ",
+      "scenario": "La API necesita parámetros, secretos y persistencia de demostración.",
+      "steps": [
+        "Prepara ACR y AKS, y comprueba contexto kubectl.",
+        "Completa manifiestos ConfigMap, Secret y PVC únicamente con datos ficticios.",
+        "Aplica Deployment y Service; comprueba que el volumen se monta y el pod arranca.",
+        "Ejecuta cliente y consulta archivos de log; no uses este patrón como logging productivo."
+      ],
+      "evidence": "ConfigMap, Secret sin valores visibles, PVC Bound y respuesta del servicio.",
+      "nodes": [
+        "Cliente / HTTP",
+        "AKS Deployment / API",
+        "ConfigMap y Secret / configuración",
+        "PVC / volumen de demo"
+      ],
+      "errors": "Revisar claim, clase de almacenamiento, montaje, secretos y eventos.",
+      "cost": "AKS, ACR, disco y LoadBalancer.",
+      "topic": "azure-kubernetes-service",
+      "topicName": "Azure Kubernetes Service",
+      "day": 2,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-kubernetes-service/02-aks-configure-container.md",
+      "sourcePath": "instructions/azure-kubernetes-service/02-aks-configure-container.md",
+      "zip": {
+        "path": "downloads/python/aks-configure-python.zip",
+        "sha": "109b476119030ebee97552cc51ea07e4215494ed",
+        "size": 13811,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/aks-configure-python.zip"
+      }
+    },
+    {
+      "id": "10",
+      "title": "Resolver fallos de aplicaciones AKS",
+      "officialTitle": "Troubleshoot apps on Azure Kubernetes Service",
+      "description": "Learn how to diagnose and resolve common Kubernetes issues including label mismatches, CrashLoopBackOff errors, and readiness probe failures.",
+      "scenario": "Un servicio falla por selectores, arranque o readiness.",
+      "steps": [
+        "Despliega el API de prueba y verifica contexto de clúster.",
+        "Inspecciona pods, servicios, endpoints, logs y eventos usando kubectl.",
+        "Reproduce solo los errores de laboratorio: selector incorrecto, CrashLoopBackOff y readiness.",
+        "Corrige uno por uno y prueba el servicio antes de pasar al siguiente."
+      ],
+      "evidence": "Estado fallido y posterior recuperación para cada caso; endpoints y pods correctos.",
+      "nodes": [
+        "Cliente / verificación",
+        "AKS Service / selector",
+        "Pod / contenedor y probe",
+        "kubectl / logs y eventos"
+      ],
+      "errors": "Revisar etiquetas, variables, describe/events y ruta de readiness.",
+      "cost": "Clúster, nodos, ACR Tasks y balanceador.",
+      "topic": "azure-kubernetes-service",
+      "topicName": "Azure Kubernetes Service",
+      "day": 2,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-kubernetes-service/03-aks-troubleshoot-container.md",
+      "sourcePath": "instructions/azure-kubernetes-service/03-aks-troubleshoot-container.md",
+      "zip": {
+        "path": "downloads/python/aks-troubleshoot-python.zip",
+        "sha": "c19880584432338662cc53b05c0befef0f2d26f5",
+        "size": 9781,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/aks-troubleshoot-python.zip"
+      }
+    },
+    {
+      "id": "11",
+      "title": "Backend documental RAG en Cosmos DB",
+      "officialTitle": "Build a RAG document store on Azure Cosmos DB for NoSQL",
+      "description": "Learn how to build a document storage backend for retrieval-augmented generation (RAG) using Azure Cosmos DB for NoSQL",
+      "scenario": "Un asistente recupera fragmentos de documentos empresariales.",
+      "steps": [
+        "Despliega Cosmos DB NoSQL con base y contenedor del ejercicio.",
+        "Completa funciones Python para insertar fragmentos y consultar contexto; usa datos ficticios.",
+        "Ejecuta la aplicación Flask y carga el dataset de prueba.",
+        "Consulta metadatos y fragmentos con API SQL; verifica que el contexto coincide con la consulta."
+      ],
+      "evidence": "Documentos almacenados y fragmentos correctos recuperados; no confundir con generación LLM.",
+      "nodes": [
+        "Cliente Flask / consulta",
+        "Python / recuperación",
+        "Cosmos DB / chunks y metadatos",
+        "Contexto recuperado / evidencia"
+      ],
+      "errors": "Revisar endpoint, roles de datos, partición y errores de consulta.",
+      "cost": "Cosmos DB y RU; verificar capacidad y limpieza.",
+      "topic": "cosmosdb",
+      "topicName": "Azure Cosmos DB for NoSQL",
+      "day": 2,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/cosmosdb/01-build-rag-document-store.md",
+      "sourcePath": "instructions/cosmosdb/01-build-rag-document-store.md",
+      "zip": {
+        "path": "downloads/python/cosmosdb-build-query-python.zip",
+        "sha": "710c608f25fe0d8b377303b8d654bc10a898a3ff",
+        "size": 16424,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/cosmosdb-build-query-python.zip"
+      }
+    },
+    {
+      "id": "12",
+      "title": "Búsqueda semántica vectorial en Cosmos DB",
+      "officialTitle": "Build a semantic search application with Azure Cosmos DB for NoSQL",
+      "description": "Learn how to implement vector similarity search in Azure Cosmos DB for NoSQL to enable semantic search over support ticket data",
+      "scenario": "Mesa de ayuda busca tickets similares por significado.",
+      "steps": [
+        "Despliega Cosmos DB con capacidad vectorial habilitada.",
+        "Configura políticas de embedding e índice en el contenedor siguiendo la guía.",
+        "Carga tickets de soporte con embeddings precomputados.",
+        "Ejecuta VectorDistance desde Flask y compara casos similares."
+      ],
+      "evidence": "Resultados ordenados por similitud y política vectorial comprobada.",
+      "nodes": [
+        "Cliente Flask / búsqueda",
+        "Python / vector de consulta",
+        "Cosmos DB / índice vectorial",
+        "Tickets similares / distancia"
+      ],
+      "errors": "Verificar dimensiones, métrica, índice, partición y permiso de datos.",
+      "cost": "Cosmos DB con capacidad vectorial y RU.",
+      "topic": "cosmosdb",
+      "topicName": "Azure Cosmos DB for NoSQL",
+      "day": 2,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/cosmosdb/02-build-semantic-search.md",
+      "sourcePath": "instructions/cosmosdb/02-build-semantic-search.md",
+      "zip": {
+        "path": "downloads/python/cosmosdb-implement-vector-python.zip",
+        "sha": "b183ecaa09e252c17ab1e570581d3af920d552d4",
+        "size": 21148,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/cosmosdb-implement-vector-python.zip"
+      }
+    },
+    {
+      "id": "13",
+      "title": "Comparar índices vectoriales y RU en Cosmos DB",
+      "officialTitle": "Optimize query performance with vector indexes on Azure Cosmos DB for NoSQL",
+      "description": "Learn how to compare and tune vector indexing strategies in Azure Cosmos DB for NoSQL to optimize query performance and reduce RU costs",
+      "scenario": "El equipo necesita seleccionar entre calidad y coste de búsqueda.",
+      "steps": [
+        "Despliega el entorno Cosmos con funcionalidad vectorial.",
+        "Completa la comparación y crea contenedores flat, quantizedFlat y diskANN del ejercicio.",
+        "Carga el mismo dataset en cada contenedor y realiza consultas comparables.",
+        "Anota distancia, latencia y RU; compara sin generalizar a producción."
+      ],
+      "evidence": "Tabla comparativa real de los tres índices y RU medidos.",
+      "nodes": [
+        "Cliente Flask / benchmark",
+        "Datos idénticos / vectores",
+        "Cosmos DB / tres índices",
+        "Métricas / RU y latencia"
+      ],
+      "errors": "Revisar volumen mínimo, dimensiones, políticas e indexación antes de medir.",
+      "cost": "Varios contenedores y consultas; limitar consumo y borrar solo RG dedicado.",
+      "topic": "cosmosdb",
+      "topicName": "Azure Cosmos DB for NoSQL",
+      "day": 2,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/cosmosdb/03-optimize-query-performance.md",
+      "sourcePath": "instructions/cosmosdb/03-optimize-query-performance.md",
+      "zip": {
+        "path": "downloads/python/cosmosdb-optimize-query-python.zip",
+        "sha": "d4614d3ff8f5727f9f23bc6ffeb8fc8625bdc076",
+        "size": 86715,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/cosmosdb-optimize-query-python.zip"
+      }
+    },
+    {
+      "id": "14",
+      "title": "Memoria persistente de un asistente en Cosmos DB",
+      "officialTitle": "Build persistent memory for an AI assistant on Azure Cosmos DB for NoSQL",
+      "description": "Learn how to store conversation history and durable user preferences in Azure Cosmos DB for NoSQL and assemble bounded context for an AI assistant.",
+      "scenario": "Un asistente recuerda conversaciones y preferencias entre solicitudes.",
+      "steps": [
+        "Despliega la cuenta, base y contenedor de memoria jerárquico del ejercicio.",
+        "Configura acceso Entra y completa funciones de memoria sin claves almacenadas.",
+        "Guarda turnos de dos hilos y una preferencia ficticia.",
+        "Recupera memoria reciente/durable y construye contexto acotado; comprueba TTL y separación de hilos."
+      ],
+      "evidence": "Contexto de nueva solicitud y preferencia persistida, sin mezclar usuarios.",
+      "nodes": [
+        "Cliente Flask / nuevo turno",
+        "Python / ensamblar contexto",
+        "Cosmos DB / historial y preferencias",
+        "Contexto acotado / respuesta"
+      ],
+      "errors": "Revisar roles de datos, claves de partición y filtros por usuario/hilo.",
+      "cost": "Cosmos DB, RU, almacenamiento; TTL no limita por sí solo el coste.",
+      "topic": "cosmosdb",
+      "topicName": "Azure Cosmos DB for NoSQL",
+      "day": 2,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/cosmosdb/04-persisent-agent-memory.md",
+      "sourcePath": "instructions/cosmosdb/04-persisent-agent-memory.md",
+      "zip": {
+        "path": "downloads/python/cosmosdb-persistant-agent-memory-python.zip",
+        "sha": "a6f6a53a4959f5d9b9a92e1f1b3f0dad9994d13c",
+        "size": 13125,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/cosmosdb-persistant-agent-memory-python.zip"
+      }
+    },
+    {
+      "id": "15",
+      "title": "Backend de herramientas de agente con PostgreSQL",
+      "officialTitle": "Build an agent tool backend on Azure Database for PostgreSQL",
+      "description": "Learn how to build persistent memory storage for AI agents using Azure Database for PostgreSQL",
+      "scenario": "Un agente reanuda una tarea interrumpida con estado durable.",
+      "steps": [
+        "Despliega PostgreSQL Flexible Server y configura autenticación Entra.",
+        "Completa funciones Python de herramienta para conversación y estado.",
+        "Crea esquema mediante psql con tablas de mensajes, conversaciones y checkpoints.",
+        "Ejecuta pruebas de guardar, recuperar y reanudar estado; contrasta con SQL."
+      ],
+      "evidence": "Consulta SQL y prueba de persistencia de checkpoint.",
+      "nodes": [
+        "Cliente / prueba",
+        "Python / tools de agente",
+        "PostgreSQL / schema y estado",
+        "SQL / recuperación"
+      ],
+      "errors": "Revisar autenticación Entra, permisos de base, firewall y conectividad psql.",
+      "cost": "Flexible Server y almacenamiento; detener/eliminar según alcance.",
+      "topic": "azure-database-postgresql",
+      "topicName": "Azure Database for PostgreSQL",
+      "day": 3,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-database-postgresql/01-build-agent-tool-backend.md",
+      "sourcePath": "instructions/azure-database-postgresql/01-build-agent-tool-backend.md",
+      "zip": {
+        "path": "downloads/python/postgresql-build-agent-python.zip",
+        "sha": "f953ea36ba0e29e2aaa6ad237006e5b3351a7e38",
+        "size": 7920,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/postgresql-build-agent-python.zip"
+      }
+    },
+    {
+      "id": "16",
+      "title": "Búsqueda vectorial PostgreSQL con pgvector",
+      "officialTitle": "Implement vector search on Azure Database for PostgreSQL",
+      "description": "Learn how to implement vector similarity search using Azure Database for PostgreSQL and the pgvector extension",
+      "scenario": "Catálogo recomienda productos basándose en similitud.",
+      "steps": [
+        "Despliega PostgreSQL Flexible Server de laboratorio y valida autenticación.",
+        "Habilita pgvector según la instrucción oficial y crea esquema de productos.",
+        "Completa Flask, carga productos con embeddings de prueba y ejecuta búsqueda.",
+        "Añade productos y compara ranking de similitud."
+      ],
+      "evidence": "Extensión habilitada, registros cargados y ranking de similitud.",
+      "nodes": [
+        "Cliente Flask / consulta",
+        "Python / embeddings de prueba",
+        "PostgreSQL / pgvector",
+        "Productos similares / ranking"
+      ],
+      "errors": "Revisar permisos para extensión, dimensiones y métrica de distancia.",
+      "cost": "Flexible Server y almacenamiento.",
+      "topic": "azure-database-postgresql",
+      "topicName": "Azure Database for PostgreSQL",
+      "day": 3,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-database-postgresql/02-implement-vector-search.md",
+      "sourcePath": "instructions/azure-database-postgresql/02-implement-vector-search.md",
+      "zip": {
+        "path": "downloads/python/postgresql-vector-search-python.zip",
+        "sha": "0d36bade1dd52cc3b524a11189780048f234b575",
+        "size": 13443,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/postgresql-vector-search-python.zip"
+      }
+    },
+    {
+      "id": "17",
+      "title": "Optimizar búsqueda con HNSW e IVFFlat",
+      "officialTitle": "Optimize vector search performance in Azure Database for PostgreSQL",
+      "description": "Learn how to optimize vector search performance in Azure Database for PostgreSQL using indexes and parameter tuning",
+      "scenario": "El equipo compara velocidad y calidad para un catálogo vectorial.",
+      "steps": [
+        "Despliega servidor y prepara dataset de vectores de prueba.",
+        "Mide consulta base con EXPLAIN ANALYZE antes de índices.",
+        "Crea IVFFlat y HNSW siguiendo guía, mide sobre mismos datos y parámetros.",
+        "Ajusta búsqueda y filtros de metadatos; registra impacto en recall y latencia."
+      ],
+      "evidence": "Planes de consulta, tiempos y comparación de índices con mismo conjunto.",
+      "nodes": [
+        "psql / consultas",
+        "PostgreSQL / vectores",
+        "Índices IVFFlat y HNSW",
+        "EXPLAIN ANALYZE / métricas"
+      ],
+      "errors": "Si no usa índice, analiza tamaño de datos, estadísticas y parámetros.",
+      "cost": "Flexible Server, almacenamiento y CPU; controlar volumen.",
+      "topic": "azure-database-postgresql",
+      "topicName": "Azure Database for PostgreSQL",
+      "day": 3,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-database-postgresql/03-optimize-vector-search.md",
+      "sourcePath": "instructions/azure-database-postgresql/03-optimize-vector-search.md",
+      "zip": {
+        "path": "downloads/python/postgresql-optimize-vector-search-python.zip",
+        "sha": "a184e2ecc92b2cbf7440e9e438c1bc2a54c6c54d",
+        "size": 5660,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/postgresql-optimize-vector-search-python.zip"
+      }
+    },
+    {
+      "id": "18",
+      "title": "Operaciones de datos y expiración en Managed Redis",
+      "officialTitle": "Perform data operations in Azure Managed Redis",
+      "description": "Learn how to perform data operations in Azure Managed Redis using the redis-py Python library.",
+      "scenario": "Una API necesita cachear respuestas temporales.",
+      "steps": [
+        "Despliega Azure Managed Redis en región y SKU permitidos.",
+        "Completa cliente redis-py con autenticación prevista por la guía.",
+        "Crea y consulta hashes; asigna TTL y comprueba expiración.",
+        "Elimina exclusivamente claves de prueba y confirma ausencia."
+      ],
+      "evidence": "Valores ficticios recuperados, TTL observado y clave de prueba eliminada.",
+      "nodes": [
+        "Cliente Python / comandos",
+        "Entra ID / autenticación",
+        "Managed Redis / hashes y TTL",
+        "Salida / expiración"
+      ],
+      "errors": "Verificar extensión redisenterprise, endpoint TLS, rol y conexión.",
+      "cost": "Managed Redis cobra según SKU; revisar mínimo.",
+      "topic": "azure-managed-redis",
+      "topicName": "Azure Managed Redis",
+      "day": 3,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-managed-redis/01-amr-data-operations.md",
+      "sourcePath": "instructions/azure-managed-redis/01-amr-data-operations.md",
+      "zip": {
+        "path": "downloads/python/amr-data-operations-python.zip",
+        "sha": "b327a15d6ff877411c2f4cac11bbddbc861d2ddb",
+        "size": 5258,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/amr-data-operations-python.zip"
+      }
+    },
+    {
+      "id": "19",
+      "title": "Publicar y suscribir eventos con Redis",
+      "officialTitle": "Publish and subscribe to events in Azure Managed Redis",
+      "description": "Learn how to build a Flask web app that implements pub/sub messaging patterns in Azure Managed Redis using the redis-py Python library and Microsoft Entra ID.",
+      "scenario": "Varios componentes reciben actualizaciones de una misma aplicación.",
+      "steps": [
+        "Prepara Redis y valida identidad y conexión TLS.",
+        "Completa el cliente Flask y suscripción en segundo plano.",
+        "Suscribe canales/patrones de prueba y publica mensajes ficticios.",
+        "Observa llegada, difusión y desconexión; detén el listener."
+      ],
+      "evidence": "Mensajes visibles en canales previstos y listener detenido.",
+      "nodes": [
+        "Flask / publicar",
+        "Managed Redis / canales Pub/Sub",
+        "Listener / suscribir",
+        "UI / eventos recibidos"
+      ],
+      "errors": "Revisar nombre de canal, conexión, hilo y permisos.",
+      "cost": "Managed Redis y SKU activo.",
+      "topic": "azure-managed-redis",
+      "topicName": "Azure Managed Redis",
+      "day": 3,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-managed-redis/02-amr-pub-sub.md",
+      "sourcePath": "instructions/azure-managed-redis/02-amr-pub-sub.md",
+      "zip": {
+        "path": "downloads/python/amr-pub-sub-python.zip",
+        "sha": "1b1f40a5dd5f99061da676192c93662ea963f98f",
+        "size": 13380,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/amr-pub-sub-python.zip"
+      }
+    },
+    {
+      "id": "20",
+      "title": "Búsqueda semántica en Managed Redis",
+      "officialTitle": "Implement semantic search in Azure Managed Redis",
+      "description": "Learn how to store product vectors with embeddings, create semantic search indexes, and perform similarity searches in Azure Managed Redis using redis-py and RediSearch.",
+      "scenario": "Un catálogo recupera productos parecidos con RediSearch.",
+      "steps": [
+        "Despliega Redis con capacidades necesarias y autentica con Entra.",
+        "Completa operaciones de índice vectorial y carga productos con embeddings.",
+        "Ejecuta consulta por distancia coseno desde Flask.",
+        "Verifica ranking y elimina únicamente índice/datos de prueba si corresponde."
+      ],
+      "evidence": "Índice vectorial y resultados de similitud con datos ficticios.",
+      "nodes": [
+        "Cliente Flask / búsqueda",
+        "Python / embeddings",
+        "Managed Redis / RediSearch",
+        "Resultados / distancia coseno"
+      ],
+      "errors": "Revisar SKU, módulos, dimensiones de vector y esquema de índice.",
+      "cost": "Managed Redis; comprobar capacidad y coste.",
+      "topic": "azure-managed-redis",
+      "topicName": "Azure Managed Redis",
+      "day": 3,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-managed-redis/03-amr-vector-storage.md",
+      "sourcePath": "instructions/azure-managed-redis/03-amr-vector-storage.md",
+      "zip": {
+        "path": "downloads/python/amr-vector-query-python.zip",
+        "sha": "1daeda7e4b8567395ed8942486367da4c304b370",
+        "size": 12154,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/amr-vector-query-python.zip"
+      }
+    },
+    {
+      "id": "21",
+      "title": "Procesar mensajes de IA con Service Bus",
+      "officialTitle": "Process messages with Azure Service Bus",
+      "description": "Learn how to send, receive, and route messages using Azure Service Bus queues, topics, and subscriptions with the Python SDK.",
+      "scenario": "Las solicitudes de inferencia se desacoplan del procesamiento.",
+      "steps": [
+        "Despliega namespace, queue y topics/subscriptions del ejercicio.",
+        "Completa cliente Python y envía mensajes ficticios a la cola.",
+        "Recibe con peek-lock y comprueba la dead-letter queue con el error previsto.",
+        "Publica resultados a un topic y verifica filtros de suscripciones."
+      ],
+      "evidence": "Mensajes recibidos, dead-letter y enrutamiento por prioridad.",
+      "nodes": [
+        "Flask / solicitudes",
+        "Service Bus / queue y DLQ",
+        "Procesador / peek-lock",
+        "Topic y subscriptions / resultados"
+      ],
+      "errors": "Revisar rol de datos, nombre de entidad, lock y filtros.",
+      "cost": "Service Bus; comprobar nivel compatible con topics.",
+      "topic": "integrate-services",
+      "topicName": "Integración de servicios backend",
+      "day": 4,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/integrate-services/01-svcbus-process-messages.md",
+      "sourcePath": "instructions/integrate-services/01-svcbus-process-messages.md",
+      "zip": {
+        "path": "downloads/python/service-bus-python.zip",
+        "sha": "172a0f6e9b6bfa67ea31fb35564aafee8dc7c405",
+        "size": 10509,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/service-bus-python.zip"
+      }
+    },
+    {
+      "id": "22",
+      "title": "Publicar y enrutar eventos con Event Grid",
+      "officialTitle": "Publish and receive events with Azure Event Grid",
+      "description": "Learn how to publish, receive, and route content moderation events using Azure Event Grid Namespaces with pull delivery and filtered subscriptions.",
+      "scenario": "Un flujo de moderación separa aprobados y marcados.",
+      "steps": [
+        "Despliega namespace, topic y subscripciones con filtros.",
+        "Completa cliente Flask para publicar eventos ficticios de contenido.",
+        "Recibe por pull delivery y prueba acknowledge/reject conforme a guía.",
+        "Compara eventos en las subscripciones marcados, aprobados y todos."
+      ],
+      "evidence": "Eventos en el destino esperado y operación de confirmación visible.",
+      "nodes": [
+        "Flask / publicar",
+        "Event Grid / namespace topic",
+        "Suscripciones / filtros",
+        "Consumidor / pull y ack"
+      ],
+      "errors": "Revisar rol, tipo de evento, topic, filtros y recepción pull.",
+      "cost": "Event Grid Namespace y operaciones; revisar cuota/tier.",
+      "topic": "integrate-services",
+      "topicName": "Integración de servicios backend",
+      "day": 4,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/integrate-services/02-eventgrid-publish-receive-events.md",
+      "sourcePath": "instructions/integrate-services/02-eventgrid-publish-receive-events.md",
+      "zip": {
+        "path": "downloads/python/event-grid-python.zip",
+        "sha": "c9040ca54dda74605ba0f34a81d7846d3ae79aad",
+        "size": 11446,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/event-grid-python.zip"
+      }
+    },
+    {
+      "id": "23",
+      "title": "Servidor MCP local con Azure Functions",
+      "officialTitle": "Create an MCP server with Azure Functions",
+      "description": "Learn how to create and test an MCP server using Azure Functions that exposes tool trigger functions for AI agents and language models to discover and invoke.",
+      "scenario": "GitHub Copilot descubre herramientas de documentos ficticios.",
+      "steps": [
+        "Crea proyecto Azure Functions Python con la extensión MCP de la guía.",
+        "Completa host.json y funciones tool trigger con nombres/argumentos de prueba.",
+        "Crea entorno Python e inicia el host local con func start.",
+        "Configura conexión MCP en VS Code y prueba discovery e invocación desde Copilot en Agent Mode."
+      ],
+      "evidence": "Herramientas descubiertas e invocadas en local con resultado ficticio.",
+      "nodes": [
+        "VS Code / Copilot MCP client",
+        "MCP / conexión local",
+        "Functions host / tool triggers",
+        "Herramientas / resultado ficticio"
+      ],
+      "errors": "Revisar Functions Core Tools v4, extensión MCP, configuración y transporte; confirmar acceso Copilot.",
+      "cost": "LOCAL; no desplegar Azure. GitHub Copilot requiere cuenta y acceso.",
+      "topic": "integrate-services",
+      "topicName": "Integración de servicios backend",
+      "day": 4,
+      "minutes": 25,
+      "level": 300,
+      "tenant": "local",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/integrate-services/03-azure-functions-mcp-server.md",
+      "sourcePath": "instructions/integrate-services/03-azure-functions-mcp-server.md",
+      "zip": null
+    },
+    {
+      "id": "24",
+      "title": "Orquestar documentos con Durable Functions",
+      "officialTitle": "Build a durable document-processing workflow with Azure Durable Functions",
+      "description": "Learn how to build and test a durable document-processing workflow that coordinates parallel activities, retries, human approval, and failure compensation.",
+      "scenario": "Una aseguradora procesa reclamos con reintentos y aprobación humana.",
+      "steps": [
+        "Descomprime el starter, crea venv y completa código de orquestador y actividades.",
+        "Inicia Azurite Blob/Queue/Table y luego host de Functions.",
+        "Ejecuta caminos de fan-out/fan-in, reintento y éxito automático desde el cliente de pruebas.",
+        "Ensaya aprobación humana, timeout y compensación; detén host y Azurite."
+      ],
+      "evidence": "Estados de workflows en las ramas de éxito, aprobación, timeout y compensación.",
+      "nodes": [
+        "Cliente local / pruebas",
+        "Durable Functions / orquestador",
+        "Actividades / fan-out y aprobación",
+        "Azurite / historial y estado"
+      ],
+      "errors": "Si falla la conexión, inicia Azurite antes que Functions; revisa local.settings.json.",
+      "cost": "LOCAL; no desplegar suscripción ni recursos Azure.",
+      "topic": "integrate-services",
+      "topicName": "Integración de servicios backend",
+      "day": 4,
+      "minutes": 35,
+      "level": 300,
+      "tenant": "local",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/integrate-services/04-durable-functions-ai.md",
+      "sourcePath": "instructions/integrate-services/04-durable-functions-ai.md",
+      "zip": {
+        "path": "downloads/python/durable-functions-python.zip",
+        "sha": "6fa682eb535f527ba243297519d95c5fa5f38b1d",
+        "size": 8875,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/durable-functions-python.zip"
+      }
+    },
+    {
+      "id": "25",
+      "title": "Notificar progreso de IA con Azure Web PubSub",
+      "officialTitle": "Stream AI investigation updates with Azure Web PubSub",
+      "description": "Share one AI investigation's progress, batched findings, and completion updates with authorized incident responders through Azure Web PubSub",
+      "scenario": "Dos responsables reciben notificaciones de investigación de incidente.",
+      "steps": [
+        "Despliega Web PubSub y Blob Storage con acceso Entra de laboratorio.",
+        "Completa Flask para generar conexiones autorizadas y publicar eventos simulados.",
+        "Abre las dos conexiones y verifica progreso y resultados agrupados.",
+        "Desconecta y reconecta un observador; valida recuperación desde almacenamiento persistente."
+      ],
+      "evidence": "Dos observadores reciben actualizaciones y recuperación tras desconexión.",
+      "nodes": [
+        "Flask / simulador",
+        "Web PubSub / conexiones",
+        "Dos observadores / actualizaciones",
+        "Blob Storage / recuperación"
+      ],
+      "errors": "Revisar autorización del grupo, URL de conexión y persistencia de eventos.",
+      "cost": "Web PubSub y Storage; datos ficticios sin modelo real.",
+      "topic": "integrate-services",
+      "topicName": "Integración de servicios backend",
+      "day": 4,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/integrate-services/05-azure-web-pubsub.md",
+      "sourcePath": "instructions/integrate-services/05-azure-web-pubsub.md",
+      "zip": {
+        "path": "downloads/python/azure-web-pubsub-python.zip",
+        "sha": "1c3cbf56e76cd09a593d4df7e2c80f06869edb30",
+        "size": 21585,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/azure-web-pubsub-python.zip"
+      }
+    },
+    {
+      "id": "26",
+      "title": "Versionar y recuperar secretos con Key Vault",
+      "officialTitle": "Manage secrets with Azure Key Vault",
+      "description": "Learn how to store, retrieve, version, and cache secrets using Azure Key Vault with the Python SDK.",
+      "scenario": "Una aplicación necesita secretos de prueba sin incrustarlos en código.",
+      "steps": [
+        "Despliega Key Vault y prepara secretos ficticios del starter.",
+        "Verifica RBAC con el alcance del vault de laboratorio.",
+        "Completa Flask para recuperar metadatos, versionar un secreto ficticio e implementar caché.",
+        "Ejecuta las operaciones sin imprimir valores; prueba TTL del caché."
+      ],
+      "evidence": "Metadatos y nueva versión del secreto ficticio; valores ocultos.",
+      "nodes": [
+        "Flask / SDK Azure",
+        "Entra ID / RBAC",
+        "Key Vault / versiones",
+        "Caché / TTL"
+      ],
+      "errors": "Si 403, revisa rol de plano de datos y propagación; no otorgar Global Admin.",
+      "cost": "Key Vault, operaciones y posible retención soft-delete.",
+      "topic": "app-sec-config",
+      "topicName": "Seguridad y configuración",
+      "day": 5,
+      "minutes": 20,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/app-sec-config/01-aks-retrieve-secrets.md",
+      "sourcePath": "instructions/app-sec-config/01-aks-retrieve-secrets.md",
+      "zip": {
+        "path": "downloads/python/key-vault-python.zip",
+        "sha": "dfe39cb59c1c9fa12339c47d02728c7e58b46176",
+        "size": 10134,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/key-vault-python.zip"
+      }
+    },
+    {
+      "id": "27",
+      "title": "Administrar configuración y referencias a secretos",
+      "officialTitle": "Retrieve settings and secrets from Azure App Configuration",
+      "description": "Learn how to load, list, and dynamically refresh configuration settings using Azure App Configuration and Key Vault with the Python SDK.",
+      "scenario": "Una app cambia settings por ambiente sin redeploy.",
+      "steps": [
+        "Despliega App Configuration y Key Vault con muestras ficticias.",
+        "Completa Flask para cargar settings por etiquetas y resolver referencias de Key Vault.",
+        "Lista metadatos sin revelar secretos; cambia un setting de prueba y el sentinel.",
+        "Ejecuta refresco dinámico y comprueba el cambio sin reiniciar."
+      ],
+      "evidence": "Valor no sensible actualizado y referencia resuelta sin exponer secreto.",
+      "nodes": [
+        "Flask / SDK config",
+        "App Configuration / labels y sentinel",
+        "Key Vault / referencias",
+        "Aplicación / refresh"
+      ],
+      "errors": "Revisar rol App Configuration Data Reader, rol de Key Vault y sentinel.",
+      "cost": "App Configuration y Key Vault; verificar tier.",
+      "topic": "app-sec-config",
+      "topicName": "Seguridad y configuración",
+      "day": 5,
+      "minutes": 30,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/app-sec-config/02-exercise-retrieve-settings.md",
+      "sourcePath": "instructions/app-sec-config/02-exercise-retrieve-settings.md",
+      "zip": {
+        "path": "downloads/python/app-config-python.zip",
+        "sha": "65b7cd51a2605efb484b4b521b9689bce4726058",
+        "size": 10892,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/app-config-python.zip"
+      }
+    },
+    {
+      "id": "28",
+      "title": "Instrumentar aplicación con OpenTelemetry",
+      "officialTitle": "Instrument an app with the OpenTelemetry SDK",
+      "description": "Learn how to instrument an application with OpenTelemetry, create custom spans and attributes, export telemetry to Application Insights, and diagnose performance issues using Transaction search and log queries.",
+      "scenario": "Una API de documentos presenta latencia en una etapa.",
+      "steps": [
+        "Despliega Application Insights de laboratorio y prepara el cliente Flask.",
+        "Completa configuración Azure Monitor OpenTelemetry y spans hijos/padre.",
+        "Genera transacciones ficticias y espera ingestión de telemetría.",
+        "Busca trazas, atributos y latencia de la etapa simulada en Application Insights."
+      ],
+      "evidence": "Traza correlacionada y cuello de botella identificado; datos de prueba.",
+      "nodes": [
+        "Flask / pipeline",
+        "OpenTelemetry / spans",
+        "Application Insights / exportación",
+        "Transaction search / diagnóstico"
+      ],
+      "errors": "Revisar conexión, exportador, ingestión y filtros temporales; no publicar connection string.",
+      "cost": "Ingestión de logs y Application Insights; controlar volumen.",
+      "topic": "instrument-observe",
+      "topicName": "Instrumentación y observabilidad",
+      "day": 5,
+      "minutes": 25,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/instrument-observe/01-instrument-app-opentelemetry.md",
+      "sourcePath": "instructions/instrument-observe/01-instrument-app-opentelemetry.md",
+      "zip": {
+        "path": "downloads/python/instrument-app-python.zip",
+        "sha": "9a8221a72e80ae6abe39edd9125cc96f7c856bb0",
+        "size": 9465,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/instrument-app-python.zip"
+      }
+    },
+    {
+      "id": "29",
+      "title": "Consultar logs KQL y crear alertas",
+      "officialTitle": "Query logs with KQL",
+      "description": "Learn how to query requests, exceptions, and dependencies using KQL in Application Insights, and create a scheduled query alert rule with the Azure CLI.",
+      "scenario": "El equipo necesita detectar fallos y latencias de dependencias.",
+      "steps": [
+        "Despliega Application Insights y genera telemetría ficticia.",
+        "Consulta requests, exceptions y dependencies en Logs con KQL.",
+        "Correlaciona errores con requests, compara percentiles de latencia.",
+        "Crea regla de alerta y action group solo si autorizado y con alcance de demo; elimina al terminar."
+      ],
+      "evidence": "Consultas de KQL y regla de alerta; sin datos personales ni notificaciones reales.",
+      "nodes": [
+        "Generador Python / telemetría",
+        "Application Insights / datos",
+        "Logs / KQL",
+        "Alert rule / acción de prueba"
+      ],
+      "errors": "Revisar rango horario, tablas, ingestión y permisos de alertas.",
+      "cost": "Ingestión Log Analytics y alerta; verificar costes antes de activar.",
+      "topic": "instrument-observe",
+      "topicName": "Instrumentación y observabilidad",
+      "day": 5,
+      "minutes": 20,
+      "level": 300,
+      "tenant": "azure",
+      "source": "https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/instrument-observe/02-query-logs-kql.md",
+      "sourcePath": "instructions/instrument-observe/02-query-logs-kql.md",
+      "zip": {
+        "path": "downloads/python/analyze-logs-python.zip",
+        "sha": "4aa2ec45c9915924664e3337f05d66b21f11b9f1",
+        "size": 6216,
+        "url": "https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/analyze-logs-python.zip"
+      }
+    }
+  ]
+}

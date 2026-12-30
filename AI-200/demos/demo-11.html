@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Demo 11 · Backend documental RAG en Cosmos DB · AI-200</title><link rel="stylesheet" href="../assets/course.css"></head><body><header><a href="../index.html" target="_top">← Centro de laboratorios</a><small>AI-200T00 · LAB-MCT-CREACION</small><h1>Demo 11 · Backend documental RAG en Cosmos DB</h1><p>Preparación MCT y guía original · sin validación Azure</p></header><main><div class="sticky-nav"><div class="links"><a href="demo-10.html">← Anterior</a><a href="../index.html" target="_top">Índice único</a><a href="#oficial">Guía oficial y comandos</a><a href="demo-12.html">Siguiente →</a></div></div><section><div class="sectiontop"><div><small>DEMO 11 · JORNADA 2 · 30 MIN · NIVEL 300</small><h2>Objetivo y escenario</h2><p>Un asistente recupera fragmentos de documentos empresariales.</p><p class="muted">Diapositiva: pendiente de confirmar con PPT oficial. Ejecutar al terminar el bloque del tema Azure Cosmos DB for NoSQL.</p></div><span class="pill ">TENANT AZURE · verificar</span><span id="labStatus" class="status">Preparada · sin ejecutar</span></div><p class="note">Resultado a demostrar: Documentos almacenados y fragmentos correctos recuperados; no confundir con generación LLM.</p><figure class="architecture-figure"><div class="diagram-wrap"><img src="../arquitecturas/demo-11.svg" alt="Backend documental RAG en Cosmos DB"></div><figcaption>Backend documental RAG en Cosmos DB<div class="links"><a href="../arquitecturas/demo-11.svg" target="_blank" rel="noopener noreferrer">Ampliar SVG</a><a href="../arquitecturas/demo-11.svg" download>Descargar SVG</a></div></figcaption></figure></section>
+ <section><h2>1. Prerrequisitos y preparación</h2><p>PowerShell 7, VS Code, Python 3.12+, Git. Azure CLI, suscripción autorizada, cuotas, roles de datos y control; revisa los requisitos específicos en la guía.</p><p class="warn"><b>Coste / modalidad:</b> Cosmos DB y RU; verificar capacidad y limpieza.</p><p class="warn"><b>Previo a cualquier despliegue:</b> concilia la región/servicios y el coste con el instructor. Crea un nombre de RG único con prefijo <code>rg-ai200-</code>, comprueba que no existe, y utiliza solo ese grupo en <code>azdeploy.py</code>. No repitas el <code>az login</code> genérico del original; utiliza el perfil autorizado con el chequeo de arriba. No ejecutes bloques de limpieza automática sin comprobar el grupo, y repite el chequeo si cambia el contexto.</p><pre><code># Desde C:\clases\training-delivery\AI-200
+.\Test-AI200Environment.ps1 -Lab 11
+# Si el contexto no coincide y tienes autorizacion: .\Test-AI200Environment.ps1 -Lab 11 -Connect
+.\Get-AI200Lab.ps1 -Lab 11 -WhatIf
+.\Get-AI200Lab.ps1 -Lab 11</code></pre><pre><code># Comprobar un nombre nuevo (cambiar sufijo por uno propio antes de usarlo)
+$rg = &#x27;rg-ai200-11-demo&#x27;
+az group exists --name $rg
+# Antes de una limpieza, cuando el grupo ya exista:
+az resource list --resource-group $rg --query &quot;[].{Name:name,Type:type}&quot; -o table
+# La guía oficial puede incluir eliminación: revisa alcance antes de pegarla.</code></pre><div class="links"><a href="https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/cosmosdb-build-query-python.zip" target="_blank" rel="noopener noreferrer">Descargar ZIP oficial fijado</a><a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/cosmosdb/01-build-rag-document-store.md" target="_blank" rel="noopener noreferrer">Enunciado oficial fijado</a><a href="../fuente-oficial/instructions/cosmosdb/01-build-rag-document-store.md" download>Markdown original</a></div></section>
+ <section><h2>2. Paso a paso MCT</h2><ol class="step-list"><li>Despliega Cosmos DB NoSQL con base y contenedor del ejercicio.</li><li>Completa funciones Python para insertar fragmentos y consultar contexto; usa datos ficticios.</li><li>Ejecuta la aplicación Flask y carga el dataset de prueba.</li><li>Consulta metadatos y fragmentos con API SQL; verifica que el contexto coincide con la consulta.</li></ol><p class="muted">Usar los bloques exactos de la guía oficial de abajo para completar el código. Los pasos anteriores son la adaptación docente en español; la ejecución requiere las instrucciones originales.</p></section>
+ <section><h2>3. Validación, diagnóstico y limpieza</h2><div class="expected"><b>Evidencia esperada:</b> Documentos almacenados y fragmentos correctos recuperados; no confundir con generación LLM.</div><p><b>Errores frecuentes:</b> Revisar endpoint, roles de datos, partición y errores de consulta.</p><p><b>Limpieza:</b> Confirma que el grupo es exclusivo de esta práctica, revisa recursos y coste antes de borrar. Algunas guías no muestran limpieza explícita: consulta Resource Groups y Cost Management, elimina solo el grupo de esta demo tras verificar contenido y autorización. No borres recursos compartidos ni uses comandos de borrado masivo.</p><form id="stateForm" class="manual-state" data-lab="11"><label>Estado de tu práctica<select id="stateInput"><option value="preparada">Preparada · sin ejecutar</option><option value="en-prueba">En prueba</option><option value="pendiente">Pendiente</option><option value="validada">Validada por instructor</option></select></label><label>Evidencia / incidencia local (sin credenciales ni datos reales)<textarea id="evidence" maxlength="4000" placeholder="Resultado confirmado, error y solución..."></textarea></label><div class="links"><button type="submit">Guardar avance local</button><span id="saveStatus" role="status"></span></div></form></section>
+ <section id="oficial" class="original"><h2>4. Guía oficial completa (inglés)</h2><p>Fuente: <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/cosmosdb/01-build-rag-document-store.md" target="_blank" rel="noopener noreferrer">Build a RAG document store on Azure Cosmos DB for NoSQL</a> · revisión 863fa72 · <a href="../fuente-oficial/LICENSE">licencia MIT de Microsoft</a>. Los ZIP de la vista están fijados a esta revisión; el archivo Markdown original se conserva sin modificar. Selecciona los bloques PowerShell en Windows, revisa prerrequisitos y nunca ejecutes comandos de recursos fuera del RG de práctica.</p><details open><summary>Mostrar / ocultar instrucciones y comandos oficiales</summary><h2 id="build-a-rag-document-store-on-azure-cosmos-db-for-nosql">Build a
+RAG document store on Azure Cosmos DB for NoSQL</h2>
+<p>In this exercise, you create an Azure Cosmos DB for NoSQL database
+that serves as a document store for retrieval-augmented generation (RAG)
+applications. The database stores chunked documents with metadata that
+an AI application can retrieve to provide context to language models.
+You design a schema optimized for document retrieval, build Python
+functions that store and query document chunks, and test the complete
+workflow using a Flask web application. This pattern provides a
+foundation for building AI applications that ground language model
+responses in your organization's documents.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download project starter files and configure the deployment
+script</li>
+<li>Deploy an Azure Cosmos DB for NoSQL account with a database and
+container</li>
+<li>Build Python functions for storing and retrieving document
+chunks</li>
+<li>Test the RAG functions using a Flask web application</li>
+<li>Query document context using the Cosmos DB SQL API</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to
+complete.</p>
+<h3 id="before-you-start">Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a>
+with the permissions and quota to provision the necessary Azure
+services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on
+one of the <a
+href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported
+platforms</a>.</li>
+<li>The latest version of the <a
+href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure
+CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or
+greater.</li>
+<li><strong>Optional:</strong> The <a
+href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff
+extension for Visual Studio Code</a> for formatting and linting Python
+code.</li>
+</ul>
+<h3
+id="download-project-starter-files-and-deploy-azure-services">Download
+project starter files and deploy Azure services</h3>
+<p>In this section you download the project starter files and use a
+script to deploy the necessary services to your Azure subscription. The
+Cosmos DB account deployment takes a few minutes to complete.</p>
+<ol type="1">
+<li><p>Open a browser and enter the following URL to download the
+starter file. The file will be saved in your default download
+location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/cosmosdb-build-query-python.zip</code></pre></li>
+<li><p>Copy, or move, the file to a location in your system where you
+want to work on the project. Then unzip the file into a folder.</p></li>
+<li><p>Launch Visual Studio Code (VS Code) and select <strong>File &gt;
+Open Folder...</strong> in the menu, then choose the folder containing
+the project files.</p></li>
+<li><p>Open the <em>azdeploy.py</em> deployment script and change the
+two values at the top of the script to meet your needs, then save your
+changes. <strong>Note:</strong> Do not change anything else in the
+script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources</code></pre></li>
+<li><p>In the menu bar select <strong>Terminal &gt; New
+Terminal</strong> to open a terminal window in VS Code.</p></li>
+<li><p>Run the following command to login to your Azure account. Answer
+the prompts to select your Azure account and subscription for the
+exercise.</p>
+<pre><code>az login</code></pre></li>
+<li><p>Run the following command to ensure your subscription has the
+necessary resource provider for the exercise.</p>
+<pre class="azurecli"><code>az provider register --namespace Microsoft.DocumentDB</code></pre></li>
+</ol>
+<h4 id="create-resources-in-azure">Create resources in Azure</h4>
+<p>In this section you run the deployment script to deploy the Cosmos DB
+account.</p>
+<ol type="1">
+<li><p>Make sure you are in the root directory of the project and run
+the following command in the terminal to launch the deployment
+script.</p>
+<pre><code>python azdeploy.py</code></pre></li>
+<li><p>When the script menu appears, enter <strong>1</strong> to launch
+the <strong>Create Cosmos DB account</strong> option. This creates the
+Cosmos DB for NoSQL account with a database and container.
+<strong>Note:</strong> Deployment can take 5-10 minutes to complete.</p>
+<blockquote>
+<p><strong>IMPORTANT:</strong> Leave the terminal running the deployment
+open for the duration of the exercise. You can move on to the next
+section of the exercise while the deployment continues in the
+terminal.</p>
+</blockquote></li>
+</ol>
+<h3 id="complete-the-rag-document-functions">Complete the RAG document
+functions</h3>
+<p>In this section you complete the <em>rag_functions.py</em> file by
+adding functions that an AI application can call to store and retrieve
+document chunks. These functions serve as the application's interface to
+the document store. The app you run later in this exercise imports these
+functions to demonstrate how an AI application would use them.</p>
+<ol type="1">
+<li>Open the <em>client/rag_functions.py</em> file in VS Code.</li>
+</ol>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the
+code flush with the left margin (column 1), select all of the pasted
+lines, and press <strong>Tab</strong> to align the block with the
+<strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong>
+to outdent if needed.</p>
+</blockquote>
+<ol type="1">
+<li><p>Search for the <strong>BEGIN STORE DOCUMENT CHUNK
+FUNCTION</strong> comment and add the following code directly after the
+comment. This function stores a document chunk with its metadata, using
+upsert to handle both inserts and updates.</p>
+<pre class="python"><code>def store_document_chunk(
+    document_id: str,
+    chunk_id: str,
+    content: str,
+    metadata: dict = None,
+    embedding: list = None
+) -&gt; dict:
+    &quot;&quot;&quot;Store a document chunk with metadata and optional embedding placeholder.&quot;&quot;&quot;
+    container = get_container()
+
+    # Build the document structure following our RAG schema
+    # The &#39;id&#39; field is required by Cosmos DB and must be unique within the partition
+    # The &#39;documentId&#39; field is our partition key - chunks from the same source document
+    # are stored together for efficient retrieval
+    chunk = {
+        &quot;id&quot;: chunk_id,
+        &quot;documentId&quot;: document_id,
+        &quot;content&quot;: content,
+        &quot;metadata&quot;: metadata or {},
+        &quot;embedding&quot;: embedding or [],  # Placeholder for vector embeddings
+        &quot;createdAt&quot;: datetime.utcnow().isoformat(),
+        &quot;chunkIndex&quot;: metadata.get(&quot;chunkIndex&quot;, 0) if metadata else 0
+    }
+
+    # upsert_item inserts if new, updates if exists (based on id + partition key)
+    # This is idempotent - safe to call multiple times with the same data
+    response = container.upsert_item(body=chunk)
+
+    # Request Units (RUs) measure the cost of database operations in Cosmos DB
+    # Tracking RU consumption helps optimize queries and estimate costs
+    ru_charge = response.get_response_headers()[&#39;x-ms-request-charge&#39;]
+
+    return {
+        &quot;chunk_id&quot;: chunk_id,
+        &quot;document_id&quot;: document_id,
+        &quot;ru_charge&quot;: float(ru_charge)
+    }</code></pre></li>
+<li><p>Search for the <strong>BEGIN GET CHUNKS BY DOCUMENT
+FUNCTION</strong> comment and add the following code directly after the
+comment. This function retrieves all chunks for a specific document,
+ordered by chunk index for sequential reading.</p>
+<pre class="python"><code>def get_chunks_by_document(document_id: str, limit: int = 100) -&gt; list:
+    &quot;&quot;&quot;Retrieve all chunks for a specific document, ordered by chunk index.&quot;&quot;&quot;
+    container = get_container()
+
+    # SQL query using parameterized values (@documentId, @limit) to prevent injection
+    # The &#39;c&#39; alias represents each document in the container
+    query = &quot;&quot;&quot;
+        SELECT c.id, c.content, c.metadata, c.chunkIndex, c.createdAt
+        FROM c
+        WHERE c.documentId = @documentId
+        ORDER BY c.chunkIndex
+        OFFSET 0 LIMIT @limit
+    &quot;&quot;&quot;
+
+    # Single-partition query: providing partition_key limits the query to one partition
+    # This is more efficient than cross-partition queries because Cosmos DB only
+    # needs to read from one physical partition instead of fanning out to all partitions
+    items = container.query_items(
+        query=query,
+        parameters=[
+            {&quot;name&quot;: &quot;@documentId&quot;, &quot;value&quot;: document_id},
+            {&quot;name&quot;: &quot;@limit&quot;, &quot;value&quot;: limit}
+        ],
+        partition_key=document_id  # Scopes query to a single partition
+    )
+
+    # Transform Cosmos DB items into a consistent response format
+    return [
+        {
+            &quot;chunk_id&quot;: item[&quot;id&quot;],
+            &quot;content&quot;: item[&quot;content&quot;],
+            &quot;metadata&quot;: item[&quot;metadata&quot;],
+            &quot;chunk_index&quot;: item[&quot;chunkIndex&quot;],
+            &quot;created_at&quot;: item[&quot;createdAt&quot;]
+        }
+        for item in items
+    ]</code></pre></li>
+<li><p>Search for the <strong>BEGIN SEARCH CHUNKS BY METADATA
+FUNCTION</strong> comment and add the following code directly after the
+comment. This function searches for chunks across documents using
+metadata filters, which is useful for finding relevant context based on
+tags, categories, or other attributes.</p>
+<pre class="python"><code>def search_chunks_by_metadata(
+    filters: dict,
+    limit: int = 10
+) -&gt; list:
+    &quot;&quot;&quot;Search for chunks across documents using metadata filters.&quot;&quot;&quot;
+    container = get_container()
+
+    # Build WHERE clauses dynamically based on provided filters
+    # This allows flexible querying by any combination of metadata fields
+    where_clauses = []
+    parameters = []
+
+    if &quot;source&quot; in filters and filters[&quot;source&quot;]:
+        where_clauses.append(&quot;c.metadata.source = @source&quot;)
+        parameters.append({&quot;name&quot;: &quot;@source&quot;, &quot;value&quot;: filters[&quot;source&quot;]})
+
+    if &quot;category&quot; in filters and filters[&quot;category&quot;]:
+        where_clauses.append(&quot;c.metadata.category = @category&quot;)
+        parameters.append({&quot;name&quot;: &quot;@category&quot;, &quot;value&quot;: filters[&quot;category&quot;]})
+
+    if &quot;tags&quot; in filters and filters[&quot;tags&quot;]:
+        # ARRAY_CONTAINS checks if a value exists within an array field
+        # This is useful for searching tags, keywords, or other list-based metadata
+        where_clauses.append(&quot;ARRAY_CONTAINS(c.metadata.tags, @tag)&quot;)
+        parameters.append({&quot;name&quot;: &quot;@tag&quot;, &quot;value&quot;: filters[&quot;tags&quot;][0]})
+
+    # Default to &quot;1=1&quot; (always true) if no filters provided
+    where_clause = &quot; AND &quot;.join(where_clauses) if where_clauses else &quot;1=1&quot;
+    parameters.append({&quot;name&quot;: &quot;@limit&quot;, &quot;value&quot;: limit})
+
+    query = f&quot;&quot;&quot;
+        SELECT c.id, c.documentId, c.content, c.metadata, c.chunkIndex
+        FROM c
+        WHERE {where_clause}
+        OFFSET 0 LIMIT @limit
+    &quot;&quot;&quot;
+
+    # Cross-partition query: searches across ALL partitions in the container
+    # Required when you don&#39;t know which partition contains the data you need
+    # More expensive than single-partition queries but necessary for metadata searches
+    items = container.query_items(
+        query=query,
+        parameters=parameters,
+        enable_cross_partition_query=True  # Fan out to all partitions
+    )
+
+    return [
+        {
+            &quot;chunk_id&quot;: item[&quot;id&quot;],
+            &quot;document_id&quot;: item[&quot;documentId&quot;],
+            &quot;content&quot;: item[&quot;content&quot;],
+            &quot;metadata&quot;: item[&quot;metadata&quot;],
+            &quot;chunk_index&quot;: item[&quot;chunkIndex&quot;]
+        }
+        for item in items
+    ]</code></pre></li>
+<li><p>Search for the <strong>BEGIN GET CHUNK BY ID FUNCTION</strong>
+comment and add the following code directly after the comment. This
+function performs an efficient point read to retrieve a specific chunk
+by its ID and document ID.</p>
+<pre class="python"><code>def get_chunk_by_id(document_id: str, chunk_id: str) -&gt; dict:
+    &quot;&quot;&quot;Retrieve a specific chunk using a point read (most efficient).&quot;&quot;&quot;
+    container = get_container()
+
+    try:
+        # Point read: the most efficient Cosmos DB operation
+        # By providing both the item ID and partition key, Cosmos DB can go
+        # directly to the exact location of the document without any query execution
+        # This results in the lowest latency and RU cost (typically 1 RU for small docs)
+        item = container.read_item(
+            item=chunk_id,         # The unique ID within the partition
+            partition_key=document_id  # The partition where this item lives
+        )
+        return {
+            &quot;chunk_id&quot;: item[&quot;id&quot;],
+            &quot;document_id&quot;: item[&quot;documentId&quot;],
+            &quot;content&quot;: item[&quot;content&quot;],
+            &quot;metadata&quot;: item[&quot;metadata&quot;],
+            &quot;chunk_index&quot;: item[&quot;chunkIndex&quot;],
+            &quot;created_at&quot;: item[&quot;createdAt&quot;],
+            &quot;embedding&quot;: item.get(&quot;embedding&quot;, [])
+        }
+    except exceptions.CosmosResourceNotFoundError:
+        # Return None if the item doesn&#39;t exist rather than raising an exception
+        # This allows the caller to handle missing items gracefully
+        return None</code></pre></li>
+<li><p>Save your changes to the <em>rag_functions.py</em> file.</p></li>
+<li><p>Take a few minutes to review all of the code in the app.</p></li>
+</ol>
+<p>Next, you finalize the Azure resource deployment.</p>
+<h3 id="complete-the-azure-resource-deployment">Complete the Azure
+resource deployment</h3>
+<p>In this section you return to the deployment script to configure
+Entra ID access and retrieve the connection information for the Cosmos
+DB account.</p>
+<ol type="1">
+<li><p>When the <strong>Create Cosmos DB account</strong> operation has
+completed, enter <strong>2</strong> to launch the <strong>Configure
+Entra ID access</strong> option. This assigns your user account the
+necessary role to access the Cosmos DB data plane.</p></li>
+<li><p>Enter <strong>3</strong> to launch the <strong>Check deployment
+status</strong> option. This verifies all resources are ready.</p></li>
+<li><p>Enter <strong>4</strong> to launch the <strong>Retrieve
+connection info</strong> option. This creates a file with the necessary
+environment variables.</p></li>
+<li><p>Enter <strong>5</strong> to exit the deployment script.</p></li>
+<li><p>Run the following command to load the environment variables into
+your terminal session from the file created in a previous step.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .env</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>. .\.env.ps1</code></pre>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and
+create a new terminal, you might need to run the command to create the
+environment variable again.</p>
+</blockquote></li>
+</ol>
+<p>Next, you explore the document schema used for the RAG document
+store.</p>
+<h3 id="understand-the-rag-document-schema">Understand the RAG document
+schema</h3>
+<p>In this section you learn about the document schema designed for RAG
+applications. Unlike relational databases, Cosmos DB for NoSQL uses a
+flexible JSON document model. The container was created with
+<strong>documentId</strong> as the partition key, which groups all
+chunks from the same source document together for efficient
+retrieval.</p>
+<p>The document schema for each chunk includes:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>id</strong></td>
+<td>Unique identifier for the chunk (required by Cosmos DB)</td>
+</tr>
+<tr class="even">
+<td><strong>documentId</strong></td>
+<td>Source document identifier (partition key)</td>
+</tr>
+<tr class="odd">
+<td><strong>content</strong></td>
+<td>The actual text content of the chunk</td>
+</tr>
+<tr class="even">
+<td><strong>metadata</strong></td>
+<td>Flexible object for source, category, tags, and custom
+attributes</td>
+</tr>
+<tr class="odd">
+<td><strong>embedding</strong></td>
+<td>Array placeholder for vector embeddings (used in vector search
+scenarios)</td>
+</tr>
+<tr class="even">
+<td><strong>chunkIndex</strong></td>
+<td>Position of the chunk within the source document</td>
+</tr>
+<tr class="odd">
+<td><strong>createdAt</strong></td>
+<td>Timestamp for when the chunk was stored</td>
+</tr>
+</tbody>
+</table>
+<p>This schema supports common RAG patterns:</p>
+<ul>
+<li><strong>Point reads</strong>: Retrieve a specific chunk by ID and
+document ID (lowest latency)</li>
+<li><strong>Single-partition queries</strong>: Get all chunks for a
+document efficiently</li>
+<li><strong>Cross-partition queries</strong>: Search across documents by
+metadata</li>
+<li><strong>Vector search</strong>: When combined with vector
+indexing</li>
+</ul>
+<h3 id="test-the-rag-functions-with-the-flask-app">Test the RAG
+functions with the Flask app</h3>
+<p>In this section you start the Flask web application and use its
+interface to test the RAG functions you created. The app provides a
+visual way to load data, run tests, query chunks, and execute custom SQL
+queries.</p>
+<ol type="1">
+<li><p>Run the following command to navigate to the <em>client</em>
+directory.</p>
+<pre><code>cd client</code></pre></li>
+<li><p>Run the following command to create a virtual environment for the
+Flask app. Depending on your environment the command might be
+<strong>python</strong> or <strong>python3</strong>.</p>
+<pre><code>python -m venv .venv</code></pre></li>
+<li><p>Run the following command to activate the Python environment.
+<strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows,
+use the PowerShell command. If using Git Bash on Windows, use
+<strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .venv/bin/activate</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>.\.venv\Scripts\Activate.ps1</code></pre></li>
+<li><p>Run the following command to install the Python dependencies for
+the app. This installs the <strong>flask</strong> and
+<strong>azure-cosmos</strong> libraries.</p>
+<pre class="bash"><code>pip install -r requirements.txt</code></pre></li>
+<li><p>Run the following command to start the Flask application.</p>
+<pre class="bash"><code>python app.py</code></pre></li>
+<li><p>Open a browser and navigate to <code>http://127.0.0.1:5000</code>
+to view the application.</p></li>
+</ol>
+<h4 id="load-sample-data">Load sample data</h4>
+<p>In this section you use the app to load sample document chunks into
+the Cosmos DB container. The app calls the
+<strong>store_document_chunk()</strong> function you created in
+<em>rag_functions.py</em> to insert each chunk.</p>
+<ol type="1">
+<li><p>In the <strong>Load Sample Data</strong> section, select
+<strong>Load Sample Chunks</strong>. This inserts 12 sample chunks
+across four documents, representing content from fictional Azure
+documentation articles.</p></li>
+<li><p>Verify that the success message appears in the
+<strong>Results</strong> section showing the number of chunks loaded and
+the total RU (Request Unit) charge.</p></li>
+</ol>
+<h4 id="run-test-workflow">Run test workflow</h4>
+<p>In this section you run automated tests that verify the RAG functions
+you created in <em>rag_functions.py</em> work correctly.</p>
+<ol type="1">
+<li><p>In the <strong>Run Test Workflow</strong> section, select
+<strong>Run Tests</strong>. This executes five tests that exercise each
+function.</p></li>
+<li><p>Review the test results in the <strong>Results</strong> panel.
+Each test should show a <strong>passed</strong> status:</p>
+<ul>
+<li>Store document chunks</li>
+<li>Get chunks by document ID</li>
+<li>Search by category</li>
+<li>Search by tag</li>
+<li>Point read by ID</li>
+</ul></li>
+</ol>
+<h4 id="get-chunks-by-document">Get chunks by document</h4>
+<p>In this section you retrieve all chunks for a specific document. The
+app calls the <strong>get_chunks_by_document()</strong> function you
+created in <em>rag_functions.py</em>.</p>
+<ol type="1">
+<li><p>In the <strong>Get Chunks by Document</strong> section, select a
+document from the dropdown (for example,
+<strong>doc-azure-overview</strong>).</p></li>
+<li><p>Select <strong>Get Chunks</strong> to retrieve all chunks for
+that document.</p></li>
+<li><p>Review the results showing the chunks ordered by their index,
+along with their content and metadata tags.</p></li>
+</ol>
+<h4 id="search-by-metadata">Search by metadata</h4>
+<p>In this section you search for chunks across all documents using
+metadata filters. The app calls the
+<strong>search_chunks_by_metadata()</strong> function you created in
+<em>rag_functions.py</em>. You observe how combining filters narrows the
+results.</p>
+<ol type="1">
+<li><p>In the <strong>Search by Metadata</strong> section, select
+<strong>ai-applications</strong> from the <strong>Category</strong>
+dropdown. Leave the <strong>Tag</strong> field empty.</p></li>
+<li><p>Select <strong>Search</strong> to find all chunks with that
+category.</p></li>
+<li><p>Review the results in the <strong>Results</strong> panel. You
+should see 4 chunks returned, each with different tags such as
+<strong>rag</strong>, <strong>embeddings</strong>,
+<strong>chunking</strong>, and <strong>metadata</strong>.</p></li>
+<li><p>Now add a tag filter to narrow the results. Enter
+<strong>embeddings</strong> in the <strong>Tag</strong> field and select
+<strong>Search</strong> again.</p></li>
+<li><p>Notice that fewer results are returned - only chunks that match
+both the <strong>ai-applications</strong> category and contain the
+<strong>embeddings</strong> tag. This demonstrates how combining
+metadata filters helps RAG applications retrieve more targeted
+context.</p></li>
+</ol>
+<h3 id="query-document-context">Query document context</h3>
+<p>In this section you practice writing SQL queries against the Cosmos
+DB container using the Query Explorer. These queries demonstrate
+patterns that RAG applications commonly use to retrieve document
+context.</p>
+<ol type="1">
+<li><p>In the <strong>Query Explorer</strong> section, enter the
+following query in the <strong>SQL Query</strong> field to find all
+chunks for a specific document. This query retrieves chunks ordered by
+their index for sequential reading.</p>
+<pre class="sql"><code>SELECT c.id, c.chunkIndex, c.content, c.metadata
+FROM c
+WHERE c.documentId = &#39;doc-azure-overview&#39;
+ORDER BY c.chunkIndex</code></pre></li>
+<li><p>Select <strong>Execute Query</strong> and review the
+results.</p></li>
+<li><p>Enter the following query in the <strong>SQL Query</strong> field
+to search for chunks with a specific category across all documents. This
+demonstrates a cross-partition query that searches metadata.</p>
+<pre class="sql"><code>SELECT c.documentId, c.id, c.content, c.metadata.category
+FROM c
+WHERE c.metadata.category = &#39;cloud-services&#39;</code></pre></li>
+<li><p>Select <strong>Execute Query</strong> and review the
+results.</p></li>
+<li><p>Enter the following query in the <strong>SQL Query</strong> field
+to view the documents stored in the container along with their category
+and source metadata. This helps understand what content is available for
+RAG retrieval.</p>
+<pre class="sql"><code>SELECT DISTINCT c.documentId, c.metadata.category, c.metadata.source
+FROM c</code></pre></li>
+<li><p>Select <strong>Execute Query</strong> and review the
+results.</p></li>
+<li><p>Enter the following query in the <strong>SQL Query</strong> field
+to find chunks that contain a specific tag in their metadata. This
+demonstrates searching within arrays using
+<strong>ARRAY_CONTAINS</strong>.</p>
+<pre class="sql"><code>SELECT c.documentId, c.id, c.content, c.metadata.tags
+FROM c
+WHERE ARRAY_CONTAINS(c.metadata.tags, &#39;compute&#39;)</code></pre></li>
+<li><p>Select <strong>Execute Query</strong> and review the
+results.</p></li>
+<li><p>Return to the terminal and press <strong>Ctrl+C</strong> to stop
+the Flask application.</p></li>
+</ol>
+<h3 id="summary">Summary</h3>
+<p>In this exercise, you built a Cosmos DB-based document store for RAG
+applications. You deployed an Azure Cosmos DB for NoSQL account with a
+database and container optimized for document retrieval patterns. You
+created Python functions that store document chunks with metadata,
+retrieve chunks by document ID, search across documents using metadata
+filters, and perform efficient point reads. You tested the workflow
+using a Flask web application that exercised each function, then queried
+the stored data using the Cosmos DB SQL API. This pattern enables AI
+applications to store chunked documents and retrieve relevant context to
+ground language model responses.</p>
+<h3 id="clean-up-resources">Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud
+resources you created to avoid unnecessary resource usage.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to delete the
+resource group, and all resources in the group. Replace
+<strong>&lt;rg-name&gt;</strong> with the name you chose earlier in the
+exercise. The command will launch a background task in Azure to delete
+the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all
+resources contained within it. If you chose an existing resource group
+for this exercise, any existing resources outside the scope of this
+exercise will also be deleted.</p>
+</blockquote>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<p>If you encounter issues during this exercise, try these steps:</p>
+<p><strong>Flask app fails to start</strong></p>
+<ul>
+<li>Ensure Python virtual environment is activated (you should see
+<strong>(.venv)</strong> in your terminal prompt)</li>
+<li>Ensure dependencies are installed: <strong>pip install -r
+requirements.txt</strong></li>
+<li>Ensure environment variables are loaded by running <strong>source
+.env</strong> (Bash) or <strong>. ..env.ps1</strong> (PowerShell)</li>
+<li>Ensure you are in the <em>client</em> directory when running
+<strong>python app.py</strong></li>
+</ul>
+<p><strong>Authentication or access denied errors</strong></p>
+<ul>
+<li>Ensure Entra ID access was configured by running the deployment
+script option <strong>2</strong></li>
+<li>Verify your user has both the <strong>Contributor</strong> role and
+the <strong>Cosmos DB Built-in Data Contributor</strong> role</li>
+<li>Ensure <strong>COSMOS_ENDPOINT</strong> is set correctly in your
+terminal session</li>
+</ul>
+<p><strong>Cosmos DB operations fail</strong></p>
+<ul>
+<li>Verify the Cosmos DB account is ready by running the deployment
+script option <strong>3</strong></li>
+<li>Ensure the database and container were created during
+deployment</li>
+<li>Check that the container uses <strong>/documentId</strong> as the
+partition key</li>
+</ul>
+<p><strong>Environment variable issues</strong></p>
+<ul>
+<li>Ensure the <em>.env</em> file was created by running the deployment
+script option <strong>4</strong></li>
+<li>Run <strong>source .env</strong> (Bash) or <strong>.
+..env.ps1</strong> (PowerShell) after creating a new terminal</li>
+<li>Verify variables are set by running <strong>echo <span
+class="math inline"><em>C</em><em>O</em><em>S</em><em>M</em><em>O</em><em>S</em><sub><em>E</em></sub><em>N</em><em>D</em><em>P</em><em>O</em><em>I</em><em>N</em><em>T</em> * *(<em>B</em><em>a</em><em>s</em><em>h</em>)<em>o</em><em>r</em> * *</span>env:COSMOS_ENDPOINT</strong>
+(PowerShell)</li>
+</ul>
+<p><strong>Python venv activation issues</strong></p>
+<ul>
+<li>On Linux/macOS, use: <strong>source .venv/bin/activate</strong></li>
+<li>On Windows PowerShell, use:
+<strong>.\venv\Scripts\Activate.ps1</strong></li>
+<li>If <strong>activate</strong> script is missing, reinstall
+<strong>python3-venv</strong> package and recreate the venv</li>
+</ul>
+</details></section></main><footer class="foot">Freddy Vargas · Preparación MCT · Fuente MicrosoftLearning, revisión 863fa72 · 30 dic 2026</footer><script src="../assets/course.js" defer></script></body></html>

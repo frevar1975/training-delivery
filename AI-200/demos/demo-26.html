@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Demo 26 · Versionar y recuperar secretos con Key Vault · AI-200</title><link rel="stylesheet" href="../assets/course.css"></head><body><header><a href="../index.html" target="_top">← Centro de laboratorios</a><small>AI-200T00 · LAB-MCT-CREACION</small><h1>Demo 26 · Versionar y recuperar secretos con Key Vault</h1><p>Preparación MCT y guía original · sin validación Azure</p></header><main><div class="sticky-nav"><div class="links"><a href="demo-25.html">← Anterior</a><a href="../index.html" target="_top">Índice único</a><a href="#oficial">Guía oficial y comandos</a><a href="demo-27.html">Siguiente →</a></div></div><section><div class="sectiontop"><div><small>DEMO 26 · JORNADA 5 · 20 MIN · NIVEL 300</small><h2>Objetivo y escenario</h2><p>Una aplicación necesita secretos de prueba sin incrustarlos en código.</p><p class="muted">Diapositiva: pendiente de confirmar con PPT oficial. Ejecutar al terminar el bloque del tema Seguridad y configuración.</p></div><span class="pill ">TENANT AZURE · verificar</span><span id="labStatus" class="status">Preparada · sin ejecutar</span></div><p class="note">Resultado a demostrar: Metadatos y nueva versión del secreto ficticio; valores ocultos.</p><figure class="architecture-figure"><div class="diagram-wrap"><img src="../arquitecturas/demo-26.svg" alt="Versionar y recuperar secretos con Key Vault"></div><figcaption>Versionar y recuperar secretos con Key Vault<div class="links"><a href="../arquitecturas/demo-26.svg" target="_blank" rel="noopener noreferrer">Ampliar SVG</a><a href="../arquitecturas/demo-26.svg" download>Descargar SVG</a></div></figcaption></figure></section>
+ <section><h2>1. Prerrequisitos y preparación</h2><p>PowerShell 7, VS Code, Python 3.12+, Git. Azure CLI, suscripción autorizada, cuotas, roles de datos y control; revisa los requisitos específicos en la guía.</p><p class="warn"><b>Coste / modalidad:</b> Key Vault, operaciones y posible retención soft-delete.</p><p class="warn"><b>Previo a cualquier despliegue:</b> concilia la región/servicios y el coste con el instructor. Crea un nombre de RG único con prefijo <code>rg-ai200-</code>, comprueba que no existe, y utiliza solo ese grupo en <code>azdeploy.py</code>. No repitas el <code>az login</code> genérico del original; utiliza el perfil autorizado con el chequeo de arriba. No ejecutes bloques de limpieza automática sin comprobar el grupo, y repite el chequeo si cambia el contexto.</p><pre><code># Desde C:\clases\training-delivery\AI-200
+.\Test-AI200Environment.ps1 -Lab 26
+# Si el contexto no coincide y tienes autorizacion: .\Test-AI200Environment.ps1 -Lab 26 -Connect
+.\Get-AI200Lab.ps1 -Lab 26 -WhatIf
+.\Get-AI200Lab.ps1 -Lab 26</code></pre><pre><code># Comprobar un nombre nuevo (cambiar sufijo por uno propio antes de usarlo)
+$rg = &#x27;rg-ai200-26-demo&#x27;
+az group exists --name $rg
+# Antes de una limpieza, cuando el grupo ya exista:
+az resource list --resource-group $rg --query &quot;[].{Name:name,Type:type}&quot; -o table
+# La guía oficial puede incluir eliminación: revisa alcance antes de pegarla.</code></pre><div class="links"><a href="https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/key-vault-python.zip" target="_blank" rel="noopener noreferrer">Descargar ZIP oficial fijado</a><a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/app-sec-config/01-aks-retrieve-secrets.md" target="_blank" rel="noopener noreferrer">Enunciado oficial fijado</a><a href="../fuente-oficial/instructions/app-sec-config/01-aks-retrieve-secrets.md" download>Markdown original</a></div></section>
+ <section><h2>2. Paso a paso MCT</h2><ol class="step-list"><li>Despliega Key Vault y prepara secretos ficticios del starter.</li><li>Verifica RBAC con el alcance del vault de laboratorio.</li><li>Completa Flask para recuperar metadatos, versionar un secreto ficticio e implementar caché.</li><li>Ejecuta las operaciones sin imprimir valores; prueba TTL del caché.</li></ol><p class="muted">Usar los bloques exactos de la guía oficial de abajo para completar el código. Los pasos anteriores son la adaptación docente en español; la ejecución requiere las instrucciones originales.</p></section>
+ <section><h2>3. Validación, diagnóstico y limpieza</h2><div class="expected"><b>Evidencia esperada:</b> Metadatos y nueva versión del secreto ficticio; valores ocultos.</div><p><b>Errores frecuentes:</b> Si 403, revisa rol de plano de datos y propagación; no otorgar Global Admin.</p><p><b>Limpieza:</b> Confirma que el grupo es exclusivo de esta práctica, revisa recursos y coste antes de borrar. Algunas guías no muestran limpieza explícita: consulta Resource Groups y Cost Management, elimina solo el grupo de esta demo tras verificar contenido y autorización. No borres recursos compartidos ni uses comandos de borrado masivo.</p><form id="stateForm" class="manual-state" data-lab="26"><label>Estado de tu práctica<select id="stateInput"><option value="preparada">Preparada · sin ejecutar</option><option value="en-prueba">En prueba</option><option value="pendiente">Pendiente</option><option value="validada">Validada por instructor</option></select></label><label>Evidencia / incidencia local (sin credenciales ni datos reales)<textarea id="evidence" maxlength="4000" placeholder="Resultado confirmado, error y solución..."></textarea></label><div class="links"><button type="submit">Guardar avance local</button><span id="saveStatus" role="status"></span></div></form></section>
+ <section id="oficial" class="original"><h2>4. Guía oficial completa (inglés)</h2><p>Fuente: <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/app-sec-config/01-aks-retrieve-secrets.md" target="_blank" rel="noopener noreferrer">Manage secrets with Azure Key Vault</a> · revisión 863fa72 · <a href="../fuente-oficial/LICENSE">licencia MIT de Microsoft</a>. Los ZIP de la vista están fijados a esta revisión; el archivo Markdown original se conserva sin modificar. Selecciona los bloques PowerShell en Windows, revisa prerrequisitos y nunca ejecutes comandos de recursos fuera del RG de práctica.</p><details open><summary>Mostrar / ocultar instrucciones y comandos oficiales</summary><h2 id="manage-secrets-with-azure-key-vault">Manage secrets with Azure
+Key Vault</h2>
+<p>AI applications typically depend on sensitive credentials such as API
+keys, connection strings, and certificates to access model endpoints and
+data stores. Azure Key Vault provides a centralized, secure store for
+these secrets with RBAC access control, automatic versioning, and audit
+logging so applications never need to embed credentials in code or
+configuration files.</p>
+<p>In this exercise, you deploy an Azure Key Vault pre-loaded with
+sample secrets and build a Python Flask web application that
+demonstrates core secret management patterns using the Azure SDK. You
+retrieve secrets and inspect their metadata, list all secret properties
+without exposing values, create a new secret version to simulate
+credential rotation, and implement a time-based cache to reduce Key
+Vault API calls.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Create an Azure Key Vault and store sample secrets</li>
+<li>Add code to the starter files to complete the app</li>
+<li>Run the app to perform secret operations</li>
+</ul>
+<p>This exercise takes approximately <strong>20</strong> minutes to
+complete.</p>
+<h3 id="before-you-start">Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a>
+with the permissions and quota to provision the necessary Azure
+services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on
+one of the <a
+href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported
+platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or
+greater.</li>
+<li>The latest version of the <a
+href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure
+CLI</a>.</li>
+<li><strong>Optional:</strong> The <a
+href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff
+extension for Visual Studio Code</a> for formatting and linting Python
+code.</li>
+</ul>
+<h3
+id="download-project-starter-files-and-deploy-azure-key-vault">Download
+project starter files and deploy Azure Key Vault</h3>
+<p>In this section you download the starter files for the app and use a
+script to deploy an Azure Key Vault with sample secrets to your
+subscription.</p>
+<ol type="1">
+<li><p>Open a browser and enter the following URL to download the
+starter file. The file will be saved in your default download
+location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/key-vault-python.zip</code></pre></li>
+<li><p>Copy, or move, the file to a location in your system where you
+want to work on the project. Then unzip the file into a folder.</p></li>
+<li><p>Launch Visual Studio Code (VS Code) and select <strong>File &gt;
+Open Folder...</strong> in the menu, then choose the folder containing
+the project files.</p></li>
+<li><p>Open the <em>azdeploy.py</em> deployment script and change the
+two values at the top of the script to meet your needs, then save your
+changes. <strong>Note:</strong> Do not change anything else in the
+script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources</code></pre></li>
+<li><p>In the menu bar select <strong>Terminal &gt; New
+Terminal</strong> to open a terminal window in VS Code.</p></li>
+<li><p>Run the following command to login to your Azure account. Answer
+the prompts to select your Azure account and subscription for the
+exercise.</p>
+<pre><code>az login</code></pre></li>
+<li><p>Run the following command to ensure your subscription has the
+necessary resource provider for the exercise.</p>
+<pre><code>az provider register --namespace Microsoft.KeyVault</code></pre></li>
+<li><p>Run the following command in the terminal to launch the
+deployment script.</p>
+<pre><code>python azdeploy.py</code></pre></li>
+<li><p>When the script is running, enter <strong>1</strong> to launch
+the <strong>1. Create Key Vault</strong> option.</p>
+<p>This option creates the resource group if it doesn't already exist,
+and deploys an Azure Key Vault with RBAC authorization enabled. RBAC
+authorization is the recommended model for controlling access to vault
+secrets instead of legacy access policies.</p></li>
+<li><p>Enter <strong>2</strong> to run the <strong>2. Assign
+role</strong> option. This assigns the Key Vault Secrets Officer role to
+your account so you can read, create, update, and delete secrets using
+Microsoft Entra authentication.</p></li>
+<li><p>Enter <strong>3</strong> to run the <strong>3. Store
+secrets</strong> option. This stores two sample secrets in the vault: an
+API key for a model endpoint (<strong>openai-api-key</strong>) and a
+database connection string
+(<strong>cosmosdb-connection-string</strong>). Both are tagged with
+metadata for environment and service identification.</p></li>
+<li><p>Enter <strong>4</strong> to run the <strong>4. Check deployment
+status</strong> option. Verify the vault status shows
+<strong>Succeeded</strong>, the role is assigned, and the secrets are
+stored before continuing. If the vault is still provisioning, wait a
+moment and try again.</p></li>
+<li><p>Enter <strong>5</strong> to run the <strong>5. Retrieve
+connection info</strong> option. This creates the environment variable
+file with the Key Vault URL needed by the app.</p></li>
+<li><p>Enter <strong>6</strong> to exit the deployment script.</p></li>
+<li><p>Run the appropriate command to load the environment variables
+into your terminal session from the file created in a previous step.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .env</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>. .\.env.ps1</code></pre>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and
+create a new terminal, you need to run this command again to reload the
+environment variables.</p>
+</blockquote></li>
+</ol>
+<h3 id="complete-the-app">Complete the app</h3>
+<p>In this section you add code to the <em>keyvault_functions.py</em>
+file to complete the Key Vault secret management functions. The Flask
+app in <em>app.py</em> calls these functions and displays the results in
+the browser. You run the app later in the exercise.</p>
+<ol type="1">
+<li>Open the <em>client/keyvault_functions.py</em> file to begin adding
+code.</li>
+</ol>
+<h4 id="add-code-to-retrieve-secrets">Add code to retrieve secrets</h4>
+<p>In this section, you add code to retrieve two secrets from the vault
+and return their metadata. The function demonstrates how to access
+secret values, version identifiers, content types, creation dates, and
+custom tags.</p>
+<p>The function calls <strong>get_secret()</strong> for each secret
+name, which returns both the secret value and a properties object
+containing metadata. It handles <strong>ResourceNotFoundError</strong>
+for missing secrets and <strong>HttpResponseError</strong> for
+authorization or network issues. The truncated value prevents full
+credentials from appearing in the UI while still confirming the secret
+was retrieved.</p>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the
+code flush with the left margin (column 1), select all of the pasted
+lines, and press <strong>Tab</strong> to align the block with the
+<strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong>
+to outdent if needed.</p>
+</blockquote>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN RETRIEVE SECRETS FUNCTION</strong>
+comment and add the following code under the comment. Be sure to check
+for proper code alignment.</p>
+<pre class="python"><code>def retrieve_secrets():
+    &quot;&quot;&quot;Retrieve secrets and display their metadata.&quot;&quot;&quot;
+    client = get_client()
+    results = []
+
+    secret_names = [&quot;openai-api-key&quot;, &quot;cosmosdb-connection-string&quot;]
+
+    for name in secret_names:
+        try:
+            # get_secret returns the secret value and its properties,
+            # including version, content type, creation date, and tags
+            secret = client.get_secret(name)
+            results.append({
+                &quot;name&quot;: secret.name,
+                &quot;value&quot;: secret.value[:20] + &quot;...&quot; if len(secret.value) &gt; 20 else secret.value,
+                &quot;version&quot;: secret.properties.version,
+                &quot;content_type&quot;: secret.properties.content_type,
+                &quot;created_on&quot;: str(secret.properties.created_on),
+                &quot;tags&quot;: secret.properties.tags or {},
+                &quot;status&quot;: &quot;retrieved&quot;
+            })
+        except ResourceNotFoundError:
+            results.append({
+                &quot;name&quot;: name,
+                &quot;value&quot;: None,
+                &quot;version&quot;: None,
+                &quot;content_type&quot;: None,
+                &quot;created_on&quot;: None,
+                &quot;tags&quot;: {},
+                &quot;status&quot;: &quot;not found&quot;
+            })
+        except HttpResponseError as e:
+            results.append({
+                &quot;name&quot;: name,
+                &quot;value&quot;: None,
+                &quot;version&quot;: None,
+                &quot;content_type&quot;: None,
+                &quot;created_on&quot;: None,
+                &quot;tags&quot;: {},
+                &quot;status&quot;: f&quot;error: {e.message}&quot;
+            })
+
+    return results</code></pre></li>
+<li><p>Take a few minutes to review the code.</p></li>
+</ol>
+<h4 id="add-code-to-list-secret-properties">Add code to list secret
+properties</h4>
+<p>In this section, you add code to list the properties of all secrets
+in the vault without retrieving their values. This follows the principle
+of least privilege by exposing only metadata such as name, enabled
+status, content type, and timestamps.</p>
+<p>The function calls <strong>list_properties_of_secrets()</strong>,
+which returns an iterable of secret property objects. Unlike
+<strong>get_secret()</strong>, this method does not return secret
+values, making it safe for inventory and audit operations where you need
+to know what secrets exist without accessing their contents.</p>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN LIST SECRETS FUNCTION</strong> comment
+and add the following code under the comment. Be sure to check for
+proper code alignment.</p>
+<pre class="python"><code>def list_secret_properties():
+    &quot;&quot;&quot;List all secret properties without retrieving values.&quot;&quot;&quot;
+    client = get_client()
+    results = []
+
+    # list_properties_of_secrets returns metadata for every secret
+    # in the vault without exposing the secret values, which follows
+    # the principle of least privilege
+    for prop in client.list_properties_of_secrets():
+        results.append({
+            &quot;name&quot;: prop.name,
+            &quot;enabled&quot;: prop.enabled,
+            &quot;content_type&quot;: prop.content_type,
+            &quot;created_on&quot;: str(prop.created_on),
+            &quot;updated_on&quot;: str(prop.updated_on)
+        })
+
+    return results</code></pre></li>
+<li><p>Save your changes and take a few minutes to review the
+code.</p></li>
+</ol>
+<h4 id="add-code-to-create-a-new-secret-version">Add code to create a
+new secret version</h4>
+<p>In this section, you add code to create a new version of a secret,
+simulating a credential rotation. The function retrieves the current
+version, writes a new value with <strong>set_secret()</strong>, and then
+confirms the update by retrieving the secret again.</p>
+<p>The function uses <strong>set_secret()</strong> to write a new value
+for an existing secret name, which automatically creates a new version
+while preserving the previous one. Previous versions remain accessible
+by their version ID, but <strong>get_secret()</strong> without a version
+parameter always returns the latest. The function also attaches updated
+tags to the new version for tracking rotation metadata.</p>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN CREATE SECRET VERSION
+FUNCTION</strong> comment and add the following code under the comment.
+Be sure to check for proper code alignment.</p>
+<pre class="python"><code>def create_secret_version(secret_name, new_value):
+    &quot;&quot;&quot;Create a new version of a secret and verify the update.&quot;&quot;&quot;
+    client = get_client()
+
+    # Retrieve the current version before updating
+    try:
+        current = client.get_secret(secret_name)
+        old_version = current.properties.version
+        old_value = current.value[:20] + &quot;...&quot; if len(current.value) &gt; 20 else current.value
+    except ResourceNotFoundError:
+        old_version = None
+        old_value = None
+
+    # set_secret creates a new version of the secret. The previous
+    # version is preserved and can still be retrieved by version ID.
+    client.set_secret(
+        secret_name,
+        new_value,
+        content_type=&quot;text/plain&quot;,
+        tags={&quot;environment&quot;: &quot;development&quot;, &quot;rotated&quot;: &quot;true&quot;}
+    )
+
+    # Confirm the update by retrieving the secret again —
+    # get_secret always returns the latest version
+    confirmed = client.get_secret(secret_name)
+
+    return {
+        &quot;name&quot;: secret_name,
+        &quot;old_version&quot;: old_version,
+        &quot;old_value&quot;: old_value,
+        &quot;new_version&quot;: confirmed.properties.version,
+        &quot;new_value&quot;: confirmed.value[:20] + &quot;...&quot; if len(confirmed.value) &gt; 20 else confirmed.value,
+        &quot;created_on&quot;: str(confirmed.properties.created_on),
+        &quot;tags&quot;: confirmed.properties.tags or {}
+    }</code></pre></li>
+<li><p>Save your changes and take a few minutes to review the
+code.</p></li>
+</ol>
+<h4 id="add-code-for-cached-secret-retrieval">Add code for cached secret
+retrieval</h4>
+<p>In this section, you add code that implements a time-based cache to
+reduce the number of Key Vault API calls when secrets are accessed
+frequently. The cache stores secret values in memory with a configurable
+time-to-live (TTL) and tracks cache hits and misses.</p>
+<p>The function creates a dictionary-based cache with a 30-second TTL
+using <strong>time.monotonic()</strong> for elapsed time tracking. It
+simulates five rounds of accessing two secrets. The first round produces
+cache misses because the cache starts empty and has no entries to
+return, so the code fetches each secret from Key Vault and stores it.
+Subsequent rounds within the TTL find the cached entries and return them
+without making API calls. The access log shows each hit or miss, and the
+summary reports total API calls versus total accesses to demonstrate the
+efficiency gain.</p>
+<ol type="1">
+<li><p>Locate the <strong># BEGIN CACHED RETRIEVAL FUNCTION</strong>
+comment and add the following code under the comment. Be sure to check
+for proper code alignment.</p>
+<pre class="python"><code>def cached_retrieval():
+    &quot;&quot;&quot;Demonstrate time-based caching to reduce Key Vault API calls.&quot;&quot;&quot;
+    client = get_client()
+    cache = {}
+    cache_ttl = 30
+    vault_calls = 0
+    access_log = []
+
+    secret_names = [&quot;openai-api-key&quot;, &quot;cosmosdb-connection-string&quot;]
+
+    # Simulate five rounds of secret access. The first round fetches
+    # from Key Vault (cache miss), and subsequent rounds return the
+    # cached value if the TTL has not expired.
+    for i in range(5):
+        for name in secret_names:
+            cached = cache.get(name)
+            now = time.monotonic()
+
+            if cached and (now - cached[&quot;timestamp&quot;]) &lt; cache_ttl:
+                access_log.append({
+                    &quot;round&quot;: i + 1,
+                    &quot;secret&quot;: name,
+                    &quot;result&quot;: &quot;cache hit&quot;,
+                    &quot;value&quot;: cached[&quot;value&quot;]
+                })
+            else:
+                secret = client.get_secret(name)
+                vault_calls += 1
+                truncated = secret.value[:20] + &quot;...&quot; if len(secret.value) &gt; 20 else secret.value
+                cache[name] = {
+                    &quot;value&quot;: truncated,
+                    &quot;timestamp&quot;: now
+                }
+                access_log.append({
+                    &quot;round&quot;: i + 1,
+                    &quot;secret&quot;: name,
+                    &quot;result&quot;: &quot;cache miss&quot;,
+                    &quot;value&quot;: truncated
+                })
+
+    return {
+        &quot;access_log&quot;: access_log,
+        &quot;vault_calls&quot;: vault_calls,
+        &quot;total_accesses&quot;: len(access_log),
+        &quot;cache_ttl_seconds&quot;: cache_ttl
+    }</code></pre></li>
+<li><p>Save your changes and take a few minutes to review the
+code.</p></li>
+</ol>
+<h3 id="configure-the-python-environment">Configure the Python
+environment</h3>
+<p>In this section, you navigate to the client app directory, create the
+Python environment, and install the dependencies.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to navigate to
+the <em>client</em> directory.</p>
+<pre><code>cd client</code></pre></li>
+<li><p>Run the following command to create the Python environment.</p>
+<pre><code>python -m venv .venv</code></pre></li>
+<li><p>Run the following command to activate the Python environment.
+<strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows,
+use the PowerShell command. If using Git Bash on Windows, use
+<strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .venv/bin/activate</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>.\.venv\Scripts\Activate.ps1</code></pre></li>
+<li><p>Run the following command in the VS Code terminal to install the
+dependencies.</p>
+<pre><code>pip install -r requirements.txt</code></pre></li>
+</ol>
+<h3 id="run-the-app">Run the app</h3>
+<p>In this section, you run the completed Flask application to perform
+various Key Vault secret management operations. The app provides a web
+interface that lets you retrieve secrets, list their properties, create
+new versions, and test cached retrieval.</p>
+<ol type="1">
+<li><p>Run the following command in the terminal to start the app. Refer
+to the commands from earlier in the exercise to activate the
+environment, if needed, before running the command. If you navigated
+away from the <em>client</em> directory, run <strong>cd client</strong>
+first.</p>
+<pre><code>python app.py</code></pre></li>
+<li><p>Open a browser and navigate to <code>http://localhost:5000</code>
+to access the app.</p></li>
+<li><p>Select <strong>Retrieve Secrets</strong> in the left panel. This
+retrieves the two secrets stored in the vault and displays their
+metadata in the right panel, including the secret name, a truncated
+value, version identifier, content type, creation date, and any custom
+tags. Both secrets should show a status of
+<strong>retrieved</strong>.</p></li>
+<li><p>Select <strong>List Secret Properties</strong>. This lists the
+properties of all secrets in the vault without exposing their values.
+The results show each secret's name, enabled status, content type,
+creation date, and last updated date. This operation is useful for
+inventory and audit scenarios.</p></li>
+<li><p>Select <strong>Create New Version</strong>. This creates a new
+version of the <strong>openai-api-key</strong> secret with a randomly
+generated value, simulating a credential rotation. The results show the
+previous version and value alongside the new version and value,
+confirming that <strong>set_secret()</strong> creates a new version
+while preserving the old one.</p></li>
+<li><p>Select <strong>Retrieve Secrets</strong> in the left panel to
+verify the secret was updated.</p></li>
+<li><p>Select <strong>Run Cached Retrieval</strong>. This simulates five
+rounds of accessing both secrets with a 30-second TTL cache. The first
+round shows two cache misses (one per secret) as the values are fetched
+from Key Vault. The remaining rounds show cache hits because the TTL has
+not expired. The summary confirms that only 2 Key Vault API calls were
+made for 10 total accesses.</p></li>
+</ol>
+<h3 id="clean-up-resources">Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud
+resources you created to avoid unnecessary resource usage.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to delete the
+resource group, and all resources in the group. Replace
+<strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the
+exercise. The command will launch a background task in Azure to delete
+the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all
+resources contained within it. If you chose an existing resource group
+for this exercise, any existing resources outside the scope of this
+exercise will also be deleted.</p>
+</blockquote>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<p>If you encounter issues while completing this exercise, try the
+following troubleshooting steps:</p>
+<p><strong>Verify Azure Key Vault deployment</strong></p>
+<ul>
+<li>Navigate to the <a href="https://portal.azure.com">Azure portal</a>
+and locate your resource group.</li>
+<li>Confirm that the Key Vault shows a <strong>Provisioning
+State</strong> of <strong>Succeeded</strong>.</li>
+<li>Verify the vault has RBAC authorization enabled (not access policy
+mode).</li>
+</ul>
+<p><strong>Check secrets</strong></p>
+<ul>
+<li>Run the deployment script's <strong>Check deployment status</strong>
+option to verify the secrets were stored successfully.</li>
+<li>If secrets are missing, run the <strong>Store secrets</strong>
+option again.</li>
+</ul>
+<p><strong>Check code completeness and indentation</strong></p>
+<ul>
+<li>Ensure all code blocks were added to the correct sections in
+<em>keyvault_functions.py</em> between the appropriate BEGIN/END comment
+markers.</li>
+<li>Verify that Python indentation is consistent (use spaces, not tabs)
+and that all code aligns properly within functions.</li>
+<li>Confirm that no code was accidentally removed or modified outside
+the designated sections.</li>
+</ul>
+<p><strong>Verify environment variables</strong></p>
+<ul>
+<li>Check that the <em>.env</em> file exists in the project root and
+contains the <strong>KEY_VAULT_URL</strong> value.</li>
+<li>Ensure you ran <strong>source .env</strong> (Bash) or <strong>.
+..env.ps1</strong> (PowerShell) to load environment variables into your
+terminal session.</li>
+<li>If variables are empty, re-run <strong>source .env</strong> (Bash)
+or <strong>. ..env.ps1</strong> (PowerShell).</li>
+</ul>
+<p><strong>Check authentication</strong></p>
+<ul>
+<li>Confirm you are logged in to Azure CLI by running <strong>az account
+show</strong>.</li>
+<li>Verify the Key Vault Secrets Officer role is assigned to your
+account by checking the role assignments in the Azure portal or running
+the deployment script's option to assign the role again.</li>
+</ul>
+<p><strong>Check Python environment and dependencies</strong></p>
+<ul>
+<li>Confirm the virtual environment is activated before running the
+app.</li>
+<li>Verify that all packages from <em>requirements.txt</em> were
+installed successfully by running <strong>pip list</strong>.</li>
+</ul>
+</details></section></main><footer class="foot">Freddy Vargas · Preparación MCT · Fuente MicrosoftLearning, revisión 863fa72 · 30 dic 2026</footer><script src="../assets/course.js" defer></script></body></html>

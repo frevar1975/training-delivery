@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Demo 13 · Comparar índices vectoriales y RU en Cosmos DB · AI-200</title><link rel="stylesheet" href="../assets/course.css"></head><body><header><a href="../index.html" target="_top">← Centro de laboratorios</a><small>AI-200T00 · LAB-MCT-CREACION</small><h1>Demo 13 · Comparar índices vectoriales y RU en Cosmos DB</h1><p>Preparación MCT y guía original · sin validación Azure</p></header><main><div class="sticky-nav"><div class="links"><a href="demo-12.html">← Anterior</a><a href="../index.html" target="_top">Índice único</a><a href="#oficial">Guía oficial y comandos</a><a href="demo-14.html">Siguiente →</a></div></div><section><div class="sectiontop"><div><small>DEMO 13 · JORNADA 2 · 30 MIN · NIVEL 300</small><h2>Objetivo y escenario</h2><p>El equipo necesita seleccionar entre calidad y coste de búsqueda.</p><p class="muted">Diapositiva: pendiente de confirmar con PPT oficial. Ejecutar al terminar el bloque del tema Azure Cosmos DB for NoSQL.</p></div><span class="pill ">TENANT AZURE · verificar</span><span id="labStatus" class="status">Preparada · sin ejecutar</span></div><p class="note">Resultado a demostrar: Tabla comparativa real de los tres índices y RU medidos.</p><figure class="architecture-figure"><div class="diagram-wrap"><img src="../arquitecturas/demo-13.svg" alt="Comparar índices vectoriales y RU en Cosmos DB"></div><figcaption>Comparar índices vectoriales y RU en Cosmos DB<div class="links"><a href="../arquitecturas/demo-13.svg" target="_blank" rel="noopener noreferrer">Ampliar SVG</a><a href="../arquitecturas/demo-13.svg" download>Descargar SVG</a></div></figcaption></figure></section>
+ <section><h2>1. Prerrequisitos y preparación</h2><p>PowerShell 7, VS Code, Python 3.12+, Git. Azure CLI, suscripción autorizada, cuotas, roles de datos y control; revisa los requisitos específicos en la guía.</p><p class="warn"><b>Coste / modalidad:</b> Varios contenedores y consultas; limitar consumo y borrar solo RG dedicado.</p><p class="warn"><b>Previo a cualquier despliegue:</b> concilia la región/servicios y el coste con el instructor. Crea un nombre de RG único con prefijo <code>rg-ai200-</code>, comprueba que no existe, y utiliza solo ese grupo en <code>azdeploy.py</code>. No repitas el <code>az login</code> genérico del original; utiliza el perfil autorizado con el chequeo de arriba. No ejecutes bloques de limpieza automática sin comprobar el grupo, y repite el chequeo si cambia el contexto.</p><pre><code># Desde C:\clases\training-delivery\AI-200
+.\Test-AI200Environment.ps1 -Lab 13
+# Si el contexto no coincide y tienes autorizacion: .\Test-AI200Environment.ps1 -Lab 13 -Connect
+.\Get-AI200Lab.ps1 -Lab 13 -WhatIf
+.\Get-AI200Lab.ps1 -Lab 13</code></pre><pre><code># Comprobar un nombre nuevo (cambiar sufijo por uno propio antes de usarlo)
+$rg = &#x27;rg-ai200-13-demo&#x27;
+az group exists --name $rg
+# Antes de una limpieza, cuando el grupo ya exista:
+az resource list --resource-group $rg --query &quot;[].{Name:name,Type:type}&quot; -o table
+# La guía oficial puede incluir eliminación: revisa alcance antes de pegarla.</code></pre><div class="links"><a href="https://raw.githubusercontent.com/MicrosoftLearning/mslearn-azure-ai/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/cosmosdb-optimize-query-python.zip" target="_blank" rel="noopener noreferrer">Descargar ZIP oficial fijado</a><a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/cosmosdb/03-optimize-query-performance.md" target="_blank" rel="noopener noreferrer">Enunciado oficial fijado</a><a href="../fuente-oficial/instructions/cosmosdb/03-optimize-query-performance.md" download>Markdown original</a></div></section>
+ <section><h2>2. Paso a paso MCT</h2><ol class="step-list"><li>Despliega el entorno Cosmos con funcionalidad vectorial.</li><li>Completa la comparación y crea contenedores flat, quantizedFlat y diskANN del ejercicio.</li><li>Carga el mismo dataset en cada contenedor y realiza consultas comparables.</li><li>Anota distancia, latencia y RU; compara sin generalizar a producción.</li></ol><p class="muted">Usar los bloques exactos de la guía oficial de abajo para completar el código. Los pasos anteriores son la adaptación docente en español; la ejecución requiere las instrucciones originales.</p></section>
+ <section><h2>3. Validación, diagnóstico y limpieza</h2><div class="expected"><b>Evidencia esperada:</b> Tabla comparativa real de los tres índices y RU medidos.</div><p><b>Errores frecuentes:</b> Revisar volumen mínimo, dimensiones, políticas e indexación antes de medir.</p><p><b>Limpieza:</b> Confirma que el grupo es exclusivo de esta práctica, revisa recursos y coste antes de borrar. Algunas guías no muestran limpieza explícita: consulta Resource Groups y Cost Management, elimina solo el grupo de esta demo tras verificar contenido y autorización. No borres recursos compartidos ni uses comandos de borrado masivo.</p><form id="stateForm" class="manual-state" data-lab="13"><label>Estado de tu práctica<select id="stateInput"><option value="preparada">Preparada · sin ejecutar</option><option value="en-prueba">En prueba</option><option value="pendiente">Pendiente</option><option value="validada">Validada por instructor</option></select></label><label>Evidencia / incidencia local (sin credenciales ni datos reales)<textarea id="evidence" maxlength="4000" placeholder="Resultado confirmado, error y solución..."></textarea></label><div class="links"><button type="submit">Guardar avance local</button><span id="saveStatus" role="status"></span></div></form></section>
+ <section id="oficial" class="original"><h2>4. Guía oficial completa (inglés)</h2><p>Fuente: <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/cosmosdb/03-optimize-query-performance.md" target="_blank" rel="noopener noreferrer">Optimize query performance with vector indexes on Azure Cosmos DB for NoSQL</a> · revisión 863fa72 · <a href="../fuente-oficial/LICENSE">licencia MIT de Microsoft</a>. Los ZIP de la vista están fijados a esta revisión; el archivo Markdown original se conserva sin modificar. Selecciona los bloques PowerShell en Windows, revisa prerrequisitos y nunca ejecutes comandos de recursos fuera del RG de práctica.</p><details open><summary>Mostrar / ocultar instrucciones y comandos oficiales</summary><h2
+id="optimize-query-performance-with-vector-indexes-on-azure-cosmos-db-for-nosql">Optimize
+query performance with vector indexes on Azure Cosmos DB for NoSQL</h2>
+<p>In this exercise, you compare and tune vector indexing strategies to
+optimize query performance in Azure Cosmos DB for NoSQL. Vector indexes
+significantly impact both search quality and Request Unit (RU)
+consumption. You create containers with three different index
+types—flat, quantizedFlat, and diskANN—load identical sample data, and
+run comparative searches to measure performance differences. This
+hands-on practice helps you select the right indexing strategy for your
+AI application's requirements.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download project starter files and configure the deployment
+script</li>
+<li>Deploy an Azure Cosmos DB for NoSQL account with vector search
+capability</li>
+<li>Build Python functions for comparing vector index performance</li>
+<li>Create containers with flat, quantizedFlat, and diskANN indexes</li>
+<li>Test and compare index performance using a Flask web
+application</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to
+complete.</p>
+<h3 id="before-you-start">Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a>
+with the permissions and quota to provision the necessary Azure
+services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on
+one of the <a
+href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported
+platforms</a>.</li>
+<li>The latest version of the <a
+href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure
+CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or
+greater.</li>
+<li><strong>Optional:</strong> The <a
+href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff
+extension for Visual Studio Code</a> for formatting and linting Python
+code.</li>
+</ul>
+<h3
+id="download-project-starter-files-and-deploy-azure-services">Download
+project starter files and deploy Azure services</h3>
+<p>In this section you download the project starter files and use a
+script to deploy the necessary services to your Azure subscription. The
+Cosmos DB account deployment takes a few minutes to complete.</p>
+<ol type="1">
+<li><p>Open a browser and enter the following URL to download the
+starter file. The file will be saved in your default download
+location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/863fa727a990956d7504c996c551f70c32c108f2/downloads/python/cosmosdb-optimize-query-python.zip</code></pre></li>
+<li><p>Copy, or move, the file to a location in your system where you
+want to work on the project. Then unzip the file into a folder.</p></li>
+<li><p>Launch Visual Studio Code (VS Code) and select <strong>File &gt;
+Open Folder...</strong> in the menu, then choose the folder containing
+the project files.</p></li>
+<li><p>Open the <em>azdeploy.py</em> deployment script and change the
+two values at the top of the script to meet your needs, then save your
+changes. <strong>Note:</strong> Do not change anything else in the
+script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources</code></pre></li>
+<li><p>In the menu bar select <strong>Terminal &gt; New
+Terminal</strong> to open a terminal window in VS Code.</p></li>
+<li><p>Run the following command to login to your Azure account. Answer
+the prompts to select your Azure account and subscription for the
+exercise.</p>
+<pre><code>az login</code></pre></li>
+<li><p>Run the following command to ensure your subscription has the
+necessary resource provider for the exercise.</p>
+<pre class="azurecli"><code>az provider register --namespace Microsoft.DocumentDB</code></pre></li>
+</ol>
+<h4 id="create-resources-in-azure">Create resources in Azure</h4>
+<p>In this section you run the deployment script to deploy the Cosmos DB
+account with vector search capability.</p>
+<ol type="1">
+<li><p>Make sure you are in the root directory of the project and run
+the following command in the terminal to launch the deployment
+script.</p>
+<pre><code>python azdeploy.py</code></pre></li>
+<li><p>When the script menu appears, enter <strong>1</strong> to launch
+the <strong>Create Cosmos DB account</strong> option. This creates the
+Cosmos DB for NoSQL account with the
+<strong>EnableNoSQLVectorSearch</strong> capability and a database.
+<strong>Note:</strong> Deployment can take 5-10 minutes to complete.</p>
+<blockquote>
+<p><strong>IMPORTANT:</strong> Leave the terminal running the deployment
+open for the duration of the exercise. You can move on to the next
+section of the exercise while the deployment continues in the
+terminal.</p>
+</blockquote></li>
+</ol>
+<h3 id="complete-the-index-comparison-functions">Complete the index
+comparison functions</h3>
+<p>In this section you complete the Python code for comparing vector
+index performance and review the container setup script. You add
+functions that perform similarity searches and track RU consumption and
+execution time. You also examine the different vector indexing
+configurations to understand how each index type is created.</p>
+<h4 id="complete-the-vector-similarity-search-script">Complete the
+vector similarity search script</h4>
+<p>In this section you complete the <em>index_functions.py</em> file by
+adding the function that performs vector similarity search with
+performance tracking. This function is called for each container to
+compare how different index types handle the same query.</p>
+<ol type="1">
+<li>Open the <em>client/index_functions.py</em> file in VS Code.</li>
+</ol>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the
+code flush with the left margin (column 1), select all of the pasted
+lines, and press <strong>Tab</strong> to align the block with the
+<strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong>
+to outdent if needed.</p>
+</blockquote>
+<ol type="1">
+<li><p>Search for the <strong>BEGIN VECTOR SIMILARITY SEARCH
+FUNCTION</strong> comment and add the following code directly after the
+comment. This function finds documents similar to the query and tracks
+performance metrics.</p>
+<pre class="python"><code>def vector_similarity_search(
+    container_name: str,
+    query_embedding: list,
+    top_n: int = 5
+) -&gt; dict:
+    &quot;&quot;&quot;
+    Find documents most similar to the query using vector distance.
+
+    This function performs a vector similarity search using the VectorDistance
+    function and tracks the RU consumption and execution time. Results are
+    ordered by distance (lowest = most similar).
+
+    Args:
+        container_name: Name of the container to search
+        query_embedding: 256-dimensional query vector
+        top_n: Number of results to return
+
+    Returns:
+        Dictionary containing results, ru_charge, and execution_time_ms
+    &quot;&quot;&quot;
+    container = get_container(container_name)
+
+    # Track execution time for performance comparison
+    start_time = time.time()
+
+    # The VectorDistance function calculates distance between vectors
+    # Using cosine distance: 0 = identical, 2 = opposite
+    # Results ordered by distance ascending (most similar first)
+    query = &quot;&quot;&quot;
+        SELECT TOP @topN
+            c.id,
+            c.documentId,
+            c.content,
+            c.metadata,
+            VectorDistance(c.embedding, @queryVector) AS similarityScore
+        FROM c
+        ORDER BY VectorDistance(c.embedding, @queryVector)
+    &quot;&quot;&quot;
+
+    items = list(container.query_items(
+        query=query,
+        parameters=[
+            {&quot;name&quot;: &quot;@topN&quot;, &quot;value&quot;: top_n},
+            {&quot;name&quot;: &quot;@queryVector&quot;, &quot;value&quot;: query_embedding}
+        ],
+        enable_cross_partition_query=True
+    ))
+
+    end_time = time.time()
+    execution_time_ms = (end_time - start_time) * 1000
+
+    # Get RU charge from the query - note: this is approximate for multi-page results
+    # For accurate RU tracking in production, use Azure Monitor
+    ru_charge = 0.0
+    try:
+        # The last_response_headers contains the RU charge
+        ru_charge = float(container.client_connection.last_response_headers.get(
+            &#39;x-ms-request-charge&#39;, 0
+        ))
+    except Exception:
+        pass  # RU tracking may not be available in all scenarios
+
+    results = [
+        {
+            &quot;chunk_id&quot;: item[&quot;id&quot;],
+            &quot;document_id&quot;: item[&quot;documentId&quot;],
+            &quot;content&quot;: item[&quot;content&quot;],
+            &quot;metadata&quot;: item[&quot;metadata&quot;],
+            &quot;similarity_score&quot;: item[&quot;similarityScore&quot;]
+        }
+        for item in items
+    ]
+
+    return {
+        &quot;results&quot;: results,
+        &quot;ru_charge&quot;: ru_charge,
+        &quot;execution_time_ms&quot;: round(execution_time_ms, 2)
+    }</code></pre></li>
+<li><p>Search for the <strong>BEGIN COMPARE INDEX PERFORMANCE
+FUNCTION</strong> comment and add the following code directly after the
+comment. This function runs the same query against all three containers
+and returns comparative results.</p>
+<pre class="python"><code>def compare_index_performance(
+    query_embedding: list,
+    top_n: int = 5
+) -&gt; dict:
+    &quot;&quot;&quot;
+    Run the same vector search query against all three containers and compare performance.
+
+    This function executes identical vector similarity searches against containers
+    with different indexing strategies (flat, quantizedFlat, diskANN) to demonstrate
+    the performance characteristics of each approach.
+
+    Args:
+        query_embedding: 256-dimensional query vector
+        top_n: Number of results to return from each container
+
+    Returns:
+        Dictionary with results from each container including RU costs and timing
+    &quot;&quot;&quot;
+    comparison = {}
+
+    # Test each container with the same query
+    for index_type, container_name in [
+        (&quot;flat&quot;, CONTAINER_FLAT),
+        (&quot;quantizedFlat&quot;, CONTAINER_QUANTIZED),
+        (&quot;diskANN&quot;, CONTAINER_DISKANN)
+    ]:
+        try:
+            result = vector_similarity_search(container_name, query_embedding, top_n)
+            comparison[index_type] = {
+                &quot;container&quot;: container_name,
+                &quot;results&quot;: result[&quot;results&quot;],
+                &quot;ru_charge&quot;: result[&quot;ru_charge&quot;],
+                &quot;execution_time_ms&quot;: result[&quot;execution_time_ms&quot;],
+                &quot;result_count&quot;: len(result[&quot;results&quot;]),
+                &quot;status&quot;: &quot;success&quot;
+            }
+        except Exception as e:
+            comparison[index_type] = {
+                &quot;container&quot;: container_name,
+                &quot;results&quot;: [],
+                &quot;ru_charge&quot;: 0,
+                &quot;execution_time_ms&quot;: 0,
+                &quot;result_count&quot;: 0,
+                &quot;status&quot;: &quot;error&quot;,
+                &quot;error&quot;: str(e)
+            }
+
+    return comparison</code></pre></li>
+<li><p>Save your changes to the <em>index_functions.py</em>
+file.</p></li>
+<li><p>Take a few minutes to review all of the code in the
+script.</p></li>
+</ol>
+<h4 id="review-the-container-setup-code">Review the container setup
+code</h4>
+<p>In this section you review the <em>setup_containers.py</em> script
+that creates containers with different vector indexing strategies. The
+vector embedding policy (path, dimensions, data type, and distance
+function) is set at container creation time and cannot be changed
+afterward. The vector index type, however, is part of the indexing
+policy and can be updated on an existing container. When you change the
+index type, Cosmos DB performs an index transformation in the
+background. Despite this flexibility, testing different index types
+upfront is still a best practice: a common approach is to create test
+containers with each index type, load representative sample data, and
+run benchmark queries to measure RU costs and latency before committing
+to a production configuration.</p>
+<ol type="1">
+<li><p>Open the <em>client/setup_containers.py</em> file in VS
+Code.</p></li>
+<li><p>Search for the <strong>BEGIN CREATE FLAT CONTAINER
+FUNCTION</strong> comment and review the code. Notice how the flat index
+is configured:</p>
+<pre class="python"><code>def create_flat_container():
+    &quot;&quot;&quot;
+    Create a container with a flat vector index.
+    &quot;&quot;&quot;
+    database = get_database()
+    container_name = &quot;vectors-flat&quot;
+
+    # Vector embedding policy defines how Cosmos DB handles vector data
+    vector_embedding_policy = {
+        &quot;vectorEmbeddings&quot;: [
+            {
+                &quot;path&quot;: &quot;/embedding&quot;,
+                &quot;dataType&quot;: &quot;float32&quot;,
+                &quot;distanceFunction&quot;: &quot;cosine&quot;,
+                &quot;dimensions&quot;: 256
+            }
+        ]
+    }
+
+    # Flat index: exact search, compares query against all vectors
+    # Higher RU cost for large datasets but guaranteed best results
+    indexing_policy = {
+        &quot;indexingMode&quot;: &quot;consistent&quot;,
+        &quot;automatic&quot;: True,
+        &quot;includedPaths&quot;: [
+            {&quot;path&quot;: &quot;/*&quot;}
+        ],
+        &quot;excludedPaths&quot;: [
+            {&quot;path&quot;: &quot;/embedding/*&quot;}
+        ],
+        &quot;vectorIndexes&quot;: [
+            {
+                &quot;path&quot;: &quot;/embedding&quot;,
+                &quot;type&quot;: &quot;flat&quot;
+            }
+        ]
+    }
+
+    print(f&quot;Creating container &#39;{container_name}&#39; with flat vector index...&quot;)
+
+    container = database.create_container_if_not_exists(
+        id=container_name,
+        partition_key=PartitionKey(path=&quot;/documentId&quot;),
+        indexing_policy=indexing_policy,
+        vector_embedding_policy=vector_embedding_policy
+    )
+
+    print(f&quot;✓ Container &#39;{container_name}&#39; created with flat index&quot;)
+    print(&quot;  - Index type: flat (exact nearest neighbor)&quot;)
+    print(&quot;  - Best for: small datasets, exact results required&quot;)
+
+    return container</code></pre></li>
+<li><p>Search for the <strong>BEGIN CREATE QUANTIZED CONTAINER
+FUNCTION</strong> comment and review the quantizedFlat
+configuration:</p>
+<pre class="python"><code>def create_quantized_container():
+    &quot;&quot;&quot;
+    Create a container with a quantized flat vector index.
+
+    The quantizedFlat index compresses vectors using scalar quantization,
+    reducing memory usage while maintaining good search quality. It still
+    performs exact search but on compressed representations. Suitable for:
+    - Medium datasets (10,000 - 100,000 vectors)
+    - Memory-constrained environments
+    - Balance between performance and accuracy
+    &quot;&quot;&quot;
+    database = get_database()
+    container_name = &quot;vectors-quantized&quot;
+
+    vector_embedding_policy = {
+        &quot;vectorEmbeddings&quot;: [
+            {
+                &quot;path&quot;: &quot;/embedding&quot;,
+                &quot;dataType&quot;: &quot;float32&quot;,
+                &quot;distanceFunction&quot;: &quot;cosine&quot;,
+                &quot;dimensions&quot;: 256
+            }
+        ]
+    }
+
+    # QuantizedFlat index: compressed vectors for memory efficiency
+    # Lower memory footprint with slight accuracy trade-off
+    indexing_policy = {
+        &quot;indexingMode&quot;: &quot;consistent&quot;,
+        &quot;automatic&quot;: True,
+        &quot;includedPaths&quot;: [
+            {&quot;path&quot;: &quot;/*&quot;}
+        ],
+        &quot;excludedPaths&quot;: [
+            {&quot;path&quot;: &quot;/embedding/*&quot;}
+        ],
+        &quot;vectorIndexes&quot;: [
+            {
+                &quot;path&quot;: &quot;/embedding&quot;,
+                &quot;type&quot;: &quot;quantizedFlat&quot;
+            }
+        ]
+    }
+
+    print(f&quot;Creating container &#39;{container_name}&#39; with quantizedFlat vector index...&quot;)
+
+    container = database.create_container_if_not_exists(
+        id=container_name,
+        partition_key=PartitionKey(path=&quot;/documentId&quot;),
+        indexing_policy=indexing_policy,
+        vector_embedding_policy=vector_embedding_policy
+    )
+
+    print(f&quot;✓ Container &#39;{container_name}&#39; created with quantizedFlat index&quot;)
+    print(&quot;  - Index type: quantizedFlat (compressed exact search)&quot;)
+    print(&quot;  - Best for: medium datasets, memory efficiency&quot;)
+
+    return container</code></pre></li>
+<li><p>Search for the <strong>BEGIN CREATE DISKANN CONTAINER
+FUNCTION</strong> comment and review the diskANN configuration:</p>
+<pre class="python"><code>def create_diskann_container():
+    &quot;&quot;&quot;
+    Create a container with a DiskANN vector index.
+
+    DiskANN (Disk-based Approximate Nearest Neighbor) uses a graph-based
+    algorithm for efficient similarity search. It provides excellent
+    performance with high recall rates (typically 95%+). Recommended for:
+    - Large datasets (&gt; 100,000 vectors)
+    - Production workloads
+    - Low-latency requirements
+    &quot;&quot;&quot;
+    database = get_database()
+    container_name = &quot;vectors-diskann&quot;
+
+    vector_embedding_policy = {
+        &quot;vectorEmbeddings&quot;: [
+            {
+                &quot;path&quot;: &quot;/embedding&quot;,
+                &quot;dataType&quot;: &quot;float32&quot;,
+                &quot;distanceFunction&quot;: &quot;cosine&quot;,
+                &quot;dimensions&quot;: 256
+            }
+        ]
+    }
+
+    # DiskANN index: approximate nearest neighbor with graph-based search
+    # Best performance for large datasets, slight accuracy trade-off
+    indexing_policy = {
+        &quot;indexingMode&quot;: &quot;consistent&quot;,
+        &quot;automatic&quot;: True,
+        &quot;includedPaths&quot;: [
+            {&quot;path&quot;: &quot;/*&quot;}
+        ],
+        &quot;excludedPaths&quot;: [
+            {&quot;path&quot;: &quot;/embedding/*&quot;}
+        ],
+        &quot;vectorIndexes&quot;: [
+            {
+                &quot;path&quot;: &quot;/embedding&quot;,
+                &quot;type&quot;: &quot;diskANN&quot;
+            }
+        ]
+    }
+
+    print(f&quot;Creating container &#39;{container_name}&#39; with diskANN vector index...&quot;)
+
+    container = database.create_container_if_not_exists(
+        id=container_name,
+        partition_key=PartitionKey(path=&quot;/documentId&quot;),
+        indexing_policy=indexing_policy,
+        vector_embedding_policy=vector_embedding_policy
+    )
+
+    print(f&quot;✓ Container &#39;{container_name}&#39; created with diskANN index&quot;)
+    print(&quot;  - Index type: diskANN (approximate nearest neighbor)&quot;)
+    print(&quot;  - Best for: large datasets, production workloads&quot;)
+
+    return container</code></pre></li>
+<li><p>Take a moment to understand the key differences between index
+types:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Index Type</th>
+<th>Search Method</th>
+<th>Best For</th>
+<th>Trade-offs</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>flat</strong></td>
+<td>Exact nearest neighbor</td>
+<td>Small datasets, highest accuracy</td>
+<td>Higher RU for large datasets</td>
+</tr>
+<tr class="even">
+<td><strong>quantizedFlat</strong></td>
+<td>Compressed exact search</td>
+<td>Medium datasets, memory efficiency</td>
+<td>Slight accuracy loss</td>
+</tr>
+<tr class="odd">
+<td><strong>diskANN</strong></td>
+<td>Approximate graph search</td>
+<td>Large datasets, production</td>
+<td>~95% recall, best performance</td>
+</tr>
+</tbody>
+</table></li>
+</ol>
+<p>Next, you finalize the Azure resource deployment.</p>
+<h3 id="complete-the-azure-resource-deployment">Complete the Azure
+resource deployment</h3>
+<p>In this section you return to the deployment script to create the
+containers, configure Entra ID access, and retrieve the connection
+information.</p>
+<ol type="1">
+<li><p>When the <strong>Create Cosmos DB account</strong> operation has
+completed, enter <strong>2</strong> to launch the <strong>Create
+containers</strong> option. This creates three containers with different
+vector indexing strategies: flat, quantizedFlat, and diskANN.</p></li>
+<li><p>Enter <strong>3</strong> to launch the <strong>Configure Entra ID
+access</strong> option. This assigns your user account the necessary
+role to access the Cosmos DB data plane.</p></li>
+<li><p>Enter <strong>4</strong> to launch the <strong>Check deployment
+status</strong> option. Verify the Cosmos DB account shows as ready with
+the vector search capability enabled.</p></li>
+<li><p>Enter <strong>5</strong> to launch the <strong>Retrieve
+connection info</strong> option. This creates a file with the necessary
+environment variables.</p></li>
+<li><p>Enter <strong>6</strong> to exit the deployment script.</p></li>
+<li><p>Run the following command to load the environment variables into
+your terminal session from the file created in a previous step.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .env</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>. .\.env.ps1</code></pre>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and
+create a new terminal, you might need to run the command to create the
+environment variable again.</p>
+</blockquote></li>
+</ol>
+<p>Next, you set up the Python environment and run the application.</p>
+<h3 id="set-up-the-python-environment">Set up the Python
+environment</h3>
+<p>In this section you create a Python virtual environment and install
+the dependencies needed for both the container setup script and the
+Flask application.</p>
+<ol type="1">
+<li><p>Run the following command to navigate to the <em>client</em>
+directory.</p>
+<pre><code>cd client</code></pre></li>
+<li><p>Run the following command to create a virtual environment for the
+Python scripts. Depending on your environment the command might be
+<strong>python</strong> or <strong>python3</strong>.</p>
+<pre><code>python -m venv .venv</code></pre></li>
+<li><p>Run the following command to activate the Python environment.
+<strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows,
+use the PowerShell command. If using Git Bash on Windows, use
+<strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<pre class="bash"><code>source .venv/bin/activate</code></pre>
+<p><strong>PowerShell</strong></p>
+<pre class="powershell"><code>.\.venv\Scripts\Activate.ps1</code></pre></li>
+<li><p>Run the following command to install the Python dependencies.
+This installs the <strong>flask</strong>, <strong>azure-cosmos</strong>,
+and <strong>azure-identity</strong> libraries.</p>
+<pre class="bash"><code>pip install -r requirements.txt</code></pre></li>
+</ol>
+<p>Next, you test the vector index performance using the Flask
+application.</p>
+<h3 id="test-vector-index-performance-with-the-flask-app">Test vector
+index performance with the Flask app</h3>
+<p>In this section you start the Flask web application and use its
+interface to compare vector search performance across the three indexing
+strategies. The app runs identical queries against all containers and
+displays the results side-by-side.</p>
+<ol type="1">
+<li><p>Ensure you are still in the <em>client</em> directory with the
+virtual environment activated. You should see <strong>(.venv)</strong>
+in your terminal prompt.</p></li>
+<li><p>Run the following command to start the Flask application.</p>
+<pre class="bash"><code>python app.py</code></pre></li>
+<li><p>Open a browser and navigate to <code>http://127.0.0.1:5000</code>
+to view the application.</p></li>
+</ol>
+<h4 id="load-sample-data">Load sample data</h4>
+<p>In this section you use the app to load sample support tickets with
+pre-computed embeddings into all three containers. Loading identical
+data enables fair comparison of index performance.</p>
+<ol type="1">
+<li><p>Review the <strong>Container Status</strong> section at the top
+of the page. All three containers should show 0 documents
+initially.</p></li>
+<li><p>In the <strong>Load Sample Data</strong> section, select
+<strong>Load Data to All Containers</strong>. This inserts 500 support
+tickets with their pre-computed embeddings from the
+<em>sample_vectors.json</em> file into each container. The upload uses
+parallel processing to load data efficiently and typically completes in
+30-45 seconds.</p></li>
+<li><p>Verify the success message appears showing the number of
+documents loaded and the RU costs for each container. Notice how write
+RU costs may vary slightly between index types.</p></li>
+</ol>
+<h4 id="compare-vector-search-performance">Compare vector search
+performance</h4>
+<p>In this section you perform vector similarity searches and compare
+how each index type handles the same query. The app displays RU costs
+and execution times side-by-side.</p>
+<ol type="1">
+<li><p>In the <strong>Vector Search Comparison</strong> section, select
+<strong>I can't login to my account</strong> from the <strong>Select
+Query</strong> dropdown.</p></li>
+<li><p>Keep the default <strong>Top 5</strong> results and select
+<strong>Compare Index Performance</strong>.</p></li>
+<li><p>Review the <strong>Index Performance Comparison</strong> table
+showing:</p>
+<ul>
+<li><strong>Results</strong> count for each container</li>
+<li><strong>RU Cost</strong> for each query</li>
+<li><strong>Time (ms)</strong> execution duration</li>
+</ul></li>
+<li><p>Scroll down to see the side-by-side results of the data returned
+from each container. Notice:</p>
+<ul>
+<li>All three indexes should return similar results for this small
+dataset</li>
+<li>RU costs may vary based on index type</li>
+<li>The diskANN index typically shows lower RU consumption at scale</li>
+</ul></li>
+<li><p>Try different queries like <strong>My payment was charged
+twice</strong> or <strong>Package hasn't arrived yet</strong> to see
+consistent patterns across searches.</p></li>
+</ol>
+<h4 id="compare-filtered-search-performance">Compare filtered search
+performance</h4>
+<p>In this section you combine metadata filtering with vector similarity
+search. Filtering narrows the search space before applying vector
+ranking, which can affect performance differently for each index
+type.</p>
+<ol type="1">
+<li><p>In the <strong>Filtered Vector Search Comparison</strong>
+section, select <strong>Protect my account from hackers</strong> from
+the <strong>Select Query</strong> dropdown.</p></li>
+<li><p>Select <strong>account</strong> from the <strong>Filter by
+Category</strong> dropdown.</p></li>
+<li><p>Select <strong>Compare Filtered Search</strong> to execute the
+filtered search across all containers.</p></li>
+<li><p>Review the results. Notice:</p>
+<ul>
+<li>Only documents with the <strong>account</strong> category are
+returned</li>
+<li>The combination of filtering and vector search may show different RU
+patterns</li>
+<li>All index types apply the filter before vector ranking</li>
+</ul></li>
+<li><p>Try the same query with <strong>technical</strong> category to
+see different filtered results.</p></li>
+</ol>
+<h4 id="analyze-the-results">Analyze the results</h4>
+<p>Based on your testing, consider these guidelines for selecting an
+index type:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Scenario</th>
+<th>Recommended Index</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Small dataset (&lt; 10K vectors)</td>
+<td>flat</td>
+<td>Exact results, acceptable RU cost</td>
+</tr>
+<tr class="even">
+<td>Medium dataset, memory constrained</td>
+<td>quantizedFlat</td>
+<td>Reduced memory with good accuracy</td>
+</tr>
+<tr class="odd">
+<td>Large dataset, production workload</td>
+<td>diskANN</td>
+<td>Best RU efficiency, ~95% recall</td>
+</tr>
+</tbody>
+</table>
+<ol type="1">
+<li>Return to the terminal and press <strong>Ctrl+C</strong> to stop the
+Flask application.</li>
+</ol>
+<h3 id="summary">Summary</h3>
+<p>In this exercise, you compared vector indexing strategies in Azure
+Cosmos DB for NoSQL. You deployed an Azure Cosmos DB account with the
+<strong>EnableNoSQLVectorSearch</strong> capability and configured Entra
+ID authentication. You created three containers using the Python SDK
+with different vector index types: flat for exact search, quantizedFlat
+for memory efficiency, and diskANN for production-scale approximate
+search. You built Python functions that perform vector similarity
+searches while tracking RU consumption and execution time. You used a
+Flask web application to run comparative searches and analyze
+performance differences. This pattern helps you select the optimal
+indexing strategy for your AI application based on dataset size,
+accuracy requirements, and cost constraints.</p>
+<h3 id="clean-up-resources">Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud
+resources you created to avoid unnecessary resource usage.</p>
+<ol type="1">
+<li><p>Run the following command in the VS Code terminal to delete the
+resource group, and all resources in the group. Replace
+<strong>&lt;rg-name&gt;</strong> with the name you chose earlier in the
+exercise. The command will launch a background task in Azure to delete
+the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all
+resources contained within it. If you chose an existing resource group
+for this exercise, any existing resources outside the scope of this
+exercise will also be deleted.</p>
+</blockquote>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<p>If you encounter issues during this exercise, try these steps:</p>
+<p><strong>Flask app fails to start</strong></p>
+<ul>
+<li>Ensure Python virtual environment is activated (you should see
+<strong>(.venv)</strong> in your terminal prompt)</li>
+<li>Ensure dependencies are installed: <strong>pip install -r
+requirements.txt</strong></li>
+<li>Ensure environment variables are loaded by running <strong>source
+.env</strong> (Bash) or <strong>. ..env.ps1</strong> (PowerShell)</li>
+<li>Ensure you are in the <em>client</em> directory when running
+<strong>python app.py</strong></li>
+</ul>
+<p><strong>Authentication or access denied errors</strong></p>
+<ul>
+<li>Ensure Entra ID access was configured by running the deployment
+script option <strong>3</strong></li>
+<li>Verify your user has both the <strong>Contributor</strong> role and
+the <strong>Cosmos DB Built-in Data Contributor</strong> role</li>
+<li>Ensure <strong>COSMOS_ENDPOINT</strong> is set correctly in your
+terminal session</li>
+</ul>
+<p><strong>setup_containers.py fails</strong></p>
+<ul>
+<li>Ensure Python virtual environment is activated</li>
+<li>Ensure environment variables are set
+(<strong>COSMOS_ENDPOINT</strong>,
+<strong>COSMOS_DATABASE</strong>)</li>
+<li>If containers already exist, the script will use the existing
+containers</li>
+</ul>
+<p><strong>Vector search returns errors</strong></p>
+<ul>
+<li>Verify the containers were created by running the deployment script
+option <strong>2</strong></li>
+<li>Ensure sample data was loaded before running searches</li>
+<li>Check that the containers have the vector embedding policy
+configured</li>
+</ul>
+<p><strong>Cosmos DB operations fail</strong></p>
+<ul>
+<li>Verify the Cosmos DB account is ready by running the deployment
+script option <strong>4</strong></li>
+<li>Ensure the database was created during deployment</li>
+<li>Check that the account has the
+<strong>EnableNoSQLVectorSearch</strong> capability</li>
+</ul>
+<p><strong>Environment variable issues</strong></p>
+<ul>
+<li>Ensure the <em>.env</em> file was created by running the deployment
+script option <strong>5</strong></li>
+<li>Run <strong>source .env</strong> (Bash) or <strong>.
+..env.ps1</strong> (PowerShell) after creating a new terminal</li>
+<li>Verify variables are set by running <strong>echo <span
+class="math inline"><em>C</em><em>O</em><em>S</em><em>M</em><em>O</em><em>S</em><sub><em>E</em></sub><em>N</em><em>D</em><em>P</em><em>O</em><em>I</em><em>N</em><em>T</em> * *(<em>B</em><em>a</em><em>s</em><em>h</em>)<em>o</em><em>r</em> * *</span>env:COSMOS_ENDPOINT</strong>
+(PowerShell)</li>
+</ul>
+<p><strong>Python venv activation issues</strong></p>
+<ul>
+<li>On Linux/macOS, use: <strong>source .venv/bin/activate</strong></li>
+<li>On Windows PowerShell, use:
+<strong>..venv\Scripts\Activate.ps1</strong></li>
+<li>If <strong>activate</strong> script is missing, reinstall
+<strong>python3-venv</strong> package and recreate the venv</li>
+</ul>
+</details></section></main><footer class="foot">Freddy Vargas · Preparación MCT · Fuente MicrosoftLearning, revisión 863fa72 · 30 dic 2026</footer><script src="../assets/course.js" defer></script></body></html>
