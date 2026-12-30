@@ -51,13 +51,15 @@
 <div><label for="approver">Aprobadora principal</label><input id="approver" value="LynneR"></div>
 <div><label for="second">Aprobadora alternativa</label><input id="second" value="PattiF"></div>
 <div><label for="run">Etiqueta de ejecución local</label><input id="run" value="run01" spellcheck="false"></div>
+<div><label for="policyMode">Política PIM del laboratorio</label><select id="policyMode"><option value="fresh">Configurar política nueva</option><option value="reuse">Reutilizar política existente</option></select></div>
 <div><label for="folder">Carpeta de PowerShell</label><select id="folder"><option value="root">Raíz del curso</option><option value="demo">Carpeta de esta demo</option></select></div></div>
-<p id="configStatus" role="status">Introduce el dominio y alias reales.</p><p class="status">La etiqueta distingue ejecuciones. Usa una nueva etiqueta solo después de restaurar la anterior. Los JSON se guardan en LOCALAPPDATA, no en el repositorio.</p>
+<p id="configStatus" role="status">Introduce el dominio y alias reales.</p><p class="status">La etiqueta distingue ejecuciones. Usa una nueva etiqueta solo después de restaurar la anterior. Los JSON se guardan en LOCALAPPDATA, no en el repositorio. Si eliges reutilizar, el script exige las reglas y aprobadoras exactas del demo; no cambia ni restaura la política PIM.</p>
 <h3>Seguimiento manual <span id="count"></span></h3><div class="progress"><div id="bar"></div></div></section>
 <div class="ab650-visual-nav" id="ab650-visual-nav"><strong>Dos maneras de exponer el demo: PowerShell y versión gráfica</strong><p>Abre el apoyo de cada paso para ver la ruta de menú, la acción y el resultado esperado. Para una operación de escritura, elige una sola ruta; no la repitas en ambas. Si los scripts guardan IDs, respaldos o marcas, completa su ciclo con PowerShell y usa el portal únicamente para inspección, o sigue el ciclo visual completo con registro/limpieza manual autorizados. Lee las etiquetas: “Parcial” y “Simulación” no son equivalencias completas. Los portales pueden variar por idioma, licencia y rol.</p><button type="button" id="ab650-visual-toggle" aria-expanded="false">Mostrar todas las rutas gráficas</button></div><div id="steps"></div>
 <section><h2>Simulador conceptual</h2><p>No ejecuta Graph ni representa el estado real de tu tenant. Cambia la fase para explicar la diferencia entre elegibilidad y privilegio activo.</p><label for="sim">Fase</label><select id="sim"><option value="eligible">Elegible, sin solicitud</option><option value="blocked">Solicitud bloqueada por MFA</option><option value="pending">Solicitud pendiente de aprobación</option><option value="active">Aprobada y provisionada</option><option value="revoked">Desactivada</option><option value="removed">Elegibilidad retirada</option></select>
 <div class="bench"><div class="metric"><strong id="eligible">1</strong> Roles elegibles</div><div class="metric"><strong id="active">0</strong> Roles activos</div></div><p id="simmsg" role="status"></p></section>
 <section><h2>Resolución de errores reales</h2><div class="tablewrap"><table><thead><tr><th>Mensaje</th><th>Comprobación / remediación</th></tr></thead><tbody>
+<tr><td>Existing approval workflow</td><td>Selecciona Reutilizar política existente solo si es la política exacta del laboratorio. Si no coincide, no modificar PIM.</td></tr>
 <tr><td>MfaRule</td><td>Registro de Authenticator y sesión Graph con MFA. CA exclusiva para el solicitante; no debilitar PIM.</td></tr>
 <tr><td>Usuario incorrecto (WAM)</td><td>Desconectar y usar LoginHint; verificar /me. No actuar bajo otra identidad.</td></tr>
 <tr><td>PendingApprovalProvisioning</td><td>Esperar a que exista el paso de aprobación. No reenviar la activación.</td></tr>
@@ -72,7 +74,7 @@ const $=id=>document.getElementById(id);
 const stages=[
  ['01','Inspección de requisitos','Administrador','Prepare','Solo lectura: identidades, P2, rol sin asignaciones, reglas y política.'],
  ['02','Guardar copia de seguridad','Administrador','Prepare -Apply','PREPARAR. Conserva copia local antes de tocar PIM.'],
- ['03','Configurar política de activación','Administrador','Configure -Apply','CONFIGURAR. 4 h, justificación, MFA y dos aprobadoras.'],
+ ['03','Configurar o verificar política de activación','Administrador','Configure -Apply','CONFIGURAR en modo nuevo; en modo reutilización verifica 4 h, justificación, MFA y dos aprobadoras sin cambiar PIM.'],
  ['04','Asignar elegibilidad temporal','Administrador','Eligible -Apply','ELEGIBILIDAD. 24 horas de elegibilidad, todavía sin acceso activo.'],
  ['05','Comprobar Authenticator','Administrador','MfaCheck','Si no está registrado, el solicitante lo vincula personalmente desde Seguridad de Mi cuenta.'],
  ['06','Solicitar activación','Solicitante','Activate -Apply','SOLICITAR. Esperado PendingApprovalProvisioning o PendingApproval; MfaRule significa que aún no pasó MFA.'],
@@ -84,7 +86,7 @@ const stages=[
  ['12','Retirar elegibilidad','Administrador','RemoveEligibility -Apply','RETIRAR. Solo la elegibilidad creada por esta ejecución.'],
  ['13','Verificar limpieza de roles','Administrador','Verify','Active=0, Eligible=0.'],
  ['14','Revisar restauración','Administrador','RESTORE','Solo lectura: reglas originales y CA registrada. Lee y compara.'],
- ['15','Restaurar reglas y CA','Administrador','RESTORE -Apply','RESTAURAR. Comprueba readback. Revisa por separado consentimiento y método MFA.']
+ ['15','Limpiar configuración del laboratorio','Administrador','RESTORE -Apply','RESTAURAR. Si reutilizaste la política, se conserva; solo se retira la CA registrada por este ciclo. Revisa por separado consentimiento y método MFA.']
 ];
 $('steps').innerHTML=stages.map(([n,t,actor,mode,why],i)=>'<article><div class="stepHead"><input type="checkbox" id="done'+i+'" class="done"><h3><label for="done'+i+'">'+n+'. '+t+'</label></h3><span class="tag">'+actor+'</span></div><p>'+why+'</p><pre tabindex="0" id="cmd'+i+'">Configura el tenant y los alias.</pre><div class="row"><button type="button" id="copy'+i+'" disabled>Copiar bloque completo</button><span id="msg'+i+'" class="status" role="status"></span></div></article>').join('');
 const validTenant=v=>/^[a-z0-9][a-z0-9-]{0,62}\.onmicrosoft\.com$/i.test(v)&&!['tu-tenant.onmicrosoft.com','yourtenant.onmicrosoft.com'].includes(v.toLowerCase());
@@ -95,10 +97,11 @@ let ok=validTenant(t)&&[a,j,l,p].every(validAlias)&&new Set([a,j,l,p].map(v=>v.t
 let path=($('folder').value==='demo'?'./scripts/':'./lab-03/demo-05-pim/scripts/').replace(/\//g,'\\');
 let file='$runFile = Join-Path $env:LOCALAPPDATA "AB650\\PIM\\Demo03-5-'+t+'-'+tag+'.json"';
 $('configStatus').textContent=ok?'Campos válidos. Confirma que las identidades sean las de tu laboratorio.':'Introduce el dominio y cuatro alias válidos y distintos.';
-stages.forEach((s,i)=>{let cmd=s[3].startsWith('RESTORE')?file+'\n& \''+path+'Restore-PimDemo.ps1\' -RunFile $runFile -AdminUPN \''+a+'@'+t+'\''+(s[3].endsWith('-Apply')?' -Apply':''):file+'\n& \''+path+'Invoke-PimDemo.ps1\' -Tenant \''+t+'\' -AdminAlias \''+a+'\' -RequesterAlias \''+j+'\' -ApproverAlias \''+l+'\' -SecondApproverAlias \''+p+'\' -RunFile $runFile -Mode '+s[3];$('cmd'+i).textContent=ok?cmd:'Completa los campos.';$('copy'+i).disabled=!ok;$('msg'+i).textContent=''})}
+stages.forEach((s,i)=>{let cmd=s[3].startsWith('RESTORE')?file+'\n& \''+path+'Restore-PimDemo.ps1\' -RunFile $runFile -AdminUPN \''+a+'@'+t+'\''+(s[3].endsWith('-Apply')?' -Apply':''):file+'\n& \''+path+'Invoke-PimDemo.ps1\' -Tenant \''+t+'\' -AdminAlias \''+a+'\' -RequesterAlias \''+j+'\' -ApproverAlias \''+l+'\' -SecondApproverAlias \''+p+'\' -RunFile $runFile -Mode '+s[3]+(s[3].startsWith('Prepare')&&$('policyMode').value==='reuse'?' -ReuseExistingPolicy':'');$('cmd'+i).textContent=ok?cmd:'Completa los campos.';$('copy'+i).disabled=!ok;$('msg'+i).textContent=''})}
 function copy(i){const b=document.getElementById('copy'+i),pre=document.getElementById('cmd'+i);if(b?.disabled||!pre)return;AB650Manual.show(pre.textContent,b,document.getElementById('status'+i)||document.getElementById('msg'+i));}
 stages.forEach((_,i)=>$('copy'+i).addEventListener('click',()=>copy(i)));
-['tenant','admin','requester','approver','second','run','folder'].forEach(id=>$(id).addEventListener('input',refresh));
+['tenant','admin','requester','approver','second','run','folder','policyMode'].forEach(id=>$(id).addEventListener('input',refresh));
+$('policyMode').addEventListener('change',refresh);
 function progress(){let n=document.querySelectorAll('.done:checked').length;$('count').textContent=n+'/'+stages.length;$('bar').style.width=n/stages.length*100+'%'}document.querySelectorAll('.done').forEach(c=>c.addEventListener('change',progress));
 function sim(){let v=$('sim').value;let msg={eligible:'El usuario puede solicitar el rol, pero no tiene privilegios activos.',blocked:'PIM bloquea la solicitud: la sesión no cumple MFA.',pending:'Hasta que se apruebe y la asignación se aprovisione, no hay rol activo.',active:'Acceso just-in-time durante un máximo de cuatro horas.',revoked:'El privilegio activo se retira; el rol elegible permanece.',removed:'Se retiró la elegibilidad de prueba. Restaurar política y CA por separado.'};$('eligible').textContent=v==='removed'?'0':'1';$('active').textContent=v==='active'?'1':'0';$('simmsg').textContent=msg[v]}$('sim').addEventListener('change',sim);refresh();progress();sim();
 </script><script>
